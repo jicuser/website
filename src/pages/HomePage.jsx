@@ -16,6 +16,7 @@ import WhatsAppIcon from '@/components/icons/WhatsAppIcon';
 import MosqueIcon from '@/components/icons/MosqueIcon';
 import useCommunityLink from '@/hooks/useCommunityLink';
 import CommunityProgrammeList from '@/features/home/CommunityProgrammeList';
+import PrayerSpaceHomeSection from '@/features/prayer-spaces/PrayerSpaceHomeSection';
 import HomePrayerCard from '@/components/home/HomePrayerCard';
 import { SITE } from '@/content/site';
 import { useContent } from '@/context/ContentContext';
@@ -242,6 +243,7 @@ export default function HomePage() {
 
         <CommunityProgrammeList events={events} compact={installed} />
         {renderNotices('after-events')}
+        <PrayerSpaceHomeSection />
 
         <nav className="jic-home-community-links" aria-label="More from JIC">
           <Link to="/services">

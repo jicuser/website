@@ -7,6 +7,7 @@ export function isPublicTaskRoute(pathname) {
     ) ||
     [
       '/donate',
+      '/fund-a-prayer-space',
       '/contact',
       '/prayer-times/reminders',
       '/services/hall-booking',

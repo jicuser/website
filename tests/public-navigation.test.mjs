@@ -72,6 +72,7 @@ test('subsections select the specific page instead of their overview prefix', ()
     ['/education/enrolment', '/education', 'Enrolment'],
     ['/youth/itikaf', '/youth', "I'tikaf Registration"],
     ['/worship/quran', '/worship', 'Read Qur’an'],
+    ['/fund-a-prayer-space', '/projects', 'Fund a Prayer Space'],
   ]) {
     const section = activeNavigation(path);
     assert.equal(section.primaryPath, primaryPath, path);

@@ -277,6 +277,15 @@ test('offline validation explicitly disables public fetching and records the omi
   assert.deepEqual(manifest.pages, []);
   assert.ok(warnings.some((message) => /disabled/.test(message)));
   assert.ok(files.has('education/index.html'));
+  const prayerSpace = files.get('fund-a-prayer-space/index.html');
+  assert.match(prayerSpace, /Fund a Prayer Space \| Jamatia Islamic Centre/);
+  assert.match(
+    prayerSpace,
+    /property="og:image" content="https:\/\/www\.jicmasjid\.org\/images\/prayer-spaces\/hall-proposed\.webp"/,
+  );
+  assert.ok(
+    files.get('sitemap.xml').includes('https://www.jicmasjid.org/fund-a-prayer-space</loc>'),
+  );
   assert.match(files.get('learning/arabic/index.html'), /Learn Arabic/);
   assert.ok(files.get('sitemap.xml').includes('https://www.jicmasjid.org/learning/arabic</loc>'));
   assert.ok(!files.get('sitemap.xml').includes('/education/arabic'));

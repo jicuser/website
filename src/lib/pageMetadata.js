@@ -6,6 +6,7 @@ export const SITE_ORIGIN = 'https://www.jicmasjid.org';
 export const DEFAULT_DESCRIPTION =
   'Jamatia Islamic Centre (JIC), Woodlands Road Masjid in Sparkhill, Birmingham, West Midlands. Prayer and Salah times, Jummah, classes and community services.';
 export const PREVIEW_IMAGE = `${SITE_ORIGIN}/jic-aerial-sunset.jpg`;
+const PRAYER_SPACE_PREVIEW_IMAGE = `${SITE_ORIGIN}/images/prayer-spaces/hall-proposed.webp`;
 export const PRAYER_LOCATION =
   'Salah (Namaz) and Jama’ah times at Jamatia Islamic Centre (JIC), Woodlands Road Masjid, Sparkhill, Birmingham, West Midlands.';
 
@@ -16,6 +17,7 @@ const searchTitles = {
   '/prayer-times/jummah': 'Jummah Times in Birmingham | JIC Woodlands Road Masjid',
   '/learning/arabic': 'Learn Arabic | Interactive Word & Sentence Builder | JIC',
   '/worship': 'Read & Learn | Qur’an, Du’as & Arabic | JIC',
+  '/fund-a-prayer-space': 'Fund a Prayer Space | Jamatia Islamic Centre',
 };
 
 const descriptions = {
@@ -77,6 +79,8 @@ const descriptions = {
   '/fundraise': 'Explore community fundraising campaigns supporting Jamatia Islamic Centre.',
   '/projects':
     'Follow the masjid building project and find ways to support the future of Jamatia Islamic Centre.',
+  '/fund-a-prayer-space':
+    'Explore JIC’s proposed prayer hall, select a prayer space in the interactive design and find ways to support our shared masjid.',
   '/radio':
     'Listen to JIC Radio from Jamatia Islamic Centre. Open the player to check station availability and start listening.',
   '/privacy':
@@ -112,9 +116,10 @@ export function pageMetadata(pathname, overrides = {}) {
     overrides.title ||
     (path === '/radio' ? 'JIC Radio' : path === '/privacy' ? 'Privacy' : pageName(path));
   const known = path === '/' || !!name;
-  let image = PREVIEW_IMAGE;
+  const defaultImage = path === '/fund-a-prayer-space' ? PRAYER_SPACE_PREVIEW_IMAGE : PREVIEW_IMAGE;
+  let image = defaultImage;
   try {
-    const candidate = new URL(overrides.image || PREVIEW_IMAGE, SITE_ORIGIN);
+    const candidate = new URL(overrides.image || defaultImage, SITE_ORIGIN);
     if (candidate.protocol === 'https:' && !candidate.username && !candidate.password)
       image = candidate.href;
   } catch {
@@ -137,9 +142,11 @@ export function pageMetadata(pathname, overrides = {}) {
     url: `${SITE_ORIGIN}${path === '/' ? '/' : path}`,
     image,
     imageAlt:
-      image !== PREVIEW_IMAGE
-        ? name || SITE.name
-        : 'Jamatia Islamic Centre, Woodlands Road, Birmingham',
+      image === PRAYER_SPACE_PREVIEW_IMAGE
+        ? 'Proposed JIC prayer hall design with timber, stone and a blue prayer carpet'
+        : image !== PREVIEW_IMAGE
+          ? name || SITE.name
+          : 'Jamatia Islamic Centre, Woodlands Road, Birmingham',
     noindex: isPrivatePage(path) || (overrides.noindex ?? !known),
   };
 }

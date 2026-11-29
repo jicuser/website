@@ -100,6 +100,7 @@ const SECTION_GROUPS = [
     path: '/projects',
     children: [
       { name: 'The masjid project', path: '/projects' },
+      { name: 'Fund a Prayer Space', path: '/fund-a-prayer-space' },
       { name: 'Support JIC', path: '/donate' },
     ],
   },

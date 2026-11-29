@@ -13,6 +13,7 @@ test('public task policy accepts trailing slashes without matching similarly nam
     '/contact',
     '/ramadan/sponsor',
     '/learning/arabic',
+    '/fund-a-prayer-space',
   ]) {
     assert.equal(isPublicTaskRoute(path), true, path);
     assert.equal(isPublicTaskRoute(`${path}/`), true, `${path}/`);
@@ -24,6 +25,7 @@ test('public task policy accepts trailing slashes without matching similarly nam
     '/contact-details',
     '/ramadan-guide',
     '/learning/arabic-history',
+    '/fund-a-prayer-spaces',
   ])
     assert.equal(isPublicTaskRoute(path), false, path);
 });

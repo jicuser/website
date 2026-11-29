@@ -58,6 +58,7 @@ const MyInvoicesPage = lazy(() =>
   import('@/features/operations/Finance').then((m) => ({ default: m.MyInvoicesPage })),
 );
 const ProjectsPage = lazy(() => import('@/pages/ProjectsPage'));
+const PrayerSpacePage = lazy(() => import('@/features/prayer-spaces/PrayerSpacePage'));
 const SectionPage = lazy(() => import('@/pages/SectionPage'));
 const GuidedServicePage = lazy(() => import('@/pages/GuidedServicePage'));
 const CertificatesGuidePage = lazy(() => import('@/pages/CertificatesGuidePage'));
@@ -197,6 +198,7 @@ function AppRoutes() {
             <Route path="fundraise/new" element={<MyFundraisingPage />} />
             <Route path="fundraise/:slug" element={<CampaignPage />} />
             <Route path="projects" element={<ProjectsPage />} />
+            <Route path="fund-a-prayer-space" element={<PrayerSpacePage />} />
             <Route path="projects/masjid-extension" element={<MasjidExtensionPage />} />
             {Object.keys(PAGE_ALIASES).map((path) => (
               <Route key={path} path={path.slice(1)} element={<CanonicalPageRedirect />} />

@@ -67,6 +67,7 @@ response, and do not connect to the live database.
 - [Code map](CODEBASE_MAP.md)
 - [Style ownership](src/styles/README.md)
 - [Deployment](DEPLOYMENT.md)
+- [Prayer-space appeal and layout study](docs/prayer-space-appeal.md)
 - [TV setup](docs/tv-display.md)
 - [Earlier handovers](docs/history/README.md)
 - [Code review, November 2026](docs/review-2026-11.md)

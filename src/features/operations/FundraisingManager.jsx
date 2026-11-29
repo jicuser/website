@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CAMPAIGN_PURPOSE, money } from './model';
 import { LoadState, Notice, Stats, rpc, rows, useRecords } from './shared';
+import PrayerSpaceSettings from '@/features/prayer-spaces/PrayerSpaceSettings';
 const loader = (signal) =>
   rows('community_campaigns', signal, (q) =>
     q.order('created_at', { ascending: false }).limit(200),
@@ -57,6 +58,7 @@ export default function FundraisingManager() {
           Open giving hub →
         </Link>
       </header>
+      <PrayerSpaceSettings />
       <LoadState state={state} />
       <Notice error={error} message={message} />
       {state.data && (

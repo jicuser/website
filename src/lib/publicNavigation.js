@@ -22,7 +22,8 @@ export function activeNavigation(pathname) {
   if (!primary) return null;
   const section = nested || primary;
   if (primary.path === '/projects') {
-    return { ...primary, primaryPath: primary.path, primaryName: primary.name, current: primary.children.find((page) => page.path === primary.path) };
+    const current = primary.children.find((page) => page.path === pathname) || primary.children.find((page) => page.path === primary.path);
+    return { ...primary, primaryPath: primary.path, primaryName: primary.name, current };
   }
   const current = section.children.filter((child) => (matchesPath(pathname, child.path) || child.path === parentPath) && (child.path !== section.path || pathname === section.path || child.path === parentPath)).sort((a, b) => b.path.length - a.path.length)[0];
   return { ...section, primaryPath: primary.path, primaryName: primary.name, current };
