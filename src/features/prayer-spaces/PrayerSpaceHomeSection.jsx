@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Box, Heart, Users } from 'lucide-react';
 import { useContent } from '@/context/ContentContext';
 import { isPageVisible } from '@/lib/pageVisibility';
-import { PRAYER_SPACE_ASSETS, PRAYER_SPACE_CONFIG_KEY, readPrayerSpaceConfig } from './model';
+import { PRAYER_SPACE_CONFIG_KEY, readPrayerSpaceConfig } from './model';
 import usePrayerSpaceCampaign from './usePrayerSpaceCampaign';
 import './prayer-space-home.css';
 
@@ -16,38 +16,41 @@ const money = (pence) =>
   }).format(pence / 100);
 
 function PrayerSpaceFeature({ config, showDonate, showFundraise }) {
+  const { getContent } = useContent();
   const { campaign, loading, error } = usePrayerSpaceCampaign(config);
-  const raised = Number(campaign?.raised_pence);
-  const target = Number(campaign?.target_pence);
+  const raised = campaign?.raised_pence;
+  const target = campaign?.target_pence;
   const hasProgress =
-    campaign && Number.isFinite(raised) && raised >= 0 && Number.isFinite(target) && target > 0;
+    campaign &&
+    config.campaignSlug === campaign.slug &&
+    ['published', 'closed'].includes(campaign.status) &&
+    showFundraise &&
+    isPageVisible(getContent, `/fundraise/${campaign.slug}`) &&
+    Number.isSafeInteger(raised) &&
+    raised >= 0 &&
+    Number.isSafeInteger(target) &&
+    target > 0;
 
   return (
     <section className="jic-prayer-space-home" aria-labelledby="prayer-space-home-title">
       <figure className="jic-prayer-space-home-visual">
         <Link to="/fund-a-prayer-space" aria-label="Explore the proposed JIC prayer hall">
           <img
-            src={PRAYER_SPACE_ASSETS.proposed}
-            alt="Proposed JIC prayer hall with smooth grey stone, contemporary geometric lighting and a blue prayer carpet"
+            src={config.page.heroImage}
+            alt={config.page.heroAlt}
             width="1774"
             height="887"
             loading="lazy"
             decoding="async"
           />
         </Link>
-        <figcaption>Proposed interior · design visualisation</figcaption>
+        {config.page.heroCaption && <figcaption>{config.page.heroCaption}</figcaption>}
       </figure>
       <div className="jic-prayer-space-home-body">
         <div className="jic-prayer-space-home-copy">
           <p className="jic-prayer-space-home-eyebrow">Our masjid · a shared future</p>
-          <h2 id="prayer-space-home-title">
-            A prayer space.
-            <br />A lasting contribution.
-          </h2>
-          <p>
-            Explore the vision for our prayer hall. See how the carpet, pillars, lighting and
-            ceiling come together, then choose a space in the interactive design.
-          </p>
+          <h2 id="prayer-space-home-title">{config.page.title}</h2>
+          {config.page.intro && <p>{config.page.intro}</p>}
           <p className="jic-prayer-space-home-note">
             A space for everyone. Contributions support the shared masjid and do not reserve a
             prayer place.
@@ -68,12 +71,12 @@ function PrayerSpaceFeature({ config, showDonate, showFundraise }) {
               <Link to={`/fundraise/${campaign.slug}`}>{campaign.title}</Link>
             </div>
           )}
-          {config.campaignSlug && loading && (
+          {showFundraise && config.campaignSlug && loading && (
             <p className="jic-prayer-space-home-note" role="status">
               Loading campaign progress…
             </p>
           )}
-          {config.campaignSlug && !loading && (error || !campaign) && (
+          {showFundraise && config.campaignSlug && !loading && (error || !campaign) && (
             <p className="jic-prayer-space-home-note">
               Campaign progress is temporarily unavailable.
             </p>
@@ -87,16 +90,12 @@ function PrayerSpaceFeature({ config, showDonate, showFundraise }) {
                 <Heart size={17} aria-hidden="true" /> Donate to JIC
               </Link>
             )}
-            {showFundraise && (
+            {showFundraise && isPageVisible(getContent, '/fundraise/new') && (
               <Link to="/fundraise/new">
                 <Users size={17} aria-hidden="true" /> Start a fundraiser
               </Link>
             )}
           </div>
-          <p className="jic-prayer-space-home-note">
-            Design concept based on the hall photos. Final dimensions and capacity are to be
-            confirmed.
-          </p>
         </div>
       </div>
     </section>

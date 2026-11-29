@@ -12,6 +12,7 @@ import MainLayout from '@/layouts/MainLayout';
 import CanonicalPageRedirect from '@/components/shell/CanonicalPageRedirect';
 import RouteScrollReset from '@/components/shell/RouteScrollReset';
 import HomePage from '@/pages/HomePage';
+import WebsiteLandingPage, { PrayerSpaceRoute } from '@/features/prayer-spaces/PrayerSpaceLanding';
 import PageTitle from '@/components/shell/PageTitle';
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 const RamadanPage = lazy(() => import('@/features/ramadan/RamadanPage'));
@@ -58,7 +59,6 @@ const MyInvoicesPage = lazy(() =>
   import('@/features/operations/Finance').then((m) => ({ default: m.MyInvoicesPage })),
 );
 const ProjectsPage = lazy(() => import('@/pages/ProjectsPage'));
-const PrayerSpacePage = lazy(() => import('@/features/prayer-spaces/PrayerSpacePage'));
 const SectionPage = lazy(() => import('@/pages/SectionPage'));
 const GuidedServicePage = lazy(() => import('@/pages/GuidedServicePage'));
 const CertificatesGuidePage = lazy(() => import('@/pages/CertificatesGuidePage'));
@@ -140,7 +140,8 @@ function AppRoutes() {
           />
 
           <Route path="/" element={<MainLayout />}>
-            <Route index element={<HomePage />} />
+            <Route index element={<WebsiteLandingPage />} />
+            <Route path="home" element={<HomePage />} />
 
             {ABOUT_PATHS.map((path) => (
               <Route key={path} path={path.slice(1)} element={<AboutPage />} />
@@ -198,7 +199,7 @@ function AppRoutes() {
             <Route path="fundraise/new" element={<MyFundraisingPage />} />
             <Route path="fundraise/:slug" element={<CampaignPage />} />
             <Route path="projects" element={<ProjectsPage />} />
-            <Route path="fund-a-prayer-space" element={<PrayerSpacePage />} />
+            <Route path="fund-a-prayer-space" element={<PrayerSpaceRoute />} />
             <Route path="projects/masjid-extension" element={<MasjidExtensionPage />} />
             {Object.keys(PAGE_ALIASES).map((path) => (
               <Route key={path} path={path.slice(1)} element={<CanonicalPageRedirect />} />

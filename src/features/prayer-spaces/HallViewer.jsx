@@ -4,14 +4,23 @@ import { createProjection, rectanglePoints } from './layout';
 import './hall-viewer.css';
 
 const palette = {
+  unallocated: { fill: '#214e5a', stroke: '#82b5bd' },
   available: { fill: '#214e5a', stroke: '#82b5bd' },
   partial: { fill: '#977032', stroke: '#f4d18a' },
   funded: { fill: '#317565', stroke: '#a8dfb3' },
 };
 const statusLabel = {
-  available: 'Available in the example',
-  partial: 'Part funded in the example',
-  funded: 'Funded in the example',
+  unallocated: 'Prayer space',
+  available: 'Available',
+  partial: 'Part funded',
+  funded: 'Funded',
+};
+const statusFor = (map, id) => (Object.hasOwn(palette, map?.[id]) ? map[id] : 'unallocated');
+const pointAtWall = (layout, wall, offset, y = 0, inset = 0.04) => {
+  if (wall === 'left') return [inset, y, offset];
+  if (wall === 'right') return [layout.width - inset, y, offset];
+  if (wall === 'front') return [offset, y, inset];
+  return [offset, y, layout.depth - inset];
 };
 const toPoints = (vertices, project) =>
   vertices.map((point) => project(point).slice(0, 2).join(',')).join(' ');
@@ -164,22 +173,25 @@ function HallScene({
     '#b9b5a7',
   );
   layout.windows.forEach((window) => {
-    const end = Math.min(d - 0.4, window.z + window.width);
-    const vertices = [
-      [0.045, window.sill, window.z],
-      [0.045, window.sill, end],
-      [0.045, window.sill + window.height, end],
-      [0.045, window.sill + window.height, window.z],
-    ];
-    face(window.id, vertices, `url(#${idPrefix}-glass)`, '#293d3e', { strokeWidth: 3 });
+    const at = (offset, y, inset = 0.045) => pointAtWall(layout, window.wall, offset, y, inset);
+    const end = window.offset + window.width;
+    face(
+      window.id,
+      [
+        at(window.offset, window.sill),
+        at(end, window.sill),
+        at(end, window.sill + window.height),
+        at(window.offset, window.sill + window.height),
+      ],
+      `url(#${idPrefix}-glass)`,
+      '#293d3e',
+      { strokeWidth: 3 },
+    );
     for (let part = 1; part <= 3; part += 1) {
-      const z = window.z + ((end - window.z) * part) / 4;
+      const offset = window.offset + (window.width * part) / 4;
       face(
         `${window.id}-m${part}`,
-        [
-          [0.05, window.sill, z],
-          [0.05, window.sill + window.height, z],
-        ],
+        [at(offset, window.sill, 0.05), at(offset, window.sill + window.height, 0.05)],
         'none',
         '#30484b',
         { strokeWidth: 2.3 },
@@ -187,38 +199,30 @@ function HallScene({
     }
   });
   layout.doors.forEach((door) => {
+    const at = (offset, y, inset = 0.05) => pointAtWall(layout, door.wall, offset, y, inset);
+    const end = door.offset + door.width;
     face(
       door.id,
-      [
-        [w - 0.05, 0, door.z],
-        [w - 0.05, 0, door.z + door.width],
-        [w - 0.05, door.height, door.z + door.width],
-        [w - 0.05, door.height, door.z],
-      ],
+      [at(door.offset, 0), at(end, 0), at(end, door.height), at(door.offset, door.height)],
       '#697d79',
       '#263e42',
       { strokeWidth: 3 },
     );
-    face(
-      `${door.id}-middle`,
-      [
-        [w - 0.06, 0, door.z + door.width / 2],
-        [w - 0.06, door.height, door.z + door.width / 2],
-      ],
-      'none',
-      '#243d42',
-      { strokeWidth: 2.4 },
-    );
-    face(
-      `${door.id}-handle`,
-      [
-        [w - 0.07, 1, door.z + door.width / 2 - 0.12],
-        [w - 0.07, 1.35, door.z + door.width / 2 - 0.12],
-      ],
-      'none',
-      '#f0dcb1',
-      { strokeWidth: 2 },
-    );
+    if (door.leaves === 2)
+      face(
+        `${door.id}-middle`,
+        [
+          at(door.offset + door.width / 2, 0, 0.06),
+          at(door.offset + door.width / 2, door.height, 0.06),
+        ],
+        'none',
+        '#243d42',
+        { strokeWidth: 2.4 },
+      );
+    const handle = door.offset + (door.leaves === 2 ? door.width / 2 : door.width) - 0.12;
+    face(`${door.id}-handle`, [at(handle, 1, 0.07), at(handle, 1.35, 0.07)], 'none', '#f0dcb1', {
+      strokeWidth: 2,
+    });
   });
   // Smooth stone with restrained joints; no ribbed or acoustic wall panels.
   [0.9, 1.8].forEach((y) =>
@@ -286,22 +290,30 @@ function HallScene({
     );
     face(
       `${pillar.id}-geometric-light-edge`,
-      eightPoint(0.15, (dx, dy) => [x + width / 2 + dx, 1.8 + dy, z + depth + 0.014]),
+      eightPoint(Math.min(0.15, width * 0.34), (dx, dy) => [
+        x + width / 2 + dx,
+        1.8 + dy,
+        z + depth + 0.014,
+      ]),
       '#7c6a4c',
       '#967647',
       { strokeWidth: 1.4 },
     );
     face(
       `${pillar.id}-geometric-light`,
-      eightPoint(0.125, (dx, dy) => [x + width / 2 + dx, 1.8 + dy, z + depth + 0.018]),
+      eightPoint(Math.min(0.125, width * 0.28), (dx, dy) => [
+        x + width / 2 + dx,
+        1.8 + dy,
+        z + depth + 0.018,
+      ]),
       '#ffeac0',
       '#ffe2a3',
       { strokeWidth: 0.9 },
     );
   });
   layout.slots.forEach((space) => {
-    const status = statusById?.[space.id] || 'available';
-    const color = palette[status] || palette.available;
+    const status = statusFor(statusById, space.id);
+    const color = palette[status];
     const selected = space.id === selectedId;
     face(
       space.id,
@@ -332,7 +344,7 @@ function HallScene({
   const labelPoint =
     selected &&
     project([selected.x + selected.width / 2, h + 0.24, selected.z + selected.depth / 2]);
-  const aislePoint = project([layout.aisles[4].x + layout.aisleWidth / 2, 0.05, d - 0.5]);
+  const aislePoint = project([w / 2, 0.05, d - Math.max(layout.rearClearance / 2, 0.25)]);
   const frontPoint = project([w / 2, h + 0.35, 0]);
   function handleKey(event, space) {
     if (event.key === 'Enter' || event.key === ' ') {
@@ -387,7 +399,7 @@ function HallScene({
             data-space-id={surface.space.id}
             role="button"
             tabIndex={surface.space.id === focusId ? 0 : -1}
-            aria-label={`${surface.space.id}. ${statusLabel[statusById?.[surface.space.id] || 'available']}. Select prayer space.`}
+            aria-label={`${surface.space.id}. ${statusLabel[statusFor(statusById, surface.space.id)]}. Select prayer space.`}
             aria-pressed={surface.space.id === selectedId}
             onKeyDown={(event) => handleKey(event, surface.space)}
             onClick={(event) => {
@@ -398,7 +410,7 @@ function HallScene({
             className="jic-hall-space"
           >
             <title>
-              {surface.space.id} · {statusLabel[statusById?.[surface.space.id] || 'available']}
+              {surface.space.id} · {statusLabel[statusFor(statusById, surface.space.id)]}
             </title>
             <polygon
               points={toPoints(surface.vertices, project)}
@@ -544,34 +556,43 @@ function HallScene({
       >
         FRONT / QIBLA WALL
       </text>
-      <text
-        x={aislePoint[0]}
-        y={aislePoint[1] + 26}
-        textAnchor="middle"
-        fill="#c8d7d7"
-        fontSize="13"
-      >
-        Clear access
-      </text>
+      {layout.rearClearance > 0 && (
+        <text
+          x={aislePoint[0]}
+          y={aislePoint[1] + 26}
+          textAnchor="middle"
+          fill="#c8d7d7"
+          fontSize="13"
+        >
+          Clear access
+        </text>
+      )}
       {showDimensions && (
         <text x="500" y="570" textAnchor="middle" fill="#f0dbad" fontSize="15">
-          Layout study: {w.toFixed(1)} × {d.toFixed(1)} m · ceiling {h.toFixed(1)} m · unmeasured
+          {w.toFixed(1)} × {d.toFixed(1)} m · ceiling {h.toFixed(1)} m
         </text>
       )}
     </>
   );
 }
 
-function FloorPlan({ layout, selectedId, statusById, onSelect, showDimensions }) {
+function FloorPlan({ layout, selectedId, statusById, onSelect, showDimensions, noteId }) {
   const scale = Math.min(850 / layout.width, 480 / layout.depth);
   const left = (1000 - layout.width * scale) / 2;
   const top = 46;
+  const wallPoint = (wall, offset, inset = 0) => {
+    const [x, , z] = pointAtWall(layout, wall, offset, 0, inset);
+    return [left + x * scale, top + z * scale];
+  };
+  const planPath = (vertices) =>
+    vertices.map((point, index) => `${index ? 'L' : 'M'}${point.join(' ')}`).join(' ');
   return (
     <svg
       className="jic-hall-svg jic-hall-plan"
       viewBox="0 0 1000 610"
       role="group"
-      aria-label="Prayer-space floor plan. An unmeasured layout study, not an approved access plan. Door approaches and all dimensions need confirmation by survey."
+      aria-label="Prayer-space floor plan"
+      aria-describedby={!layout.measured ? noteId : undefined}
     >
       <rect
         x={left}
@@ -599,46 +620,73 @@ function FloorPlan({ layout, selectedId, statusById, onSelect, showDimensions })
       {layout.windows.map((window) => (
         <path
           key={window.id}
-          d={`M${left - 4} ${top + window.z * scale} v${window.width * scale}`}
+          d={planPath([
+            wallPoint(window.wall, window.offset),
+            wallPoint(window.wall, window.offset + window.width),
+          ])}
           stroke="#90c9d1"
           strokeWidth="7"
         />
       ))}
       {layout.doors.map((door) => {
-        const x = left + layout.width * scale;
-        const start = top + door.z * scale;
-        const end = top + (door.z + door.width) * scale;
-        const leaf = (door.width * scale) / 2;
-        const diagonal = leaf * Math.SQRT1_2;
+        const leaf = door.width / door.leaves;
+        const hinges =
+          door.leaves === 2
+            ? [
+                [door.offset, 1],
+                [door.offset + door.width, -1],
+              ]
+            : [[door.offset, 1]];
         return (
           <g key={door.id}>
-            <title>{door.label}: illustrative double-leaf opening and reserved approach</title>
-            <path d={`M${x} ${start} v${door.width * scale}`} stroke="#efcf8d" strokeWidth="7" />
+            <title>{door.label}</title>
             <path
-              d={`M${x} ${start} l${-diagonal} ${diagonal} M${x} ${end} l${-diagonal} ${-diagonal}`}
+              d={planPath([
+                wallPoint(door.wall, door.offset),
+                wallPoint(door.wall, door.offset + door.width),
+              ])}
               stroke="#efcf8d"
-              strokeWidth="1.5"
-              fill="none"
+              strokeWidth="7"
             />
-            <path
-              d={`M${x} ${start + leaf} A${leaf} ${leaf} 0 0 1 ${x - diagonal} ${start + diagonal} M${x} ${end - leaf} A${leaf} ${leaf} 0 0 0 ${x - diagonal} ${end - diagonal}`}
-              stroke="#efcf8d"
-              strokeWidth="1"
-              strokeDasharray="4 4"
-              fill="none"
-            />
+            {hinges.map(([offset, direction]) => {
+              const swing = Array.from({ length: 9 }, (_, index) => {
+                const angle = (index * Math.PI) / 32;
+                return wallPoint(
+                  door.wall,
+                  offset + direction * leaf * Math.cos(angle),
+                  leaf * Math.sin(angle),
+                );
+              });
+              return (
+                <g key={offset}>
+                  <path
+                    d={planPath([wallPoint(door.wall, offset), swing[swing.length - 1]])}
+                    stroke="#efcf8d"
+                    strokeWidth="1.5"
+                    fill="none"
+                  />
+                  <path
+                    d={planPath(swing)}
+                    stroke="#efcf8d"
+                    strokeWidth="1"
+                    strokeDasharray="4 4"
+                    fill="none"
+                  />
+                </g>
+              );
+            })}
           </g>
         );
       })}
       {layout.slots.map((space) => {
-        const color = palette[statusById?.[space.id] || 'available'];
+        const color = palette[statusFor(statusById, space.id)];
         const selected = selectedId === space.id;
         return (
           <g
             key={space.id}
             role="button"
             tabIndex={0}
-            aria-label={`${space.id}. ${statusLabel[statusById?.[space.id] || 'available']}. Select prayer space.`}
+            aria-label={`${space.id}. ${statusLabel[statusFor(statusById, space.id)]}. Select prayer space.`}
             aria-pressed={selected}
             onClick={() => onSelect(space.id)}
             onKeyDown={(event) => {
@@ -650,7 +698,7 @@ function FloorPlan({ layout, selectedId, statusById, onSelect, showDimensions })
             className="jic-hall-space"
           >
             <title>
-              {space.id} · {space.width.toFixed(2)} × {space.depth.toFixed(2)} m · example spacing
+              {space.id} · {space.width.toFixed(2)} × {space.depth.toFixed(2)} m
             </title>
             <rect
               x={left + space.x * scale + 1.5}
@@ -711,7 +759,7 @@ function FloorPlan({ layout, selectedId, statusById, onSelect, showDimensions })
         textAnchor="middle"
         transform={`rotate(-90 ${left - 24} ${top + (layout.depth * scale) / 2})`}
       >
-        Existing window side
+        Left wall
       </text>
       <text
         x={left + layout.width * scale + 24}
@@ -721,7 +769,7 @@ function FloorPlan({ layout, selectedId, statusById, onSelect, showDimensions })
         textAnchor="middle"
         transform={`rotate(90 ${left + layout.width * scale + 24} ${top + (layout.depth * scale) / 2})`}
       >
-        Glazed entrances / exits
+        Right wall
       </text>
       <text
         x="500"
@@ -730,10 +778,8 @@ function FloorPlan({ layout, selectedId, statusById, onSelect, showDimensions })
         fill="#c9d9d6"
         fontSize="14"
       >
-        {showDimensions
-          ? `${layout.width.toFixed(1)} × ${layout.depth.toFixed(1)} m layout assumption · `
-          : ''}
-        {layout.slots.length} selectable spaces in this study
+        {showDimensions ? `${layout.width.toFixed(1)} × ${layout.depth.toFixed(1)} m · ` : ''}
+        {layout.slots.length} prayer spaces
       </text>
     </svg>
   );
@@ -748,6 +794,7 @@ export default function HallViewer({
   showDimensions = false,
 }) {
   const idPrefix = useId().replaceAll(':', '');
+  const noteId = `${idPrefix}-layout-note`;
   const [yaw, setYaw] = useState(-18);
   const [pitch, setPitch] = useState(38);
   const [zoom, setZoom] = useState(1);
@@ -810,9 +857,9 @@ export default function HallViewer({
       <div className="jic-hall-caption">
         <span>
           <span className="jic-hall-caption-dot" />
-          {isPlan ? 'Shared floor plan' : 'Interactive 3D layout'}
+          {isPlan ? 'Floor plan' : 'Prayer hall'}
         </span>
-        <span>Photo informed · dimensions unverified</span>
+        <span>Select a space</span>
       </div>
       <div
         className={`jic-hall-stage${isPlan ? ' jic-hall-plan-stage' : ''}`}
@@ -830,14 +877,15 @@ export default function HallViewer({
             className="jic-hall-plan-canvas"
             style={{ width: `${planZoom * 100}%`, minWidth: `${650 * planZoom}px` }}
           >
-            <FloorPlan {...{ layout, selectedId, statusById, onSelect, showDimensions }} />
+            <FloorPlan {...{ layout, selectedId, statusById, onSelect, showDimensions, noteId }} />
           </div>
         ) : (
           <svg
             className="jic-hall-svg jic-hall-orbit"
             viewBox="0 0 1000 590"
             role="group"
-            aria-label="Interactive 3D prayer hall. Drag to orbit. Use the controls to rotate, zoom or show the ceiling."
+            aria-label="Prayer hall. Drag to rotate, or select a prayer space."
+            aria-describedby={!layout.measured ? noteId : undefined}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
@@ -925,7 +973,7 @@ export default function HallViewer({
         </span>
         <span>
           <i className="jic-hall-key-access" />
-          Access reserved (study)
+          Clear access
         </span>
         <span>
           {isPlan
@@ -933,6 +981,11 @@ export default function HallViewer({
             : 'Drag to orbit · tap a space to select'}
         </span>
       </div>
+      {!layout.measured && (
+        <p id={noteId} className="jic-hall-layout-note">
+          Dimensions and positions will be confirmed from a measured plan.
+        </p>
+      )}
     </div>
   );
 }

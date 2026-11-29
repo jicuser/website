@@ -1,6 +1,6 @@
 import { SITE } from '../content/site.js';
 import { PUBLIC_PAGES, pageName } from '../content/pageDirectory.js';
-import { canonicalPagePath } from '../content/pageAliases.js';
+import { canonicalPagePath, PAGE_ALIASES } from '../content/pageAliases.js';
 
 export const SITE_ORIGIN = 'https://www.jicmasjid.org';
 export const DEFAULT_DESCRIPTION =
@@ -130,7 +130,7 @@ export function pageMetadata(pathname, overrides = {}) {
     title:
       !overrides.title && searchTitles[path]
         ? searchTitles[path]
-        : name && path !== '/'
+        : name && (path !== '/' || overrides.title)
           ? `${name} | ${SITE.name}`
           : SITE.name,
     description:
@@ -154,3 +154,7 @@ export function pageMetadata(pathname, overrides = {}) {
 export const publicMetadataPaths = [
   ...new Set([...PUBLIC_PAGES.map(({ path }) => path), '/', '/radio', '/privacy']),
 ].filter((path) => !isPrivatePage(path));
+
+// Alternate addresses need correct direct-load metadata, but only their
+// canonical destinations belong in the sitemap and page editor catalogue.
+export const aliasMetadataPaths = [...Object.keys(PAGE_ALIASES), '/home'];

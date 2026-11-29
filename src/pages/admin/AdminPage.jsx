@@ -60,6 +60,7 @@ import {
 
 const FinanceManager = lazy(() => import('@/features/operations/Finance'));
 const FundraisingManager = lazy(() => import('@/features/operations/FundraisingManager'));
+const PrayerSpaceSettings = lazy(() => import('@/features/prayer-spaces/PrayerSpaceSettings'));
 const Safeguarding = lazy(() => import('@/features/operations/Safeguarding'));
 const ProjectEditor = lazy(() => import('@/features/projects/ProjectEditor'));
 const HallBookings = lazy(() => import('@/features/bookings/HallBookings'));
@@ -83,6 +84,7 @@ const SECTION_ICONS = {
   ramadan: Moon,
   finance: Wallet,
   fundraising: Heart,
+  prayer_space: Building2,
   safeguarding: ShieldCheck,
   projects: Building2,
   app_content: FileText,
@@ -1158,6 +1160,11 @@ export default function AdminPage() {
     fundraising: (
       <Suspense fallback={<p role="status">Opening fundraising…</p>}>
         <FundraisingManager />
+      </Suspense>
+    ),
+    prayer_space: (
+      <Suspense fallback={<p role="status">Opening the prayer-space appeal…</p>}>
+        <PrayerSpaceSettings />
       </Suspense>
     ),
     safeguarding: (

@@ -20,6 +20,7 @@ import HallDetailsEditor from '@/features/content/HallDetailsEditor';
 import FuneralFacilitiesEditor from '@/features/content/FuneralFacilitiesEditor';
 import NikahVenueEditor from '@/features/nikah/NikahVenueEditor';
 import '@/styles/page-editor.css';
+import { MAIN_WEBSITE_PATH } from '@/lib/prayerSpaceRoutes';
 
 export default function PageEditor({
   initialPath = '/',
@@ -50,12 +51,13 @@ export default function PageEditor({
   const page = EDITABLE_PAGES.find((item) => item.path === selected);
   const additionalContent = supplementalContentPaths.has(selected);
   const shownImage = pendingPreview || draft.image || '';
+  const previewPath = selected === '/' ? MAIN_WEBSITE_PATH : selected;
   const postPreview = useCallback(() => {
     if (loading) return;
     frame.current?.contentWindow?.postMessage(
       {
         type: 'jic-page-preview',
-        path: selected,
+        path: previewPath,
         content: {
           [pageKey(selected)]: JSON.stringify({ ...draft, image: shownImage }),
           ...extraContent,
@@ -64,7 +66,7 @@ export default function PageEditor({
       },
       window.location.origin,
     );
-  }, [loading, selected, draft, shownImage, extraContent, sectionPreview]);
+  }, [loading, selected, previewPath, draft, shownImage, extraContent, sectionPreview]);
   useEffect(() => {
     const timer = window.setTimeout(postPreview, 120);
     return () => window.clearTimeout(timer);
@@ -311,7 +313,7 @@ export default function PageEditor({
                   </p>
                 </div>
                 {!workspace && (
-                  <a href={selected} target="_blank" rel="noreferrer" className="admin-button">
+                  <a href={previewPath} target="_blank" rel="noreferrer" className="admin-button">
                     Open page <ExternalLink size={15} />
                   </a>
                 )}
@@ -431,7 +433,7 @@ export default function PageEditor({
                 ref={frame}
                 onLoad={postPreview}
                 key={`${selected}-${revision}`}
-                src={`${selected}${selected.includes('?') ? '&' : '?'}preview=1`}
+                src={`${previewPath}?preview=1`}
                 title={`${page.name} website preview`}
                 style={
                   mobile

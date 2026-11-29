@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPrayerLayout, rectanglesOverlap } from '../src/features/prayer-spaces/layout.js';
+import {
+  createPrayerLayout,
+  rectanglesOverlap,
+  normalisePrayerLayoutOptions,
+  validatePrayerLayoutOptions,
+  PRAYER_LAYOUT_OBJECT_LIMITS,
+} from '../src/features/prayer-spaces/layout.js';
 
 test('selectable prayer spaces stay within the room and outside columns, their buffers and circulation', () => {
   for (const options of [
@@ -91,12 +97,177 @@ test('double-leaf entrances retain a full approach outside every selectable pray
     const approach = layout.aisles.find((area) => area.id === `${door.id}-approach`);
     assert.ok(approach, 'Every opening needs an approach reservation');
     assert.equal(approach.width, 1.5);
-    assert.ok(approach.z <= door.z && approach.z + approach.depth >= door.z + door.width);
+    assert.ok(approach.z <= door.offset && approach.z + approach.depth >= door.offset + door.width);
     assert.ok(layout.slots.every((space) => !rectanglesOverlap(space, approach)));
     assert.ok(
       door.width / 2 <= approach.width,
       'Each modelled door leaf must fit the reserved approach',
     );
   }
-  assert.equal(layout.aisles[4].id, 'central');
+  assert.ok(!layout.aisles.some((area) => area.id === 'central'));
+  assert.equal(layout.aisleWidth, 0);
+});
+
+test('an internal aisle only appears when explicitly configured and preserves remaining spaces', () => {
+  const original = createPrayerLayout();
+  const withAisle = createPrayerLayout({ aisleWidth: 1.2, aislePosition: 10.98 });
+  assert.ok(!original.aisles.some((area) => area.id === 'central'));
+  const aisle = withAisle.aisles.find((area) => area.id === 'central');
+  assert.equal(aisle.width, 1.2);
+  assert.equal(aisle.x, 10.38);
+  assert.ok(withAisle.slots.length < original.slots.length);
+  assert.ok(withAisle.slots.every((space) => !rectanglesOverlap(space, aisle)));
+});
+
+test('saved pillars, openings on every wall and perimeter clearances drive the shared layout', () => {
+  const saved = normalisePrayerLayoutOptions({
+    width: 20,
+    depth: 16,
+    measured: true,
+    leftClearance: 0.8,
+    rightClearance: 1.4,
+    frontClearance: 1.2,
+    rearClearance: 1.6,
+    pillars: [{ id: 'survey-p1', x: 6.25, z: 5.75, width: 0.55, depth: 0.4 }],
+    windows: [{ id: 'survey-w1', wall: 'rear', offset: 3, width: 2, sill: 1, height: 1.2 }],
+    doors: ['left', 'right', 'front', 'rear'].map((wall, index) => ({
+      id: `D${index}`,
+      label: `${wall} door`,
+      wall,
+      offset: 8,
+      width: 1.6,
+      height: 2.3,
+      leaves: 2,
+      approachDepth: 1.5,
+      approachPadding: 0.3,
+    })),
+  });
+  assert.equal(validatePrayerLayoutOptions(saved).valid, true);
+  const layout = createPrayerLayout(saved);
+  assert.equal(layout.measured, true);
+  assert.deepEqual(layout.pillars, saved.pillars);
+  assert.deepEqual(layout.windows, saved.windows);
+  for (const door of layout.doors) {
+    const approach = layout.aisles.find((area) => area.id === `${door.id}-approach`);
+    assert.ok(approach);
+    assert.ok(layout.slots.every((space) => !rectanglesOverlap(space, approach)));
+    assert.ok(
+      approach.x >= 0 &&
+        approach.z >= 0 &&
+        approach.x + approach.width <= layout.width &&
+        approach.z + approach.depth <= layout.depth,
+    );
+  }
+  assert.ok(
+    layout.slots.every(
+      (space) =>
+        space.x >= saved.leftClearance &&
+        space.x + space.width <= saved.width - saved.rightClearance,
+    ),
+  );
+});
+
+test('validation reports invalid survey values instead of silently accepting moved structure', () => {
+  const candidate = normalisePrayerLayoutOptions();
+  candidate.pillars = [
+    { id: 'bad', x: -2, z: 3, width: 0.4, depth: 0.4 },
+    { id: 'bad', x: 1, z: 3, width: 0.4, depth: 0.4 },
+  ];
+  candidate.windows = [{ id: 'W1', wall: 'left', offset: 12, width: 4, sill: 2, height: 2 }];
+  const checked = validatePrayerLayoutOptions(candidate);
+  assert.equal(checked.valid, false);
+  assert.ok(checked.errors['pillars.0.x']);
+  assert.ok(checked.errors['pillars.1.id']);
+  assert.ok(checked.errors['windows.0.offset']);
+  assert.ok(checked.errors['windows.0.height']);
+  assert.ok(checked.value.pillars.every((pillar) => pillar.x >= 0));
+});
+
+test('normalization caps geometry and handles malformed collections without runaway rendering', () => {
+  const value = normalisePrayerLayoutOptions({
+    width: Infinity,
+    depth: -3,
+    pillars: Array.from({ length: 2000 }, () => ({
+      id: 'P',
+      x: 999,
+      z: NaN,
+      width: 100,
+      depth: -2,
+    })),
+    windows: 'not a list',
+    doors: [],
+  });
+  assert.equal(value.pillars.length, PRAYER_LAYOUT_OBJECT_LIMITS.pillars);
+  assert.equal(new Set(value.pillars.map((pillar) => pillar.id)).size, value.pillars.length);
+  assert.ok(
+    value.pillars.every(
+      (pillar) =>
+        Number.isFinite(pillar.x + pillar.z + pillar.width + pillar.depth) &&
+        pillar.x + pillar.width <= value.width,
+    ),
+  );
+  assert.deepEqual(value.doors, []);
+  assert.equal(validatePrayerLayoutOptions({ pillars: Array(33).fill({}) }).valid, false);
+  assert.ok(
+    createPrayerLayout({
+      width: 28,
+      depth: 24,
+      leftClearance: 0,
+      rightClearance: 0,
+      frontClearance: 0,
+      rearClearance: 0,
+      spaceWidth: 0.65,
+      spaceDepth: 1.1,
+      rowPitch: 1.1,
+    }).slots.length < 1000,
+  );
+});
+
+test('overlapping structure, overlapping wall openings and an aisle through a pillar are rejected', () => {
+  const candidate = normalisePrayerLayoutOptions({ aisleWidth: 1.2, aislePosition: 9 });
+  candidate.pillars = [
+    { id: 'P1', x: 8.8, z: 5, width: 0.4, depth: 0.4 },
+    { id: 'P2', x: 8.9, z: 5.1, width: 0.4, depth: 0.4 },
+  ];
+  candidate.windows = [
+    { id: 'W1', wall: 'left', offset: 3, width: 2, sill: 1, height: 1 },
+    { id: 'W2', wall: 'left', offset: 4, width: 2, sill: 1, height: 1 },
+  ];
+  const checked = validatePrayerLayoutOptions(candidate);
+  assert.equal(checked.valid, false);
+  assert.ok(checked.errors.aislePosition);
+  assert.ok(checked.errors['pillars.1.x']);
+  assert.ok(checked.errors['windows.1.offset']);
+});
+
+test('an invalid narrow door approach cannot place selectable spaces in the previewed leaf sweep', () => {
+  const candidate = normalisePrayerLayoutOptions({
+    pillars: [],
+    windows: [],
+    doors: [
+      {
+        id: 'D1',
+        wall: 'right',
+        offset: 3,
+        width: 2,
+        height: 2.3,
+        leaves: 1,
+        approachDepth: 0.6,
+        approachPadding: 0,
+      },
+    ],
+  });
+  assert.equal(validatePrayerLayoutOptions(candidate).valid, false);
+  const layout = createPrayerLayout(candidate);
+  const approach = layout.aisles.find((area) => area.id === 'D1-approach');
+  assert.equal(approach.width, 2);
+  assert.ok(layout.slots.every((space) => !rectanglesOverlap(space, approach)));
+});
+
+test('a pillar outside the hall keeps its bounds error even when its clamped preview intersects a door approach', () => {
+  const candidate = normalisePrayerLayoutOptions({ width: 19 });
+  candidate.pillars[0].x = 25;
+  const result = validatePrayerLayoutOptions(candidate);
+  assert.equal(result.valid, false);
+  assert.equal(result.errors['pillars.0.x'], 'Enter a number from 0 to 18.56.');
 });

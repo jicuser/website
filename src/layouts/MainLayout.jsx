@@ -7,6 +7,8 @@ import useHomeLiveContent from '@/hooks/useHomeLiveContent';
 import { safeWebUrl } from '@/lib/video';
 import { useContent } from '@/context/ContentContext';
 import { isPageVisible } from '@/lib/pageVisibility';
+import { canonicalPagePath } from '@/content/pageAliases';
+import { isPrayerSpaceLanding, PRAYER_SPACE_PATH } from '@/lib/prayerSpaceRoutes';
 import React, { lazy, Suspense, useLayoutEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import ManagedPageContent from '@/components/ManagedPageContent';
@@ -51,13 +53,16 @@ export default function MainLayout() {
 
 function PublicLayout() {
   const { pathname: routePath, search } = useLocation();
-  const pathname = routePath.replace(/\/+$/, '') || '/';
   const { isAdmin } = useAuth();
   const { announcement, livestream } = useHomeLiveContent({ eventLimit: 1 });
   const { getContent, editMode } = useContent();
+  const installed = useInstalledApp();
+  const appealLanding = isPrayerSpaceLanding(routePath, getContent, installed);
+  const pathname = appealLanding
+    ? PRAYER_SPACE_PATH
+    : canonicalPagePath(routePath.replace(/\/+$/, '') || '/');
   const visible = isPageVisible(getContent, pathname) || isAdmin;
   const preview = new URLSearchParams(search).get('preview') === '1';
-  const installed = useInstalledApp();
   const isHome = pathname === '/';
   const isSalah = isSalahRoute(pathname);
   useLayoutEffect(() => {
@@ -107,10 +112,15 @@ function PublicLayout() {
             {!isAbout &&
               supplementalContentPaths.has(pathname) &&
               pathname !== '/services/hall-booking' && (
-                <ManagedPageContent optional headingLevel={2} className="jic-page-addition" />
+                <ManagedPageContent
+                  pagePath={pathname}
+                  optional
+                  headingLevel={2}
+                  className="jic-page-addition"
+                />
               )}
             {!isAbout && pathname !== '/services/hall-booking' && (
-              <ManagedPageSections key={pathname} />
+              <ManagedPageSections key={pathname} pagePath={pathname} />
             )}
             {!isHome && !isSalah && !isDiscovery && !isTask && <ProgrammePosters />}
             {!isHome && !isSalah && !isDiscovery && !isTask && <PublishedPageLinks />}
@@ -125,13 +135,9 @@ function PublicLayout() {
         )}
       </main>
       {!preview && isHome && <SpiritualOverlays />}
-      {visible &&
-        !preview &&
-        !editMode &&
-        isHome &&
-        (readingPath || learningPath) && (
-          <ReadLearnNotice readTo={readingPath} learnTo={learningPath} />
-        )}
+      {visible && !preview && !editMode && isHome && (readingPath || learningPath) && (
+        <ReadLearnNotice readTo={readingPath} learnTo={learningPath} />
+      )}
       {!preview &&
         !isTask &&
         (announcement && noticePlacement(announcement.display_settings).notification ? (

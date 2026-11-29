@@ -1,5 +1,6 @@
 import {
   pageMetadata,
+  aliasMetadataPaths,
   PRAYER_LOCATION,
   publicMetadataPaths,
   SITE_ORIGIN,
@@ -93,7 +94,7 @@ export function pagePreviews({ env = process.env, fetchImpl, timeoutMs } = {}) {
         timeoutMs,
         warn: (message) => this.warn(message),
       });
-      for (const path of [...publicMetadataPaths, '/admin/login', '/portal', '/ramadan/display']) {
+      for (const path of [...publicMetadataPaths, ...aliasMetadataPaths, '/admin/login', '/portal', '/ramadan/display']) {
         if (path !== '/')
           this.emitFile({
             type: 'asset',

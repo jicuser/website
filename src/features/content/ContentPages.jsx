@@ -14,7 +14,13 @@ import {
 } from '@/lib/navigationConfiguration';
 import '@/styles/page-directory.css';
 import React, { useCallback, useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { canonicalPagePath } from '@/content/pageAliases';
+import {
+  MAIN_WEBSITE_PATH,
+  PRAYER_SPACE_ADMIN_PATH,
+  PRAYER_SPACE_PATH,
+} from '@/lib/prayerSpaceRoutes';
 import { supabase } from '@/lib/supabaseClient';
 import { useAdminSave } from '@/context/AdminSaveContext';
 import { useAuth } from '@/context/AuthContext';
@@ -233,7 +239,7 @@ export default function ContentPages({ initialPath = '/', registerBack }) {
   const [mode, setMode] = useState('edit');
   const tab = params.get('view');
   const opened = params.has('page');
-  const selected = EDITABLE_PAGES.find((page) => page.path === initialPath);
+  const selected = EDITABLE_PAGES.find((page) => page.path === canonicalPagePath(initialPath));
   useEffect(() => {
     if (!opened && tab !== 'pages' && tab !== 'add') return;
     registerBack?.(() => {
@@ -244,6 +250,10 @@ export default function ContentPages({ initialPath = '/', registerBack }) {
   }, [opened, tab, dirty, saving, registerBack, setParams]);
   function navigate(path, view = 'site') {
     if (saving || (dirty && !window.confirm('Discard unsaved page changes?'))) return;
+    if (path === PRAYER_SPACE_PATH) {
+      setParams({ section: 'prayer_space' });
+      return;
+    }
     setMode('edit');
     setParams((current) => {
       const updated = new URLSearchParams(current);
@@ -290,6 +300,8 @@ export default function ContentPages({ initialPath = '/', registerBack }) {
         <ContentPageCatalogue initialCreate={tab === 'add'} />
       </>
     );
+  if (opened && selected?.path === PRAYER_SPACE_PATH)
+    return <Navigate to={PRAYER_SPACE_ADMIN_PATH} replace />;
   if (opened && selected)
     return (
       <section className="page-workspace">
@@ -317,7 +329,12 @@ export default function ContentPages({ initialPath = '/', registerBack }) {
           >
             Edit & preview
           </button>
-          <a className="admin-button" href={selected.path} target="_blank" rel="noreferrer">
+          <a
+            className="admin-button"
+            href={selected.path === '/' ? MAIN_WEBSITE_PATH : selected.path}
+            target="_blank"
+            rel="noreferrer"
+          >
             Open website ↗
           </a>
         </nav>
@@ -346,7 +363,7 @@ export default function ContentPages({ initialPath = '/', registerBack }) {
           <iframe
             className="page-workspace__preview"
             title={`${selected.name} website preview`}
-            src={`${selected.path}?preview=1`}
+            src={`${selected.path === '/' ? MAIN_WEBSITE_PATH : selected.path}?preview=1`}
           />
         )}
       </section>
@@ -408,6 +425,9 @@ export default function ContentPages({ initialPath = '/', registerBack }) {
         </button>
         <Link className="admin-button" to="/admin/home-tiles">
           Home tiles
+        </Link>
+        <Link className="admin-button" to={PRAYER_SPACE_ADMIN_PATH}>
+          Prayer-space appeal
         </Link>
       </div>
       <details className="admin-panel">

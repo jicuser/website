@@ -286,6 +286,16 @@ test('offline validation explicitly disables public fetching and records the omi
   assert.ok(
     files.get('sitemap.xml').includes('https://www.jicmasjid.org/fund-a-prayer-space</loc>'),
   );
+  assert.match(
+    files.get('space/index.html'),
+    /rel="canonical" href="https:\/\/www\.jicmasjid\.org\/fund-a-prayer-space"/,
+  );
+  assert.match(
+    files.get('home/index.html'),
+    /rel="canonical" href="https:\/\/www\.jicmasjid\.org\/"/,
+  );
+  assert.ok(!files.get('sitemap.xml').includes('https://www.jicmasjid.org/space</loc>'));
+  assert.ok(!files.get('sitemap.xml').includes('https://www.jicmasjid.org/home</loc>'));
   assert.match(files.get('learning/arabic/index.html'), /Learn Arabic/);
   assert.ok(files.get('sitemap.xml').includes('https://www.jicmasjid.org/learning/arabic</loc>'));
   assert.ok(!files.get('sitemap.xml').includes('/education/arabic'));

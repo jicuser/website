@@ -69,6 +69,7 @@
   font-weight: 500;
   line-height: 1.13;
   text-wrap: balance;
+  white-space: pre-line;
 }
 
 .jic-prayer-space-home-copy p {

@@ -62,6 +62,11 @@ export function compactMenuNavigation(groups) {
     const sections = groups.filter((destination) => parents.get(destination.path) === path);
     for (const destination of sections) {
       if (!children.some((child) => child.path === destination.path)) children.push({ name: destination.name, path: destination.path });
+      if (destination.path === '/projects') {
+        for (const page of destination.children || []) {
+          if (page.path !== destination.path && !order.includes(page.path) && !children.some((child) => child.path === page.path)) children.push({ ...page });
+        }
+      }
     }
     return {
       ...group,

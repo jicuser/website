@@ -8,6 +8,7 @@ const normalise = (value) =>
 
 /** Common staff requests route to the existing permission-checked editor, not a write action. */
 const ACTION_INTENTS = [
+  { id: 'prayer_space', pattern: /\b(prayer space|prayer spaces|appeal|landing page)\b/ },
   { id: 'prayer', pattern: /\b(asr|fajr|dhuhr|zuhr|maghrib|isha|jamaat|jamaah|iqamah|adhan|azan|salah)\b/ },
   { id: 'tv', pattern: /\b(tv|screen|display|scene|broadcast)\b/ },
   { id: 'forms', pattern: /\b(form|forms|response|responses|questionnaire|application)\b/ },

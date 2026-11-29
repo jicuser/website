@@ -216,6 +216,7 @@ test('compact menu sections own merged sections without claiming cross-linked pa
   const about = groups.find((group) => group.path === '/about');
   const learning = groups.find((group) => group.path === '/services');
   assert.ok(about.sectionPaths.includes('/projects'));
+  assert.equal(about.children.filter((page) => page.path === '/fund-a-prayer-space').length, 1);
   assert.ok(learning.sectionPaths.includes('/youth'));
   assert.ok(learning.sectionPaths.includes('/madrassah'));
   assert.ok(!learning.sectionPaths.includes('/worship'));
@@ -225,6 +226,13 @@ test('compact menu sections own merged sections without claiming cross-linked pa
       .filter((group) => group.path !== '/donate')
       .every((group) => !group.sectionPaths.includes('/donate')),
   );
+});
+
+test('alternate home and prayer-space addresses retain the canonical navigation identity', () => {
+  assert.equal(activeNavigation('/home').primaryPath, '/');
+  const appeal = activeNavigation('/space');
+  assert.equal(appeal.primaryPath, '/projects');
+  assert.equal(appeal.current.path, '/fund-a-prayer-space');
 });
 
 test('section breadcrumbs keep one entry per section name and destination', () => {

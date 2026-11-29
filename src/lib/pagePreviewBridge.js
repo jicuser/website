@@ -60,6 +60,9 @@ export function installPagePreviewBridge(onContent) {
   )
     return () => {};
   const pathname = window.location.pathname;
+  // /home is the regular-home view when an appeal is published at /. Require
+  // the iframe's actual address, while sharing the original homepage content.
+  const contentPath = pathname === '/home' ? '/' : pathname;
   const receive = (event) => {
     if (event.source !== window.parent || event.origin !== window.location.origin) return;
     const value = event.data;
@@ -68,7 +71,7 @@ export function installPagePreviewBridge(onContent) {
       Object.entries(value.content || {}).filter(
         ([key, text]) =>
           [
-            `page:${pathname}`,
+            `page:${contentPath}`,
             ...(pathname === '/services/hall-booking' ? ['hall_details'] : []),
             ...(pathname === '/funerals' ? ['funeral_facilities'] : []),
             ...(pathname === '/services/nikah' ? ['nikah_venue'] : []),
@@ -79,7 +82,7 @@ export function installPagePreviewBridge(onContent) {
     );
     const sections = Array.isArray(value.sections) ? value.sections.slice(0, 24) : null;
     const page = pathname.startsWith('/pages/') ? sanitizePreviewPage(value.page) : null;
-    window.__jicPagePreview = { path: pathname, sections, page };
+    window.__jicPagePreview = { path: contentPath, sections, page };
     onContent(content);
     window.dispatchEvent(new CustomEvent(PAGE_PREVIEW_EVENT));
   };

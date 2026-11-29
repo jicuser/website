@@ -1,6 +1,8 @@
 import { useContent } from '@/context/ContentContext';
 import { useAuth } from '@/context/AuthContext';
 import { isPageVisible, visibleNavigation, pageSectionKey } from '@/lib/pageVisibility';
+import { canonicalPagePath } from '@/content/pageAliases';
+import { isPrayerSpaceLanding, PRAYER_SPACE_PATH } from '@/lib/prayerSpaceRoutes';
 import React, {
   lazy,
   Suspense,
@@ -58,7 +60,9 @@ export default function UnifiedHeader() {
   const shortcuts = drawerShortcuts(menuGroups);
   const desktopGroups = desktopMenuNavigation(menuGroups);
   const { pathname: routePath, key: routeKey } = useLocation();
-  const pathname = routePath.replace(/\/+$/, '') || '/';
+  const pathname = isPrayerSpaceLanding(routePath, getContent, installed)
+    ? PRAYER_SPACE_PATH
+    : canonicalPagePath(routePath.replace(/\/+$/, '') || '/');
   const isHome = pathname === '/';
   const isCommunityHub = pathname === '/services';
   const isArabicPlayground = pathname === '/learning/arabic';

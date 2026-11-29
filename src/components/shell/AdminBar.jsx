@@ -3,10 +3,23 @@ import { Link, useLocation } from 'react-router-dom';
 import { Pencil, LayoutDashboard, LogOut, Users } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { EDITABLE_PAGES } from '@/content/editablePages';
+import { canonicalPagePath } from '@/content/pageAliases';
+import { useContent } from '@/context/ContentContext';
+import useInstalledApp from '@/hooks/useInstalledApp';
+import {
+  isPrayerSpaceLanding,
+  PRAYER_SPACE_ADMIN_PATH,
+  PRAYER_SPACE_PATH,
+} from '@/lib/prayerSpaceRoutes';
 
 export default function AdminBar() {
   const { can, signOut } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname: routePath } = useLocation();
+  const { getContent } = useContent();
+  const installed = useInstalledApp();
+  const pathname = isPrayerSpaceLanding(routePath, getContent, installed)
+    ? PRAYER_SPACE_PATH
+    : canonicalPagePath(routePath);
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState('');
   const editable = can('content') && EDITABLE_PAGES.some((page) => page.path === pathname);
@@ -29,9 +42,15 @@ export default function AdminBar() {
           Admin
         </Link>
         {editable && (
-          <Link to={`/admin?section=content&page=${encodeURIComponent(pathname)}&mode=edit`}>
+          <Link
+            to={
+              pathname === PRAYER_SPACE_PATH
+                ? PRAYER_SPACE_ADMIN_PATH
+                : `/admin?section=content&page=${encodeURIComponent(pathname)}&mode=edit`
+            }
+          >
             <Pencil size={17} />
-            Edit page
+            {pathname === PRAYER_SPACE_PATH ? 'Edit appeal' : 'Edit page'}
           </Link>
         )}
         {pathname === '/team' && can('team') && (

@@ -1,0 +1,29 @@
+.prayer-space-site-link {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 12px var(--jic-page-gutter, 24px);
+  border-bottom: 1px solid var(--jic-border);
+  background: var(--jic-surface);
+  color: var(--jic-muted);
+  font-size: 0.875rem;
+}
+.prayer-space-site-link a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 15px;
+  border: 1px solid var(--jic-border);
+  border-radius: 8px;
+  color: var(--jic-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+.prayer-space-site-link a:hover {
+  border-color: var(--jic-gold);
+}
+.prayer-space-site-link a:focus-visible {
+  outline: 3px solid var(--jic-gold);
+  outline-offset: 3px;
+}

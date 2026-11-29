@@ -90,3 +90,46 @@ test('draft messages require the preview iframe, its actual path and its same-or
     globalThis.window = previous;
   }
 });
+
+test('the regular-home iframe keeps homepage content without accepting landing-page or cross-origin drafts', () => {
+  const previous = globalThis.window;
+  const listeners = new Map();
+  const updates = [];
+  const parent = { postMessage() {} };
+  const browser = {
+    parent,
+    location: { pathname: '/home', search: '?preview=1', origin: 'https://site.test' },
+    addEventListener: (name, callback) => listeners.set(name, callback),
+    removeEventListener: (name) => listeners.delete(name),
+    dispatchEvent() {},
+  };
+  globalThis.window = browser;
+  try {
+    const stop = installPagePreviewBridge((value) => updates.push(value));
+    const receive = listeners.get('message');
+    const message = {
+      origin: 'https://site.test',
+      source: parent,
+      data: {
+        type: 'jic-page-preview',
+        path: '/home',
+        sections: [],
+        content: {
+          'page:/': 'Main website content',
+          'page:/home': 'Duplicate content',
+          prayer_space_appeal: 'Unapproved settings',
+        },
+      },
+    };
+    receive({ ...message, data: { ...message.data, path: '/' } });
+    receive({ ...message, origin: 'https://elsewhere.test' });
+    receive({ ...message, source: {} });
+    assert.equal(updates.length, 0);
+    receive(message);
+    assert.deepEqual(updates, [{ 'page:/': 'Main website content' }]);
+    assert.equal(browser.__jicPagePreview.path, '/');
+    stop();
+  } finally {
+    globalThis.window = previous;
+  }
+});

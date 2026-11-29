@@ -1027,7 +1027,7 @@ html[data-theme] .jic-public-route .ps-page input::placeholder {
   background: linear-gradient(130deg, #b7b5ac, #d9d7d0, #b6b6ad);
 }
 .ps-swatch-oak {
-  background: repeating-linear-gradient(90deg, #a78154 0, #c8a772 2px, #b89160 4px);
+  background: linear-gradient(115deg, #a97b4c, #caa377 45%, #b48b5d 75%, #c4a077);
 }
 .ps-swatch-carpet {
   background: #0c3a52;
@@ -1635,6 +1635,205 @@ html[data-theme] .jic-public-route .ps-page input::placeholder {
   }
   .ps-whole-copy > p:not(.ps-eyebrow) {
     font-size: 0.95rem;
+  }
+}
+.ps-intro-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  flex-shrink: 0;
+}
+.ps-image-unavailable {
+  display: grid;
+  place-content: center;
+  min-height: 220px;
+  height: 100%;
+  padding: 2rem;
+  color: #dae7e9;
+  background: #123a47;
+  text-align: center;
+}
+.ps-intro-copy {
+  max-width: 760px;
+}
+.ps-explorer-intro,
+.ps-materials-intro {
+  color: #536b73;
+  max-width: 780px;
+  margin: -0.5rem 0 1.5rem !important;
+}
+.ps-unallocated {
+  background: #d7e7e8;
+  border-color: #547f88;
+}
+.ps-selected {
+  background: #f2d086;
+  border-color: #9d782d;
+}
+.ps-selected-intro {
+  color: #c3d4d9;
+  font-size: 0.94rem;
+  margin-top: 0.7rem !important;
+}
+.ps-amounts-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ps-giving-note {
+  margin: 1rem 0 !important;
+}
+.ps-material-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.ps-material-layout .ps-finish-visual {
+  aspect-ratio: 5 / 4;
+  width: 100%;
+  max-height: 460px;
+}
+.ps-finish-detail.ps-finish-pillars img {
+  transform: scale(1.35);
+  transform-origin: 25% 55%;
+}
+.ps-finish-detail.ps-finish-ceiling img {
+  transform: scale(1.8);
+  transform-origin: 50% 0%;
+}
+.ps-finish-detail.ps-finish-carpet img {
+  transform: scale(1.8);
+  transform-origin: 50% 100%;
+}
+.ps-finish-detail.ps-finish-qibla img {
+  transform: scale(1.7);
+  transform-origin: 50% 65%;
+}
+.ps-material-layout figcaption {
+  z-index: 1;
+  font-size: 1rem;
+}
+.ps-short-link {
+  color: #e4c48c;
+  text-align: center;
+  font-size: 0.94rem;
+  text-underline-offset: 4px;
+}
+.ps-dialog .ops-bank {
+  padding: 1.1rem;
+  margin: 1rem 0;
+  border: 1px solid #cedcd8;
+  border-radius: 8px;
+  color: #173d46;
+  background: #eef4f1;
+}
+.ps-dialog .ops-bank .ops-heading {
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+.ps-dialog .ops-bank h3 {
+  font-size: 1.1rem;
+  color: #173d46;
+}
+.ps-dialog .ops-bank dl {
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.ps-dialog .ops-bank dd {
+  overflow-wrap: anywhere;
+  color: #173d46;
+}
+.ps-dialog .ops-bank dt,
+.ps-dialog .ops-bank .ops-help {
+  color: #4d6874;
+}
+.ps-dialog .ops-bank .ops-secondary {
+  background: #fff;
+  color: #173d46;
+}
+.ps-dialog .ps-payment-note {
+  font-size: 0.875rem;
+}
+.ps-dialog .ps-short-share {
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+}
+.ps-dialog .ps-short-share a {
+  color: #70501f;
+}
+.ps-payment-loading {
+  position: fixed;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 70;
+  padding: 0.8rem 1.2rem;
+  background: #0b2c39;
+  color: #fff;
+  border-radius: 8px;
+}
+@media (max-width: 850px) {
+  .ps-page {
+    padding-bottom: 2rem;
+  }
+  .ps-intro {
+    align-items: flex-start;
+  }
+  .ps-intro-actions {
+    align-items: flex-end;
+  }
+  .ps-intro-actions > .ps-button {
+    display: none;
+  }
+  .ps-photo-caption > span {
+    max-width: none;
+  }
+  .ps-material-layout {
+    grid-template-columns: 1fr;
+  }
+  .ps-material-layout .ps-finish-visual {
+    aspect-ratio: 16 / 9;
+    max-height: 360px;
+  }
+  .ps-material-tabs button {
+    font-size: 0.875rem;
+    min-height: 44px;
+  }
+  .ps-selector .ps-selected-dimensions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ps-together .ps-short-link {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 540px) {
+  .ps-intro {
+    flex-wrap: wrap;
+  }
+  .ps-intro-actions {
+    align-items: flex-start;
+  }
+  .ps-photo-topline > span {
+    max-width: 100%;
+    font-size: 0.8rem;
+  }
+  .ps-photo-caption > span {
+    font-size: 0.875rem;
+  }
+  .ps-viewer-toolbar .ps-tool-button > span {
+    display: none;
+  }
+  .ps-layout-summary {
+    font-size: 0.875rem;
+  }
+  .ps-swatches {
+    font-size: 0.8rem;
+  }
+  .ps-mobile-selection span {
+    font-size: 0.8rem;
+  }
+  .ps-mobile-selection a {
+    font-size: 0.94rem;
+  }
+  .ps-dialog .ops-bank dl {
+    grid-template-columns: 1fr;
   }
 }
 @media (prefers-reduced-motion: reduce) {

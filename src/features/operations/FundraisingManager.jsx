@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CAMPAIGN_PURPOSE, money } from './model';
 import { LoadState, Notice, Stats, rpc, rows, useRecords } from './shared';
-import PrayerSpaceSettings from '@/features/prayer-spaces/PrayerSpaceSettings';
+import { useAuth } from '@/context/AuthContext';
+import { PRAYER_SPACE_ADMIN_PATH } from '@/lib/prayerSpaceRoutes';
 const loader = (signal) =>
   rows('community_campaigns', signal, (q) =>
     q.order('created_at', { ascending: false }).limit(200),
   );
 export default function FundraisingManager() {
+  const { can } = useAuth();
   const state = useRecords(loader);
   const [filter, setFilter] = useState('pending'),
     [busy, setBusy] = useState(false),
@@ -58,7 +60,11 @@ export default function FundraisingManager() {
           Open giving hub →
         </Link>
       </header>
-      <PrayerSpaceSettings />
+      {can('content') && (
+        <nav className="ops-actions" aria-label="Appeal settings">
+          <Link className="ops-secondary" to={PRAYER_SPACE_ADMIN_PATH}>Prayer-space appeal</Link>
+        </nav>
+      )}
       <LoadState state={state} />
       <Notice error={error} message={message} />
       {state.data && (

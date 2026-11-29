@@ -9,7 +9,7 @@ import {
 export const pageVisibilityKey = (path) =>
   `page-visibility:${canonicalPagePath(path.split(/[?#]/)[0].replace(/\/+$/, '') || '/')}`;
 export function isPageEnabled(getContent, path) {
-  if (['/', '/privacy'].includes(path.split(/[?#]/)[0])) return true;
+  if (['/', '/privacy'].includes(canonicalPagePath(path.split(/[?#]/)[0]))) return true;
   return getContent(pageVisibilityKey(path), 'true') !== 'false';
 }
 export function isPageVisible(getContent, path) {

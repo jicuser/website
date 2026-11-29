@@ -102,7 +102,7 @@ export default function SpaceDetail({ space, layout }) {
     {
       y: carpetY,
       title: 'Prayer carpet',
-      description: `${width.toFixed(2)} × ${depth.toFixed(2)} m example`,
+      description: `${width.toFixed(2)} × ${depth.toFixed(2)} m`,
       color: '#80b5bc',
       visible: true,
     },
@@ -137,7 +137,7 @@ export default function SpaceDetail({ space, layout }) {
         viewBox="0 0 680 460"
         className="jic-space-detail-svg"
         role="img"
-        aria-label={`An ${exploded ? 'exploded' : 'assembled'} three-dimensional section of ${space?.id || 'one prayer space'}, showing floor structure, carpet, ceiling, lighting and shared building services. Illustrative dimensions ${width} by ${depth} metres.`}
+        aria-label={`An ${exploded ? 'exploded' : 'assembled'} three-dimensional section of ${space?.id || 'one prayer space'}, showing floor structure, carpet, ceiling, lighting and shared building services. Dimensions ${width} by ${depth} metres.`}
       >
         <ellipse cx="184" cy="421" rx="118" ry="20" fill="#001c29" opacity=".55" />
         <polygon

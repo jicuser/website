@@ -1,62 +1,43 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import {
-  Box,
-  Check,
-  CheckCircle2,
-  Copy,
-  Heart,
-  Layers3,
-  List,
-  Maximize2,
-  Ruler,
-  Share2,
-  Users,
-  X,
-} from 'lucide-react';
+import { Box, CheckCircle2, Copy, Heart, Layers3, List, Ruler, Share2, Users } from 'lucide-react';
 import { useContent } from '@/context/ContentContext';
 import { isPageVisible } from '@/lib/pageVisibility';
 import PageMetadata from '@/components/shell/PageMetadata';
 import { PRAYER_SPACE_ASSETS, PRAYER_SPACE_CONFIG_KEY, readPrayerSpaceConfig } from './model';
 import usePrayerSpaceCampaign from './usePrayerSpaceCampaign';
-import { DEFAULT_LAYOUT_OPTIONS, createPrayerLayout } from './layout';
-import { prayerSpaceShareParams, readSharedLayoutOptions } from './share';
+import { createPrayerLayout } from './layout';
+import { prayerSpaceShareParams } from './share';
 import {
-  DEMO_TARGET_PENCE,
-  parseDonationPence,
-  createDemoBalances,
-  getDemoStatus,
   formatPrayerMoney as money,
-} from './demo';
+  parsePrayerContributionPence,
+  prayerGivingDestination,
+} from './giving';
+import PrayerSpaceDialog from './PrayerSpaceDialog';
 import HallViewer from './HallViewer';
 import SpaceDetail from './SpaceDetail';
 import './prayer-spaces.css';
 
-const STATUS = { funded: 'Fully funded', partial: 'Part funded', available: 'Available' };
-const DEMO_LEDGER_LIMIT = 100;
-const DEMO_LIMIT_MESSAGE =
-  'This preview has reached 100 example contributions. Undo or reset the examples to continue.';
+const PrayerContribution = lazy(() => import('./PrayerContribution'));
 const VIEWS = [
   ['3d', '3D hall', Box],
   ['plan', 'Floor plan', Layers3],
   ['list', 'Space list', List],
 ];
-const DIMENSIONS = [
-  ['width', 'Hall width', 10, 28, 0.1],
-  ['depth', 'Hall depth', 8, 24, 0.1],
-  ['height', 'Ceiling height', 2.4, 4.5, 0.05],
-  ['spaceWidth', 'Space width', 0.65, 1, 0.05],
-  ['spaceDepth', 'Space depth', 1.1, 1.6, 0.05],
-  ['rowPitch', 'Row pitch', 1.1, 1.8, 0.05],
+const MATERIALS = [
+  ['pillars', 'Pillars', Box],
+  ['ceiling', 'Ceiling', Layers3],
+  ['carpet', 'Carpet', Ruler],
+  ['qibla', 'Qibla wall', Heart],
 ];
 
-function Progress({ raised, target, label }) {
+function Progress({ raised, target }) {
   const progress = target > 0 ? Math.min(100, Math.max(0, (raised / target) * 100)) : 0;
   return (
     <div
       className="ps-progress"
       role="progressbar"
-      aria-label={label}
+      aria-label="Campaign progress"
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(progress)}
@@ -66,368 +47,276 @@ function Progress({ raised, target, label }) {
   );
 }
 
-function Dialog({ title, onClose, children }) {
-  const ref = useRef(null);
+function useSelectionDock(explorer, selector) {
+  const [visible, setVisible] = useState(false);
   useEffect(() => {
-    const element = ref.current;
-    element.showModal();
-    return () => {
-      if (element.open) element.close();
-    };
-  }, []);
-  return (
-    <dialog
-      className="ps-dialog"
-      ref={ref}
-      onClose={(event) => {
-        // StrictMode can reopen the dialog before a cleanup close event runs.
-        if (!event.currentTarget.open) onClose();
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-      aria-labelledby="ps-dialog-title"
-    >
-      <div className="ps-dialog-heading">
-        <h2 id="ps-dialog-title">{title}</h2>
-        <button
-          type="button"
-          className="ps-icon-button"
-          aria-label="Close dialog"
-          onClick={onClose}
-        >
-          <X size={22} />
-        </button>
-      </div>
-      {children}
-    </dialog>
-  );
+    if (!window.IntersectionObserver || !explorer.current || !selector.current) return undefined;
+    let inExplorer = false;
+    let inSelector = false;
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target === explorer.current) inExplorer = entry.isIntersecting;
+        if (entry.target === selector.current) inSelector = entry.isIntersecting;
+      }
+      setVisible(inExplorer && !inSelector);
+    });
+    observer.observe(explorer.current);
+    observer.observe(selector.current);
+    return () => observer.disconnect();
+  }, [explorer, selector]);
+  return visible;
 }
 
 export default function PrayerSpacePage() {
   const { getContent } = useContent();
   const raw = getContent(PRAYER_SPACE_CONFIG_KEY, '{}');
   const config = useMemo(() => readPrayerSpaceConfig(raw), [raw]);
+  const page = config.page;
   const { campaign, loading, error: campaignError } = usePrayerSpaceCampaign(config);
   const [searchParams] = useSearchParams();
-  const incomingSearch = searchParams.toString();
-  const loadedSearch = useRef(incomingSearch);
-  const [options, setOptions] = useState(() => readSharedLayoutOptions(searchParams));
-  const [draftOptions, setDraftOptions] = useState(options);
-  const layout = useMemo(() => createPrayerLayout(options), [options]);
-  const [selectedId, setSelectedId] = useState(() => searchParams.get('space') || '');
+  const incomingSpace = searchParams.get('space') || '';
+  const [selectedId, setSelectedId] = useState(incomingSpace);
   const [view, setView] = useState('3d');
   const [finish, setFinish] = useState('proposed');
-  const [filter, setFilter] = useState('all');
+  const [row, setRow] = useState('all');
   const [query, setQuery] = useState('');
   const [showDimensions, setShowDimensions] = useState(false);
-  const [contributions, setContributions] = useState([]);
   const [amount, setAmount] = useState('100');
   const [amountError, setAmountError] = useState('');
-  const [notice, setNotice] = useState('');
   const [review, setReview] = useState(null);
   const [sharing, setSharing] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [layoutError, setLayoutError] = useState('');
+  const [shareError, setShareError] = useState('');
   const [material, setMaterial] = useState('pillars');
-  const serial = useRef(0);
-  const committedReview = useRef(null);
-  const balances = useMemo(
-    () => createDemoBalances(layout.slots, contributions),
-    [layout.slots, contributions],
-  );
-  const statuses = useMemo(
+  const [unavailableImages, setUnavailableImages] = useState(() => new Set());
+  const exploreRef = useRef(null);
+  const selectorRef = useRef(null);
+  const showDock = useSelectionDock(exploreRef, selectorRef);
+  const layout = useMemo(() => createPrayerLayout(config.layout), [config.layout]);
+  const selected = layout.slots.find((space) => space.id === selectedId) || layout.slots[0];
+  const filtered = useMemo(
     () =>
-      Object.fromEntries(
-        layout.slots.map((space) => [space.id, getDemoStatus(balances[space.id])]),
+      layout.slots.filter(
+        (space) =>
+          (row === 'all' || space.row === Number(row)) &&
+          space.id.toLowerCase().includes(query.trim().toLowerCase()),
       ),
-    [layout.slots, balances],
-  );
-  const selected =
-    layout.slots.find((space) => space.id === selectedId) || layout.slots[24] || layout.slots[0];
-  const selectedBalance = selected ? balances[selected.id] : 0;
-  const remaining = Math.max(0, DEMO_TARGET_PENCE - selectedBalance);
-  const filtered = layout.slots.filter(
-    (space) =>
-      (filter === 'all' || statuses[space.id] === filter) &&
-      space.id.toLowerCase().includes(query.trim().toLowerCase()),
+    [layout.slots, row, query],
   );
   const viewerLayout = useMemo(() => ({ ...layout, slots: filtered }), [layout, filtered]);
-  const raised = Object.values(balances).reduce((total, value) => total + value, 0);
-  const funded = Object.values(statuses).filter((status) => status === 'funded').length;
-  const partial = Object.values(statuses).filter((status) => status === 'partial').length;
+  const rowNumbers = [...new Set(layout.slots.map((space) => space.row))];
   const showDonate = isPageVisible(getContent, '/donate');
   const showFundraise = isPageVisible(getContent, '/fundraise');
-  const showCampaign = Boolean(
-    campaign && showFundraise && isPageVisible(getContent, `/fundraise/${campaign.slug}`),
-  );
-  const donationHref = showCampaign ? `/fundraise/${campaign.slug}` : '/donate';
+  const showStartFundraiser = showFundraise && isPageVisible(getContent, '/fundraise/new');
+  const giving = prayerGivingDestination(config, campaign, {
+    donate: showDonate,
+    fundraise: showFundraise,
+    campaign: Boolean(campaign && isPageVisible(getContent, `/fundraise/${campaign.slug}`)),
+  });
+  const publicCampaign = giving.campaign;
+  const showCurrent = page.showCurrentImage && Boolean(page.currentImage);
+  const currentFinish = showCurrent ? finish : 'proposed';
+  const heroImage = currentFinish === 'current' ? page.currentImage : page.heroImage;
+  const materialContent = page.details[material];
   const shareUrl =
-    typeof window === 'undefined' || !selected
+    typeof window === 'undefined'
       ? ''
-      : `${window.location.origin}/fund-a-prayer-space?${prayerSpaceShareParams(options, selected.id)}#explore-spaces`;
+      : `${window.location.origin}/space${selected ? `?${prayerSpaceShareParams(config.layout, selected.id)}` : ''}`;
+  const shortUrl = typeof window === 'undefined' ? '' : `${window.location.origin}/space`;
 
   useEffect(() => {
-    // Only a newly opened shared URL changes the local study. Selecting a space
-    // or applying estimates never navigates or triggers the site's scroll reset.
-    if (incomingSearch === loadedSearch.current) return;
-    loadedSearch.current = incomingSearch;
-    const params = new URLSearchParams(incomingSearch);
-    const nextOptions = readSharedLayoutOptions(params);
-    const nextLayout = createPrayerLayout(nextOptions);
-    const id = params.get('space');
-    setOptions(nextOptions);
-    setDraftOptions(nextOptions);
-    setSelectedId(nextLayout.slots.some((space) => space.id === id) ? id : '');
-    setContributions([]);
+    setSelectedId(incomingSpace);
     setQuery('');
-    setFilter('all');
-    setAmountError('');
-    setLayoutError('');
+    setRow('all');
+  }, [incomingSpace]);
+
+  // A campaign change must never leave stale bank instructions open.
+  useEffect(() => {
     setReview(null);
-    setSharing(false);
-    setNotice('');
-  }, [incomingSearch]);
+  }, [giving.reference, giving.canGive, config.campaignSlug]);
 
   function choose(id) {
     setSelectedId(id);
     setAmountError('');
-    setNotice('');
-  }
-  function openContributionReview(pence) {
-    if (!selected) return;
-    if (contributions.length >= DEMO_LEDGER_LIMIT) return setAmountError(DEMO_LIMIT_MESSAGE);
-    if (!Number.isSafeInteger(pence) || pence < 1 || pence > remaining)
-      return setAmountError(
-        `This example space needs ${money(remaining)}. Choose that amount or less.`,
-      );
-    setAmountError('');
-    setReview({ spaceId: selected.id, pence });
   }
   function reviewContribution(event) {
     event.preventDefault();
-    const pence = parseDonationPence(amount);
-    if (!pence) return setAmountError('Enter an amount from £1, with up to two decimal places.');
-    openContributionReview(pence);
-  }
-  function addExample() {
-    if (
-      !review ||
-      committedReview.current === review ||
-      !layout.slots.some((space) => space.id === review.spaceId)
-    )
-      return;
-    if (contributions.length >= DEMO_LEDGER_LIMIT) {
-      setAmountError(DEMO_LIMIT_MESSAGE);
-      setReview(null);
-      return;
-    }
-    if (review.pence > DEMO_TARGET_PENCE - balances[review.spaceId]) return setReview(null);
-    committedReview.current = review;
-    serial.current += 1;
-    setContributions((previous) => [
-      ...previous,
-      { id: `preview-${serial.current}`, spaceId: review.spaceId, pence: review.pence },
-    ]);
-    setNotice(
-      `${money(review.pence)} added to ${review.spaceId} in this preview. No payment was taken.`,
-    );
-    setReview(null);
-  }
-  function applyLayout(event) {
-    event.preventDefault();
-    const next = { ...options };
-    for (const [key, label, min, max] of DIMENSIONS) {
-      const value = Number(draftOptions[key]);
-      if (!Number.isFinite(value) || value < min || value > max)
-        return setLayoutError(`${label} must be between ${min} and ${max} metres.`);
-      next[key] = value;
-    }
-    if (next.rowPitch < next.spaceDepth)
-      return setLayoutError('Row pitch must be at least the space depth so rows do not overlap.');
-    setOptions(next);
-    setContributions([]);
-    setSelectedId('');
-    setQuery('');
-    setFilter('all');
-    setLayoutError('');
-    setNotice('The layout study has updated. Example contributions have been reset.');
-  }
-  function resetLayout() {
-    setDraftOptions(DEFAULT_LAYOUT_OPTIONS);
-    setOptions(DEFAULT_LAYOUT_OPTIONS);
-    setContributions([]);
-    setSelectedId('');
-    setQuery('');
-    setFilter('all');
-    setLayoutError('');
+    const pence = parsePrayerContributionPence(amount);
+    if (pence === null)
+      return setAmountError(
+        'Enter an amount between £0.01 and £1,000,000, with up to two decimal places.',
+      );
+    if (!giving.canGive) return;
     setAmountError('');
-    setReview(null);
-    setNotice('The default layout and example funding have been restored.');
+    setReview(pence);
+  }
+  function openShare() {
+    setCopied(false);
+    setShareError('');
+    setSharing(true);
   }
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
+      setShareError('');
     } catch {
-      setCopied(false);
+      setShareError('Select the link above to copy it.');
     }
   }
-
-  const materials = {
-    pillars: {
-      title: 'Pillars with purpose.',
-      copy: 'The existing steel positions remain the starting point. Smooth warm-grey stone, fine bronze reveals and matching geometric wall lights give each pillar a calm, consistent finish.',
-      icon: Box,
-    },
-    ceiling: {
-      title: 'A calmer ceiling.',
-      copy: 'A low, clean ceiling with slim eight-point light outlines, paired linear borders and coordinated service routes. The visual keeps the hall’s low proportions; the final build-up needs a measured services design.',
-      icon: Layers3,
-    },
-    carpet: {
-      title: 'Room to stand. Room to pray.',
-      copy: 'An ink-blue carpet with a quiet geometric pattern and fine sand-coloured row borders. The selector uses separate width, depth and row-pitch estimates, with circulation and column clearances kept out of the prayer modules.',
-      icon: Ruler,
-    },
-    front: {
-      title: 'A considered qibla wall.',
-      copy: 'A shallow illuminated stone arch with a smooth timber reveal gives the front a clear focus. Its warm light matches the geometric ceiling and pillar fittings. Existing windows, glazed entrances and front displays remain the visual reference.',
-      icon: Heart,
-    },
-  };
+  async function share() {
+    if (!navigator.share) return copyLink();
+    try {
+      await navigator.share({ title: page.title, text: page.intro, url: shareUrl });
+    } catch (error) {
+      if (error.name !== 'AbortError') setShareError('You can copy the link below instead.');
+    }
+  }
+  function handleImageError(event) {
+    const source = event.currentTarget.getAttribute('src');
+    setUnavailableImages((previous) => new Set([...previous, source]));
+  }
 
   return (
     <div className="ps-page">
-      <PageMetadata />
+      <PageMetadata title={page.title} description={page.intro} image={page.heroImage} />
       <header className="ps-intro ps-container">
         <div>
           <p className="ps-eyebrow">Jamatia Islamic Centre · Our masjid project</p>
           <h1>
-            Fund a <em>Prayer Space.</em>
+            {/^Fund a Prayer Space\.?$/.test(page.title) ? (
+              <>
+                Fund a <em>Prayer Space.</em>
+              </>
+            ) : (
+              page.title
+            )}
           </h1>
-          <p className="ps-intro-copy">
-            A place to stand together. A contribution that reaches beyond today.
-          </p>
+          <p className="ps-intro-copy">{page.intro}</p>
         </div>
-        <a className="ps-button ps-button-gold" href="#explore-spaces">
-          <Box size={20} /> Explore the hall
-        </a>
+        <div className="ps-intro-actions">
+          <a className="ps-button ps-button-gold" href="#explore-spaces">
+            <Box size={20} /> Explore the hall
+          </a>
+        </div>
       </header>
 
-      <section className="ps-hero ps-container" aria-label="Prayer hall design visual">
+      <section className="ps-hero ps-container" aria-label="Our prayer hall">
         <div className="ps-photo-stage">
-          <img
-            src={PRAYER_SPACE_ASSETS[finish]}
-            alt={
-              finish === 'proposed'
-                ? 'Proposed JIC prayer hall: smooth stone pillars, geometric ceiling lights, blue geometric carpet, left windows and right glazed entrances'
-                : 'Wider reconstruction of the existing unfinished hall, showing red steel pillars, left windows and right glazed entrances'
-            }
-            width="1774"
-            height="887"
-            fetchPriority="high"
-          />
+          {unavailableImages.has(heroImage) ? (
+            <div className="ps-image-unavailable" role="img" aria-label="Hall image unavailable">
+              The hall image is temporarily unavailable.
+            </div>
+          ) : (
+            <img
+              src={heroImage}
+              alt={currentFinish === 'current' ? page.currentAlt : page.heroAlt}
+              width="1774"
+              height="887"
+              fetchPriority="high"
+              onError={handleImageError}
+            />
+          )}
           <div className="ps-photo-topline">
             <span>
-              {finish === 'proposed'
-                ? 'The proposed interior'
-                : 'The current hall · wider reconstruction'}
+              {currentFinish === 'proposed'
+                ? 'The proposed prayer hall'
+                : heroImage === PRAYER_SPACE_ASSETS.current
+                  ? 'Existing hall · illustration'
+                  : 'The current hall'}
             </span>
-            <div className="ps-photo-toggle" aria-label="Hall finish">
-              {[
-                ['proposed', 'Proposed'],
-                ['current', 'Current hall'],
-              ].map(([id, label]) => (
-                <button
-                  type="button"
-                  key={id}
-                  aria-pressed={finish === id}
-                  onClick={() => setFinish(id)}
-                >
-                  {label}
-                </button>
-              ))}
+            {showCurrent && (
+              <div className="ps-photo-toggle" aria-label="Hall finish">
+                {[
+                  ['proposed', 'Proposed'],
+                  ['current', 'Current hall'],
+                ].map(([id, label]) => (
+                  <button
+                    type="button"
+                    key={id}
+                    aria-pressed={currentFinish === id}
+                    onClick={() => setFinish(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          {page.heroCaption && (
+            <div className="ps-photo-caption">
+              <span>{page.heroCaption}</span>
             </div>
-          </div>
-          <div className="ps-photo-caption">
-            <span>Smooth stone. Geometric light. A calm, contemporary Islamic interior.</span>
-            <small>Design visualisation based on the hall photographs</small>
-          </div>
+          )}
         </div>
         <div className="ps-hero-footer">
           <p>
             <Heart size={18} /> Sadaqah jariyah · A space for everyone.
           </p>
-          <p>Sponsorship supports the shared masjid. It does not reserve a prayer place.</p>
+          <p>Every contribution supports our shared masjid.</p>
         </div>
       </section>
 
-      {campaign ? (
-        <section className="ps-live-progress ps-container" aria-label="Confirmed campaign progress">
+      {publicCampaign && (
+        <section className="ps-live-progress ps-container" aria-label="Campaign progress">
           <div>
-            <p className="ps-eyebrow">Confirmed campaign progress</p>
-            <h2>{campaign.title}</h2>
+            <p className="ps-eyebrow">Together, we’re making it happen</p>
+            <h2>{publicCampaign.title}</h2>
             <p>
-              {money(campaign.raised_pence)} <span>of {money(campaign.target_pence)}</span>
+              {money(publicCampaign.raised_pence)}{' '}
+              <span>raised of {money(publicCampaign.target_pence)}</span>
             </p>
-            <Progress
-              raised={campaign.raised_pence}
-              target={campaign.target_pence}
-              label="Confirmed campaign progress"
-            />
+            <Progress raised={publicCampaign.raised_pence} target={publicCampaign.target_pence} />
           </div>
           <div>
-            <p>Confirmed donations are recorded through JIC’s existing fundraising system.</p>
-            {config.unitTargetPence && (
+            {giving.unitTargetPence && (
               <p>
-                Approved sponsorship amount: <strong>{money(config.unitTargetPence)}</strong>
+                <strong>{money(giving.unitTargetPence)}</strong> sponsors a prayer space.
               </p>
             )}
-            {config.confirmedSpaceCount && (
+            {config.confirmedSpaceCount && layout.measured && (
               <p>
-                Confirmed campaign space count: <strong>{config.confirmedSpaceCount}</strong>
+                <strong>{config.confirmedSpaceCount}</strong> prayer spaces in the appeal.
               </p>
             )}
-            {showCampaign && (
-              <Link className="ps-button ps-button-gold" to={donationHref}>
-                {campaign.status === 'closed' ? 'View campaign' : 'Support this campaign'}
-              </Link>
-            )}
+            <p>
+              Every gift brings the project closer. Give individually or join together with family
+              and friends.
+            </p>
+            <Link className="ps-button ps-button-gold" to={giving.href}>
+              {publicCampaign.status === 'closed' ? 'View campaign' : 'View appeal progress'}
+            </Link>
           </div>
         </section>
-      ) : (
-        config.campaignSlug && (
-          <p className="ps-container ps-fetch-note" role="status">
-            {loading
-              ? 'Loading confirmed campaign progress…'
-              : campaignError || 'Campaign progress is currently unavailable.'}
-          </p>
-        )
+      )}
+      {config.campaignSlug && !publicCampaign && showFundraise && (
+        <p className="ps-container ps-fetch-note" role="status">
+          {loading
+            ? 'Loading appeal progress…'
+            : campaignError
+              ? 'Appeal progress is temporarily unavailable.'
+              : ''}
+        </p>
       )}
 
       <section
         className="ps-explore ps-container"
         id="explore-spaces"
+        ref={exploreRef}
         aria-labelledby="ps-explore-title"
       >
         <div className="ps-section-heading">
           <div>
-            <p className="ps-eyebrow">Explore a space from floor to ceiling</p>
-            <h2 id="ps-explore-title">See your contribution take shape.</h2>
+            <p className="ps-eyebrow">A whole space for prayer</p>
+            <h2 id="ps-explore-title">Find your connection to the hall.</h2>
           </div>
-          <a href="#space-design" className="ps-text-link">
-            Explore the finishes
+          <a href="#whole-space" className="ps-text-link">
+            See what a space includes
           </a>
         </div>
-        <div className="ps-study-note">
-          <Ruler size={20} />
-          <p>
-            <strong>Interactive layout study.</strong> Positions and dimensions are estimates based
-            on the photos. The model excludes columns and access routes; a measured plan is needed
-            to confirm the final arrangement and capacity.
-          </p>
-        </div>
+        <p className="ps-explorer-intro">
+          Turn the hall, tap a space and explore it from the carpet to the ceiling.
+        </p>
         <div className="ps-explore-layout">
           <div className="ps-viewer-panel">
             <div className="ps-viewer-toolbar">
@@ -447,24 +336,28 @@ export default function PrayerSpacePage() {
               <button
                 type="button"
                 className="ps-tool-button"
+                aria-label="Show dimensions"
                 aria-pressed={showDimensions}
                 onClick={() => setShowDimensions((previous) => !previous)}
               >
-                <Ruler size={18} /> Dimensions
+                <Ruler size={18} />
+                <span>Dimensions</span>
               </button>
             </div>
             <div className="ps-filterbar">
               <label>
                 <span>Show</span>
-                <select value={filter} onChange={(event) => setFilter(event.target.value)}>
-                  <option value="all">All example spaces</option>
-                  <option value="available">Available</option>
-                  <option value="partial">Part funded</option>
-                  <option value="funded">Fully funded</option>
+                <select value={row} onChange={(event) => setRow(event.target.value)}>
+                  <option value="all">All rows</option>
+                  {rowNumbers.map((number) => (
+                    <option key={number} value={String(number)}>
+                      Row {String.fromCharCode(65 + number)}
+                    </option>
+                  ))}
                 </select>
               </label>
               <label className="ps-search">
-                <span className="ps-sr-only">Find a space by its ID</span>
+                <span className="ps-sr-only">Find a prayer space</span>
                 <input
                   type="search"
                   placeholder="Find a space, e.g. A-001"
@@ -474,7 +367,7 @@ export default function PrayerSpacePage() {
               </label>
             </div>
             {view === 'list' ? (
-              <div className="ps-space-list" aria-label="Example prayer spaces">
+              <div className="ps-space-list" aria-label="Prayer spaces">
                 {filtered.map((space) => (
                   <button
                     type="button"
@@ -482,13 +375,13 @@ export default function PrayerSpacePage() {
                     aria-pressed={selected?.id === space.id}
                     onClick={() => choose(space.id)}
                   >
-                    <span className={`ps-status-mark ps-${statuses[space.id]}`}>
-                      {statuses[space.id] === 'funded' ? <Check size={14} /> : null}
-                    </span>
+                    <span
+                      className={`ps-status-mark ${selected?.id === space.id ? 'ps-selected' : 'ps-unallocated'}`}
+                    />
                     <strong>{space.id}</strong>
-                    <span>{STATUS[statuses[space.id]]}</span>
+                    <span>Row {String.fromCharCode(65 + space.row)}</span>
                     <small>
-                      {money(balances[space.id])} / {money(DEMO_TARGET_PENCE)}
+                      {space.width.toFixed(2)} × {space.depth.toFixed(2)} m
                     </small>
                   </button>
                 ))}
@@ -498,128 +391,65 @@ export default function PrayerSpacePage() {
                 layout={viewerLayout}
                 selectedId={selected?.id}
                 onSelect={choose}
-                statusById={statuses}
                 view={view}
                 showDimensions={showDimensions}
               />
             )}
             {!filtered.length && (
               <p className="ps-no-results">
-                No spaces match this search.{' '}
+                No spaces match.{' '}
                 <button
                   type="button"
                   onClick={() => {
                     setQuery('');
-                    setFilter('all');
+                    setRow('all');
                   }}
                 >
                   Show all spaces
                 </button>
               </p>
             )}
-            <div className="ps-legend" aria-label="Example funding status">
-              {Object.entries(STATUS).map(([key, label]) => (
-                <span key={key}>
-                  <i className={`ps-status-mark ps-${key}`}>
-                    {key === 'funded' ? <Check size={12} /> : null}
-                  </i>
-                  {label}
-                </span>
-              ))}
-              <span className="ps-legend-note">Example funding colours</span>
+            <div className="ps-legend" aria-label="Map key">
+              <span>
+                <i className="ps-status-mark ps-unallocated" />
+                Prayer space
+              </span>
+              <span>
+                <i className="ps-status-mark ps-selected" />
+                Selected space
+              </span>
             </div>
             <div className="ps-layout-summary">
               <span>
-                <strong>{layout.slots.length}</strong> modelled positions
+                <strong>{layout.slots.length}</strong>{' '}
+                {layout.measured ? 'prayer spaces' : 'spaces shown'}
               </span>
               <span>
-                <strong>{layout.pillars.length}</strong> modelled pillars
+                <strong>{layout.pillars.length}</strong> pillars
               </span>
-              <span>
-                <strong>
-                  {layout.spaceWidth.toFixed(2)} × {layout.spaceDepth.toFixed(2)} m
-                </strong>{' '}
-                per module
-              </span>
+              <span>{layout.measured ? 'Measured layout' : 'Proposed layout'}</span>
             </div>
-            <details className="ps-layout-settings">
-              <summary>
-                <Ruler size={17} /> Adjust the layout estimates
-              </summary>
-              <form onSubmit={applyLayout}>
-                <p>
-                  These are editable study values, not surveyed dimensions or accessibility
-                  approval. Changing them updates every model and resets example contributions.
-                  Window, door and pillar positions remain approximate.
-                </p>
-                <div className="ps-dimension-inputs">
-                  {DIMENSIONS.map(([key, label, min, max, step]) => (
-                    <label key={key}>
-                      <span>
-                        {label} <small>(m)</small>
-                      </span>
-                      <input
-                        type="number"
-                        min={min}
-                        max={max}
-                        step={step}
-                        required
-                        value={draftOptions[key]}
-                        onChange={(event) =>
-                          setDraftOptions((previous) => ({
-                            ...previous,
-                            [key]: event.target.value,
-                          }))
-                        }
-                      />
-                    </label>
-                  ))}
-                </div>
-                <p className="ps-form-error" role="alert">
-                  {layoutError}
-                </p>
-                <button type="submit" className="ps-button ps-button-navy">
-                  Apply estimates
-                </button>
-                <button className="ps-plain-button" type="button" onClick={resetLayout}>
-                  Reset layout
-                </button>
-              </form>
-            </details>
           </div>
 
           <aside
             className="ps-selector"
             id="selected-prayer-space"
+            ref={selectorRef}
             aria-label="Selected prayer space"
           >
-            <div className="ps-preview-label">Try the sponsorship experience</div>
             <div className="ps-selected-heading">
               <div>
-                <p className="ps-eyebrow">Selected example space</p>
-                <h3>{selected?.id || 'Choose a space'}</h3>
+                <p className="ps-eyebrow">Explore this space</p>
+                <h3>{selected?.id || 'Prayer hall'}</h3>
               </div>
               <Box size={34} strokeWidth={1.2} />
             </div>
-            <p className={`ps-selected-status ps-status-${statuses[selected?.id]}`}>
-              {selected && STATUS[statuses[selected.id]]}
-            </p>
-            <p className="ps-selected-progress">
-              <strong>{money(selectedBalance)}</strong> of {money(DEMO_TARGET_PENCE)}
-            </p>
-            <Progress
-              raised={selectedBalance}
-              target={DEMO_TARGET_PENCE}
-              label="Selected space example funding progress"
-            />
-            <p className="ps-remaining">
-              {remaining
-                ? `${money(remaining)} left to complete this example`
-                : 'This example space is fully funded.'}
+            <p className="ps-selected-intro">
+              A place for prayer. A contribution to something shared.
             </p>
             <dl className="ps-selected-dimensions">
               <div>
-                <dt>Prayer footprint</dt>
+                <dt>Prayer space</dt>
                 <dd>
                   {layout.spaceWidth.toFixed(2)} × {layout.spaceDepth.toFixed(2)} m
                 </dd>
@@ -628,21 +458,24 @@ export default function PrayerSpacePage() {
                 <dt>Floor to ceiling</dt>
                 <dd>{layout.height.toFixed(2)} m</dd>
               </div>
-              <div>
-                <dt>Row pitch</dt>
-                <dd>{layout.rowPitch.toFixed(2)} m</dd>
-              </div>
+              {showDimensions && (
+                <div>
+                  <dt>Row spacing</dt>
+                  <dd>{layout.rowPitch.toFixed(2)} m</dd>
+                </div>
+              )}
             </dl>
-            {remaining > 0 ? (
+            {giving.canGive ? (
               <form onSubmit={reviewContribution}>
-                <fieldset className="ps-amounts">
-                  <legend>Choose an example contribution</legend>
+                <fieldset
+                  className={`ps-amounts ${giving.unitTargetPence ? '' : 'ps-amounts-three'}`}
+                >
+                  <legend>{giving.campaign ? 'Contribute to the appeal' : 'Support JIC'}</legend>
                   {[25, 50, 100].map((value) => (
                     <button
                       type="button"
                       key={value}
                       aria-pressed={amount === String(value)}
-                      disabled={value * 100 > remaining}
                       onClick={() => {
                         setAmount(String(value));
                         setAmountError('');
@@ -651,24 +484,30 @@ export default function PrayerSpacePage() {
                       £{value}
                     </button>
                   ))}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAmount((remaining / 100).toFixed(2));
-                      openContributionReview(remaining);
-                    }}
-                  >
-                    {remaining === DEMO_TARGET_PENCE ? 'Full space' : 'Complete it'}
-                  </button>
+                  {giving.unitTargetPence && (
+                    <button
+                      type="button"
+                      aria-pressed={parsePrayerContributionPence(amount) === giving.unitTargetPence}
+                      onClick={() => {
+                        setAmount((giving.unitTargetPence / 100).toFixed(2));
+                        setAmountError('');
+                      }}
+                    >
+                      Full space
+                      <br />
+                      <small>{money(giving.unitTargetPence)}</small>
+                    </button>
+                  )}
                 </fieldset>
                 <label className="ps-custom-amount">
-                  <span>Amount in pounds</span>
+                  <span>Or choose your amount</span>
                   <div>
                     <b>£</b>
                     <input
                       inputMode="decimal"
                       type="text"
                       value={amount}
+                      maxLength={10}
                       onChange={(event) => setAmount(event.target.value)}
                       aria-describedby="ps-amount-error"
                     />
@@ -678,100 +517,30 @@ export default function PrayerSpacePage() {
                   {amountError}
                 </p>
                 <button className="ps-button ps-button-gold ps-full" type="submit">
-                  <Heart size={19} /> Preview contribution
+                  <Heart size={19} />
+                  {giving.label}
                 </button>
               </form>
-            ) : (
-              <button
-                className="ps-button ps-button-gold ps-full"
-                type="button"
-                onClick={() => {
-                  const next = layout.slots.find((space) => statuses[space.id] !== 'funded');
-                  if (next) {
-                    choose(next.id);
-                    setFilter('all');
-                    setQuery('');
-                  }
-                }}
-              >
-                Choose another space
-              </button>
-            )}
-            <p className="ps-demo-copy">
-              Illustrative £1,000 target and example balances. This preview takes no payments and
-              does not allocate a real prayer space.
+            ) : giving.campaign ? (
+              <Link className="ps-button ps-button-gold ps-full" to={giving.href}>
+                View campaign
+              </Link>
+            ) : null}
+            <p className="ps-giving-note">
+              {giving.campaign
+                ? 'Your gift counts towards the campaign as a whole. Every prayer place remains open to everyone.'
+                : 'Donations support JIC’s charitable work. Every prayer place remains open to everyone.'}
             </p>
             <button
               className="ps-button ps-button-outline ps-full"
               type="button"
-              onClick={() => {
-                setSharing(true);
-                setCopied(false);
-              }}
+              onClick={openShare}
             >
-              <Share2 size={18} /> Share this space
+              <Share2 size={18} />
+              Share this space
             </button>
-            {(showCampaign || showDonate) && (
-              <Link className="ps-real-donate" to={donationHref}>
-                <Heart size={17} />
-                {showCampaign
-                  ? campaign.status === 'closed'
-                    ? 'View the campaign'
-                    : 'Donate to the campaign'
-                  : 'Donate to JIC'}
-              </Link>
-            )}
-            <p className="ps-giving-note">
-              {showCampaign
-                ? 'The campaign page shows its purpose and payment details. Individual space allocations are not yet connected.'
-                : 'Donations through JIC’s giving page support its general charitable work.'}
-            </p>
           </aside>
         </div>
-        <div className="ps-example-summary">
-          <div>
-            <p className="ps-eyebrow">Illustrative campaign · explore how it works</p>
-            <strong>
-              {money(raised)} <span>of {money(layout.slots.length * DEMO_TARGET_PENCE)}</span>
-            </strong>
-          </div>
-          <div className="ps-example-counts">
-            <span>
-              <b>{funded}</b> funded
-            </span>
-            <span>
-              <b>{partial}</b> part funded
-            </span>
-            <span>
-              <b>{layout.slots.length - funded - partial}</b> available
-            </span>
-          </div>
-          <div className="ps-example-actions">
-            <button
-              type="button"
-              disabled={!contributions.length}
-              onClick={() => {
-                setContributions((previous) => previous.slice(0, -1));
-                setNotice('Last example contribution undone.');
-              }}
-            >
-              Undo example
-            </button>
-            <button
-              type="button"
-              disabled={!contributions.length}
-              onClick={() => {
-                setContributions([]);
-                setNotice('Example funding reset.');
-              }}
-            >
-              Reset examples
-            </button>
-          </div>
-        </div>
-        <p className="ps-feedback" role="status" aria-live="polite">
-          {notice}
-        </p>
       </section>
 
       <section
@@ -784,18 +553,17 @@ export default function PrayerSpacePage() {
           <h2 id="ps-whole-title">
             One space.
             <br />
-            <em>Every layer considered.</em>
+            <em>Every layer matters.</em>
           </h2>
           <p>
-            Turn the model and separate its layers to see how a prayer space fits into the shared
-            hall: flooring, carpet, ceiling, light and the services above.
+            Your contribution helps create the whole setting for prayer: the floor beneath us, the
+            carpet, the ceiling, lighting and shared services above.
           </p>
           <p className="ps-muted">
-            The model is an explanation of the proposed fit-out. A contribution supports the project
-            as a whole; it does not purchase or reserve a physical box.
+            Rotate the space and separate its layers to take a closer look.
           </p>
           <a href="#explore-spaces" className="ps-text-link">
-            Return to your space
+            Return to the hall
           </a>
         </div>
         <SpaceDetail space={selected} layout={layout} />
@@ -808,45 +576,60 @@ export default function PrayerSpacePage() {
       >
         <div className="ps-section-heading">
           <div>
-            <p className="ps-eyebrow">One design language, throughout JIC</p>
-            <h2 id="ps-material-title">Familiar materials. A new feeling.</h2>
+            <p className="ps-eyebrow">The prayer hall</p>
+            <h2 id="ps-material-title">{page.materialsTitle}</h2>
           </div>
         </div>
+        {page.materialsIntro && <p className="ps-materials-intro">{page.materialsIntro}</p>}
         <div className="ps-material-layout">
-          <figure>
-            <img
-              src={PRAYER_SPACE_ASSETS.wudu}
-              alt="JIC wudu area with grey stone tiles, ribbed timber panels and paired ceiling light strips"
-              loading="lazy"
-              width="900"
-              height="1133"
-            />
-            <figcaption>Our wudu area · the material reference</figcaption>
+          <figure
+            className={`ps-finish-visual ps-finish-${material}${materialContent.image ? '' : ' ps-finish-detail'}`}
+          >
+            {unavailableImages.has(materialContent.image || page.heroImage) ? (
+              <div
+                className="ps-image-unavailable"
+                role="img"
+                aria-label="Finish image unavailable"
+              >
+                This image is temporarily unavailable.
+              </div>
+            ) : (
+              <img
+                key={`${material}-${materialContent.image || page.heroImage}`}
+                src={materialContent.image || page.heroImage}
+                alt={`${MATERIALS.find(([key]) => key === material)?.[1]} in the proposed prayer hall`}
+                loading="lazy"
+                width="900"
+                height="720"
+                onError={handleImageError}
+              />
+            )}
+            <figcaption>{MATERIALS.find(([key]) => key === material)?.[1]}</figcaption>
           </figure>
           <div className="ps-material-content">
-            <div className="ps-material-tabs" aria-label="Design details">
-              {Object.entries(materials).map(([key, value]) => (
+            <div className="ps-material-tabs" aria-label="Hall finishes">
+              {MATERIALS.map(([key, label, Icon]) => (
                 <button
                   type="button"
                   key={key}
                   aria-pressed={material === key}
                   onClick={() => setMaterial(key)}
                 >
-                  <value.icon size={19} />
-                  {key === 'front' ? 'Qibla wall' : key[0].toUpperCase() + key.slice(1)}
+                  <Icon size={19} />
+                  {label}
                 </button>
               ))}
             </div>
-            <h3>{materials[material].title}</h3>
-            <p>{materials[material].copy}</p>
-            <div className="ps-swatches" aria-label="Proposed material palette">
+            <h3>{materialContent.title}</h3>
+            <p>{materialContent.body}</p>
+            <div className="ps-swatches" aria-label="Hall materials">
               <div>
                 <i className="ps-swatch-stone" />
                 Warm grey stone
               </div>
               <div>
                 <i className="ps-swatch-oak" />
-                Smooth oak details
+                Smooth timber
               </div>
               <div>
                 <i className="ps-swatch-carpet" />
@@ -854,14 +637,9 @@ export default function PrayerSpacePage() {
               </div>
               <div>
                 <i className="ps-swatch-light" />
-                Soft warm light
+                Warm light
               </div>
             </div>
-            <p className="ps-muted">
-              The wudu area guides the grey-stone palette and warm light. The hall uses smooth
-              finishes with a consistent geometric lighting motif. The image and layout remain
-              design studies pending a measured plan.
-            </p>
           </div>
         </div>
       </section>
@@ -871,118 +649,110 @@ export default function PrayerSpacePage() {
           <p className="ps-eyebrow">Family. Friends. Community.</p>
           <h2>Build something together.</h2>
           <p>
-            Bring your family or friends into the appeal with a fundraiser, or share the space you
-            have been exploring.
+            Invite your family and friends to be part of the masjid’s future. Share the appeal or
+            bring everyone together with a fundraiser.
           </p>
         </div>
         <div>
-          {showFundraise && (
+          {showStartFundraiser && (
             <Link className="ps-button ps-button-gold" to="/fundraise/new">
-              <Users size={20} /> Start a fundraiser
+              <Users size={20} />
+              Start a fundraiser
             </Link>
           )}
-          <button
-            className="ps-button ps-button-outline"
-            type="button"
-            onClick={() => {
-              setSharing(true);
-              setCopied(false);
-            }}
-          >
-            <Share2 size={19} /> Share your space
+          <button className="ps-button ps-button-outline" type="button" onClick={openShare}>
+            <Share2 size={19} />
+            Share the appeal
           </button>
-          <p>Fundraisers use JIC’s existing account and review process.</p>
+          <Link className="ps-short-link" to="/space">
+            jicmasjid.org/space
+          </Link>
         </div>
       </section>
-
       <section className="ps-faq ps-container" aria-labelledby="ps-faq-title">
         <div>
           <p className="ps-eyebrow">A few helpful answers</p>
-          <h2 id="ps-faq-title">About the prayer spaces.</h2>
+          <h2 id="ps-faq-title">About the appeal.</h2>
         </div>
         <div>
           <details>
             <summary>Does sponsoring a space reserve it for me?</summary>
             <p>
-              No. Every prayer place remains part of the shared masjid. Sponsorship is a way of
-              supporting the project, and everyone is welcome to use the hall.
+              No. Every prayer place remains part of the shared masjid and open to everyone.
+              Sponsorship is a contribution to JIC and its work.
             </p>
           </details>
           <details>
-            <summary>Are these exact measurements and actual funded spaces?</summary>
+            <summary>What does a prayer space include?</summary>
             <p>
-              The model uses editable estimates. It keeps prayer modules out of its modelled columns
-              and access routes, but the hall, windows, entrances and structural positions still
-              need a measured survey. Its coloured spaces and £1,000 targets are illustrative. Any
-              confirmed campaign total is shown separately above.
+              The appeal brings together the carpet, floor, ceiling, lighting and shared services
+              that make the hall a comfortable place to pray.
             </p>
           </details>
           <details>
-            <summary>What does a full prayer space include?</summary>
+            <summary>Is this the final layout?</summary>
             <p>
-              The visual explains a contribution towards the overall fit-out, including the prayer
-              carpet, floor build-up, shared ceiling, lighting and services. The approved scope and
-              budget will determine the final sponsorship amount.
+              {layout.measured
+                ? 'The layout uses the measurements confirmed by JIC. The interior images show the proposed finishes.'
+                : 'This shows the proposed arrangement. Final dimensions and capacity will be confirmed with the completed layout.'}{' '}
+              Selecting a space helps you explore the hall; it does not reserve a physical place.
             </p>
           </details>
           <details>
             <summary>Can family and friends contribute together?</summary>
             <p>
-              Yes. You can start a fundraiser through JIC’s existing fundraising service. Campaigns
-              go through its review process. Sharing a space link lets people explore the same
-              example; it does not create a payment reservation or an approved fundraiser.
+              Yes. Share the appeal or start a fundraiser and invite others to contribute. You can
+              share a link to the space you are exploring.
             </p>
           </details>
           <details>
-            <summary>How do I make a real donation?</summary>
+            <summary>How do donations and progress work?</summary>
             <p>
-              {campaign
-                ? 'Use the campaign link to read its purpose and payment instructions.'
-                : 'Use Donate to JIC to follow the existing donation instructions. Those donations support JIC’s general charitable work.'}{' '}
-              The interactive preview never takes payment. Confirmed donations are recorded through
-              the existing finance process.
+              {giving.campaign?.status === 'closed'
+                ? 'This campaign is closed. Its total shows donations received and confirmed by JIC. Thank you to everyone who contributed.'
+                : giving.canGive && giving.campaign
+                  ? 'Choose an amount and use the campaign’s bank reference when making your transfer. The campaign total updates after donations are received and confirmed.'
+                  : giving.canGive
+                    ? 'Choose an amount to see JIC’s bank transfer details. Donations support JIC’s general charitable work.'
+                    : 'Contact JIC to find out how you can support the masjid.'}{' '}
+              Selecting a space does not take a payment.
             </p>
           </details>
         </div>
       </section>
 
-      <div className="ps-mobile-selection" aria-label="Your selected example space">
-        <div>
-          <span>Selected example</span>
-          <strong>
-            {selected?.id}{' '}
-            <small>
-              {money(selectedBalance)} / {money(DEMO_TARGET_PENCE)}
-            </small>
-          </strong>
+      {showDock && selected && !review && !sharing && (
+        <div className="ps-mobile-selection" aria-label="Selected prayer space shortcut">
+          <div>
+            <span>Prayer space</span>
+            <strong>{selected.id}</strong>
+          </div>
+          <a href="#selected-prayer-space">View space</a>
         </div>
-        <a href="#selected-prayer-space">View space</a>
-      </div>
-
-      {review && (
-        <Dialog title="Preview your contribution" onClose={() => setReview(null)}>
-          <span className="ps-dialog-tag">Example only · no payment</span>
-          <p className="ps-dialog-amount">{money(review.pence)}</p>
-          <p>
-            towards example prayer space <strong>{review.spaceId}</strong>
-          </p>
-          <p>
-            This changes the colour and progress in this page’s preview. It does not charge you or
-            record a donation with JIC.
-          </p>
-          <button type="button" className="ps-button ps-button-gold ps-full" onClick={addExample}>
-            Add example contribution
-          </button>
-          <button type="button" className="ps-plain-button ps-full" onClick={() => setReview(null)}>
-            Back to the space
-          </button>
-        </Dialog>
+      )}
+      {review !== null && giving.canGive && (
+        <Suspense
+          fallback={
+            <p className="ps-payment-loading" role="status">
+              Opening donation details…
+            </p>
+          }
+        >
+          <PrayerContribution
+            amountPence={review}
+            giving={giving}
+            onClose={() => setReview(null)}
+          />
+        </Suspense>
       )}
       {sharing && (
-        <Dialog title={`Share space ${selected?.id}`} onClose={() => setSharing(false)}>
-          <p>Invite family and friends to explore the same space in the proposed hall.</p>
+        <PrayerSpaceDialog
+          title={selected ? `Share space ${selected.id}` : 'Share the appeal'}
+          onClose={() => setSharing(false)}
+        >
+          <p>Invite family and friends to be part of JIC’s future.</p>
           <label className="ps-share-input">
-            <span>Link to this example space</span>
+            <span>{selected ? 'Link to this space' : 'Appeal link'}</span>
             <input
               type="text"
               readOnly
@@ -990,24 +760,21 @@ export default function PrayerSpacePage() {
               onFocus={(event) => event.target.select()}
             />
           </label>
-          <button className="ps-button ps-button-gold ps-full" type="button" onClick={copyLink}>
-            {copied ? <CheckCircle2 size={19} /> : <Copy size={19} />}
-            {copied ? 'Link copied' : 'Copy space link'}
+          <button className="ps-button ps-button-gold ps-full" type="button" onClick={share}>
+            <Share2 size={19} />
+            Share with family and friends
           </button>
-          <p className="ps-muted">
-            A shared design link carries the example space ID and these layout estimates. It does
-            not share a payment, donor details or the temporary example contributions.
+          <button className="ps-button ps-button-outline ps-full" type="button" onClick={copyLink}>
+            {copied ? <CheckCircle2 size={19} /> : <Copy size={19} />}
+            {copied ? 'Link copied' : 'Copy link'}
+          </button>
+          <p className="ps-form-error" role="status">
+            {shareError}
           </p>
-          {showFundraise && (
-            <Link
-              className="ps-button ps-button-outline ps-full"
-              to="/fundraise/new"
-              onClick={() => setSharing(false)}
-            >
-              <Users size={18} /> Create a JIC fundraiser
-            </Link>
-          )}
-        </Dialog>
+          <p className="ps-short-share">
+            Short appeal link: <a href={shortUrl}>jicmasjid.org/space</a>
+          </p>
+        </PrayerSpaceDialog>
       )}
     </div>
   );
