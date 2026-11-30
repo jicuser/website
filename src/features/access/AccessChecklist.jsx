@@ -4,7 +4,7 @@ import {
   STAFF_KINDS,
   hasPermission,
 } from '../../../supabase/functions/_shared/access.js';
-import { ADMIN_SECTIONS } from '@/content/adminNavigation';
+import { ADMIN_SECTIONS, canUseAdminSection } from '@/content/adminNavigation';
 
 const PERMISSION_GROUPS = [
   [
@@ -35,7 +35,9 @@ export default function AccessChecklist({ value, onChange, actor, disabled = fal
     });
   const preview = { ...value, is_active: true, is_owner: false };
   const areas = ADMIN_SECTIONS.filter(
-    (section) => section.id !== 'dashboard' && hasPermission(preview, section.permission),
+    (section) =>
+      section.id !== 'dashboard' &&
+      canUseAdminSection(section, (permission) => hasPermission(preview, permission)),
   );
   return (
     <fieldset disabled={disabled} className="admin-access-checklist">

@@ -637,6 +637,9 @@
     gap: 12px;
     padding-bottom: 20px;
   }
+  .about-timeline li:last-child {
+    padding-bottom: 0;
+  }
   .about-timeline li > div {
     padding-left: 16px;
   }
@@ -647,6 +650,9 @@
   .about-history-story,
   .about-contact-layout {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .about-history-story {
+    gap: 24px;
   }
   .about-masthead {
     gap: 18px;

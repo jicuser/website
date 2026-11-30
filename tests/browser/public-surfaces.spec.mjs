@@ -54,7 +54,10 @@ for (const [theme, width] of [
     await expect(picker).toBeVisible();
     await expect(picker.locator('summary')).toContainText('Learning at JIC');
     await expect(page.getByRole('navigation', { name: 'Current section' })).toBeHidden();
-    await expect(page.locator('.jic-unified-subnav')).toBeHidden();
+    const sectionLinks = page.locator('.jic-unified-subnav');
+    await expect(sectionLinks).toBeVisible();
+    await expect(sectionLinks.locator('a[href="/education/courses"]')).toContainText('Adult courses');
+    await expect(sectionLinks.locator('a[href="/madrassah"]')).toHaveCount(0);
     const choices = page.getByRole('navigation', { name: 'Education choices' });
     await expect(choices.locator('a[href="/madrassah"]')).toHaveCount(0);
     await expect(choices.locator('a[href="/education/courses"]')).toContainText('Adult courses');
@@ -142,7 +145,7 @@ for (const [path, width] of [
       page.getByRole('button', { name: 'Hide prayer times', exact: true }),
     ).toHaveAttribute('aria-expanded', 'true');
     const control = path.startsWith('/forms')
-      ? page.getByLabel('Name', { exact: false })
+      ? page.getByRole('textbox', { name: /Your message/ })
       : page.locator('.hall-calendar button').first();
     await page.keyboard.press('Tab');
     await control.focus();
@@ -153,17 +156,10 @@ for (const [path, width] of [
     await page.evaluate(() => scrollTo(0, 400));
     await page.evaluate(() => scrollTo(0, 0));
     await expect(dock).toBeHidden();
-    if (width < 768) {
-      await page
-        .getByRole('navigation', { name: 'Quick navigation' })
-        .getByRole('button', { name: 'Home' })
-        .click();
-    } else {
-      await page
-        .getByRole('banner')
-        .getByRole('link', { name: 'Jamatia Islamic Centre home', exact: true })
-        .click();
-    }
+    await page
+      .getByRole('banner')
+      .getByRole('link', { name: 'Jamatia Islamic Centre home', exact: true })
+      .click();
     await expect(page).toHaveURL('/');
     await expect(dock).toHaveCount(0);
     await expect(page.locator('.jic-home-prayer')).toBeVisible();
@@ -264,10 +260,11 @@ for (const width of [667, 1024]) {
     await calendarControl.focus();
     await expect(dock).toBeHidden();
     await page.goto('/forms/contact-us/');
-    await expect(page.getByLabel('Name', { exact: false })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: /Your message/ })).toBeVisible();
     await expect(dock).toBeHidden();
     await page.goto('/');
-    await expect(dock).toBeVisible();
+    await expect(dock).toHaveCount(0);
+    await expect(page.locator('.jic-home-prayer')).toBeVisible();
     expect(state.errors).toEqual([]);
     expect(state.writes).toEqual([]);
   });

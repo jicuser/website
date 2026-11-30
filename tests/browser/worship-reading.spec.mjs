@@ -162,12 +162,25 @@ test('Qur’an search, reading controls and saved verse survive a reload', async
   await page.getByRole('button', { name: '114. An-Naas — Mankind', exact: true }).click();
   await expect(page.locator('.worship-quran-ayah')).toHaveCount(6);
   await page.getByRole('button', { name: 'Save verse 114:3', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'Saved verse 114:3', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.worship-save-notice')).toHaveText(
+    'Saved An-Naas, verse 3 on this browser.',
+  );
+  await expect(page.locator('.worship-save-hint')).toHaveText(
+    'Your bookmark and reading settings stay on this device.',
+  );
   await page.locator('.worship-preferences > summary').click();
   await page.getByLabel('Show English translation', { exact: true }).click();
   await page.getByLabel('Arabic text size', { exact: true }).fill('40');
   await expect(page.locator('.worship-quran-translation')).toHaveCount(0);
   await page.reload();
   await expect(page.getByLabel('Surah', { exact: true })).toHaveValue('114');
+  await expect(
+    page.getByRole('button', { name: 'Saved verse 114:3', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.worship-preferences > summary').click();
   await expect(page.getByLabel('Arabic text size', { exact: true })).toHaveValue('40');
   await expect(page.getByLabel('Show English translation', { exact: true })).toHaveAttribute(
     'aria-checked',

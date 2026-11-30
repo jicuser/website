@@ -53,12 +53,16 @@ for (const width of [320, 390, 1280]) {
       columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
       heights: [...grid.children].map((tile) => tile.getBoundingClientRect().height),
     }));
-    expect(sizes.columns).toBe(width < 700 ? 2 : 4);
+    expect(sizes.columns).toBe(width < 700 ? 1 : 3);
     expect(Math.max(...sizes.heights) - Math.min(...sizes.heights)).toBeLessThan(1);
     expect(Math.min(...sizes.heights)).toBeGreaterThanOrEqual(44);
     const areas = page.locator('.admin-area-tiles');
     await expect(areas.getByRole('button', { name: 'Hall bookings', exact: true })).toBeVisible();
-    await expect(areas.getByRole('button', { name: 'Ramadan', exact: true })).toBeVisible();
+    await areas.getByRole('button', { name: 'Prayer & displays', exact: true }).click();
+    await expect(
+      page.locator('.admin-tool-list').getByRole('button', { name: 'Ramadan', exact: true }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'All tools', exact: true }).click();
     await expect(
       areas.getByRole('button', { name: 'Bookings & Ramadan', exact: true }),
     ).toHaveCount(0);
@@ -260,7 +264,24 @@ async function openAdmin(
         expires_at: expires,
       };
     } else if (url.pathname.endsWith('/rpc/get_my_profile')) data = actor;
-    else if (url.pathname.endsWith('/rpc/admin_forms_overview')) data = customForms;
+    else if (url.pathname.endsWith('/rpc/my_member_home')) {
+      data = {
+        membership_kind: 'member',
+        family: [],
+        activities: [],
+        courses: [],
+        fundraisers: [],
+        invoices: { count: 0 },
+      };
+    } else if (url.pathname.endsWith('/rpc/read_member_journey')) {
+      data = { data: {}, version: 0, updated_at: null };
+    } else if (url.pathname.endsWith('/rpc/owner_account_roster')) {
+      data = [actor, member].map((profile) => ({
+        ...profile,
+        member_kind: 'member',
+        email: profile.id === actor.id ? 'staff@example.invalid' : 'member@example.invalid',
+      }));
+    } else if (url.pathname.endsWith('/rpc/admin_forms_overview')) data = customForms;
     else if (url.pathname.endsWith('/rpc/search_form_submissions')) {
       const query = route.request().postDataJSON();
       const matching = formRows.filter(
@@ -643,6 +664,7 @@ test('only owners can see deletion controls and confirmation cannot be skipped',
   page,
 }) => {
   const evidence = await openAdmin(page, { section: 'users' });
+  await page.getByRole('button', { name: 'Access & permissions', exact: true }).click();
   const account = page.locator('.admin-staff-access details').filter({ hasText: 'Test staff' });
   await account.locator(':scope > summary').click();
   await account.getByRole('button', { name: 'Delete account', exact: true }).click();
@@ -666,6 +688,7 @@ test('failed deletion keeps the staff account and displays the server explanatio
   page,
 }) => {
   const evidence = await openAdmin(page, { section: 'users', deletionFails: true });
+  await page.getByRole('button', { name: 'Access & permissions', exact: true }).click();
   const account = page.locator('.admin-staff-access details').filter({ hasText: 'Test staff' });
   await account.locator(':scope > summary').click();
   await account.getByRole('button', { name: 'Delete account', exact: true }).click();
@@ -679,6 +702,8 @@ test('failed deletion keeps the staff account and displays the server explanatio
 test('delegated staff managers do not receive the owner deletion control', async ({ page }) => {
   const actor = { ...owner, is_owner: false, permissions: ['users'] };
   const evidence = await openAdmin(page, { actor, section: 'users' });
+  await expect(page.getByRole('button', { name: 'Import & export', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Access & permissions', exact: true }).click();
   await expect(page.locator('.admin-staff-access > details.admin-panel')).toHaveCount(2);
   await expect(page.getByRole('button', { name: 'Delete account', exact: true })).toHaveCount(0);
   expect(evidence.writes).toEqual([]);
@@ -886,7 +911,7 @@ test('adding a volunteer previews exact access and sends only selected permissio
   page,
 }, testInfo) => {
   const evidence = await openAdmin(page, { section: 'users' });
-  await page.getByRole('button', { name: 'Add person', exact: true }).click();
+  await page.getByRole('button', { name: 'Invite a person', exact: true }).click();
   const form = page.locator('.admin-staff-invite-inline');
   await form.getByLabel('Name', { exact: true }).fill('Example volunteer');
   await form.getByLabel('Email', { exact: true }).fill('volunteer@example.invalid');
@@ -898,13 +923,15 @@ test('adding a volunteer previews exact access and sends only selected permissio
     .filter({ hasText: 'Prayer & screens' })
     .click();
   await form.getByRole('checkbox', { name: 'TV scenes and device inputs', exact: true }).check();
-  await expect(form.locator('.admin-access-preview')).toHaveText('Staff areas: TV screens.');
+  await expect(form.locator('.admin-access-preview')).toHaveText(
+    'Staff areas: Prayer & display guide, TV screens.',
+  );
   await page.screenshot({
     path: testInfo.outputPath('invite-volunteer-access.png'),
     fullPage: true,
   });
   await form.getByRole('button', { name: 'Send invitation', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Invitation sent');
+  await expect(page.getByRole('status').filter({ hasText: 'Invitation sent' })).toBeVisible();
   expect(evidence.writes).toEqual([
     {
       action: 'invite',
@@ -973,7 +1000,15 @@ for (const [role, actor, tool] of [
     await expect(
       page.locator('.admin-tool-list').getByRole('button', { name: tool, exact: true }),
     ).toBeVisible();
-    await expect(page.locator('.admin-tool-list button')).toHaveCount(1);
+    await expect(page.locator('.admin-tool-list button')).toHaveCount(
+      role === 'TV volunteer' ? 2 : 1,
+    );
+    await expect(
+      page.locator('.admin-tool-list').getByRole('button', {
+        name: 'Prayer & display guide',
+        exact: true,
+      }),
+    ).toHaveCount(role === 'TV volunteer' ? 1 : 0);
     await expect(page.getByRole('button', { name: 'People & access', exact: true })).toHaveCount(0);
     await page.screenshot({
       path: testInfo.outputPath(`staff-home-${role.replaceAll(' ', '-')}.png`),
@@ -998,7 +1033,7 @@ test('centre owner can move between staff home and their personal portal home', 
   await page.screenshot({ path: testInfo.outputPath('owner-home.png'), fullPage: true });
   await page.locator('.admin-account-menu > summary').click();
   await page.getByRole('button', { name: 'My account', exact: true }).click();
-  await expect(page.getByRole('main', { name: 'Portal home', exact: true })).toBeVisible();
+  await expect(page.getByRole('main', { name: 'My JIC member home', exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/portal\?workspace=personal$/);
   await page.getByRole('link', { name: 'Staff home', exact: true }).click();
   await expect(page.locator('.admin-welcome')).toBeVisible();

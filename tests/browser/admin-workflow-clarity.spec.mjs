@@ -5,11 +5,24 @@ test.use({ screenshot: 'off' });
 async function openWorkspace(
   page,
   section,
-  { records = [], addedPages = [], prayerFails = false } = {},
+  { records = [], addedPages = [], prayerFails = false, initialView = 'daily' } = {},
 ) {
   const writes = [],
     content = new Map(),
-    day = { d_date: '2026-10-23', fajr_begins: '05:30', fajr_jamah: '06:00' };
+    day = {
+      d_date: '2026-10-23',
+      fajr_begins: '05:30',
+      fajr_jamah: '06:00',
+      sunrise: '07:00',
+      zuhr_begins: '12:00',
+      zuhr_jamah: '13:00',
+      asr_begins: '15:00',
+      asr_jamah: '16:00',
+      maghrib_begins: '17:00',
+      maghrib_jamah: '17:00',
+      isha_begins: '19:00',
+      isha_jamah: '20:00',
+    };
   const actor = {
     id: '10000000-0000-4000-8000-000000000001',
     display_name: 'Centre owner',
@@ -71,6 +84,11 @@ async function openWorkspace(
     else if (['save_community_safeguarding', 'remove_community_safeguarding'].includes(table)) {
       writes.push({ table, body: request.postDataJSON() });
       data = records[0] || {};
+    } else if (table === 'save_jummah_settings') {
+      const body = request.postDataJSON();
+      writes.push({ table, body });
+      content.set('jummah_settings', JSON.stringify(body.p_settings));
+      data = body.p_settings;
     } else if (table === 'prayer_times') {
       if (prayerFails && request.method() === 'GET')
         return route.fulfill({
@@ -81,8 +99,11 @@ async function openWorkspace(
       if (request.method() !== 'GET') {
         const body = request.postDataJSON();
         writes.push({ table, body });
-        Object.assign(day, body);
-        data = [{ d_date: day.d_date }];
+        if (Array.isArray(body)) data = body.map(({ d_date }) => ({ d_date }));
+        else {
+          Object.assign(day, body);
+          data = [{ d_date: day.d_date }];
+        }
       } else data = url.searchParams.has('d_date') ? day : [day];
     } else if (request.method() !== 'GET' && !url.pathname.includes('/rpc/'))
       writes.push({ table, body: request.postDataJSON() });
@@ -93,9 +114,14 @@ async function openWorkspace(
   await page.locator('input[type="password"]').fill('Local testing passphrase');
   await page.locator('form button[type="submit"], form > button').first().click();
   await expect(page.locator('.admin-toolbar')).toBeVisible();
-  await page.goto(`/admin?section=${section}`);
+  await page.goto(`/admin?section=${section}${section === 'prayer' ? `&view=${initialView}` : ''}`);
   await expect(page.locator('.admin-toolbar')).toBeVisible();
   return writes;
+}
+
+async function fillClock(scope, name, clock, period) {
+  await scope.getByRole('textbox', { name, exact: true }).fill(clock);
+  await scope.getByRole('combobox', { name: `${name} AM or PM`, exact: true }).selectOption(period);
 }
 
 for (const width of [320, 390, 1280]) {
@@ -114,29 +140,37 @@ for (const width of [320, 390, 1280]) {
       'Isha',
     ]);
     await expect(times.locator('input')).toHaveCount(10);
+    await expect(times.getByRole('combobox')).toHaveCount(10);
     const geometry = await times.evaluate((table) => ({
       height: table.getBoundingClientRect().height,
       width: table.getBoundingClientRect().width,
       parentWidth: table.parentElement.clientWidth,
-      smallInputs: [...table.querySelectorAll('input')].filter(
+      smallInputs: [...table.querySelectorAll('input, select')].filter(
         (input) => input.getBoundingClientRect().height < 44,
       ).length,
       clippedInputs: [...table.querySelectorAll('input')].filter(
         (input) => input.scrollWidth > input.clientWidth,
       ).length,
     }));
-    expect(geometry.height).toBeLessThan(360);
+    // Phones stack the clock and AM/PM selector to keep both touch targets usable.
+    expect(geometry.height).toBeLessThan(width <= 420 ? 600 : 360);
     expect(geometry.width).toBeLessThanOrEqual(geometry.parentWidth);
     expect(geometry.smallInputs).toBe(0);
     expect(geometry.clippedInputs).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
-    await page.getByLabel('Asr Jama’ah', { exact: true }).fill('16:20');
-    await page.getByLabel('Sunrise', { exact: true }).fill('07:10');
+    await fillClock(page, 'Asr Jama’ah', '4:20', 'PM');
+    await fillClock(page, 'Sunrise', '7:10', 'AM');
     await page.getByRole('button', { name: 'Jummah', exact: true }).click();
-    await page.getByRole('button', { name: 'Daily times', exact: true }).click();
-    await expect(page.getByLabel('Asr Jama’ah', { exact: true })).toHaveValue('16:20');
+    await expect(page.getByRole('alert')).toContainText(
+      'Save your changes before switching timetable tasks.',
+    );
+    await expect(page.getByRole('button', { name: 'Daily times', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.getByLabel('Asr Jama’ah', { exact: true })).toHaveValue('4:20');
     await page.getByRole('button', { name: 'Save date', exact: true }).click();
     await expect(page.locator('.admin-success')).toContainText('Timetable saved.');
     expect(writes.find((write) => write.table === 'prayer_times')?.body).toMatchObject({
@@ -146,7 +180,7 @@ for (const width of [320, 390, 1280]) {
   });
 }
 
-test('prayer task views retain drafts and save daily and weekly changes together', async ({
+test('prayer task views retain drafts until saved and use the daily and weekly save contracts', async ({
   page,
 }) => {
   const writes = await openWorkspace(page, 'prayer');
@@ -154,12 +188,12 @@ test('prayer task views retain drafts and save daily and weekly changes together
     'aria-pressed',
     'true',
   );
-  await page.getByLabel('Fajr begins', { exact: true }).fill('05:45');
+  await fillClock(page, 'Fajr begins', '5:45', 'AM');
   await page.getByRole('button', { name: 'Jummah', exact: true }).click();
-  await page.getByLabel('First khutbah', { exact: true }).first().fill('13:15');
-  await page.getByRole('button', { name: 'CSV import', exact: true }).click();
-  await page.getByRole('button', { name: 'Daily times', exact: true }).click();
-  await expect(page.getByLabel('Fajr begins', { exact: true })).toHaveValue('05:45');
+  await expect(page.getByRole('alert')).toContainText(
+    'Save your changes before switching timetable tasks.',
+  );
+  await expect(page.getByLabel('Fajr begins', { exact: true })).toHaveValue('5:45');
   await page
     .locator('.admin-toolbar')
     .getByRole('button', { name: 'Save timetable changes', exact: true })
@@ -169,17 +203,55 @@ test('prayer task views retain drafts and save daily and weekly changes together
     fajr_begins: '05:45',
     fajr_jamah: '06:00',
   });
-  expect(
-    JSON.parse(writes.find((w) => w.body.content_key === 'jummah_settings').body.content_value),
-  ).toMatchObject({ jummah_1_start: '13:15' });
+  await page.getByRole('button', { name: 'Jummah', exact: true }).click();
+  await fillClock(
+    page.getByRole('region', { name: 'Jummah', exact: true }),
+    'First khutbah',
+    '1:15',
+    'PM',
+  );
+  await page.getByRole('button', { name: 'CSV import', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Save your changes before switching timetable tasks.',
+  );
+  await expect(
+    page
+      .getByRole('region', { name: 'Jummah', exact: true })
+      .getByRole('textbox', { name: 'First khutbah', exact: true }),
+  ).toHaveValue('1:15');
+  await page
+    .locator('.admin-toolbar')
+    .getByRole('button', { name: 'Save timetable changes', exact: true })
+    .click();
+  await expect.poll(() => writes.length).toBe(2);
+  expect(writes.find((w) => w.table === 'save_jummah_settings')?.body).toMatchObject({
+    p_settings: { jummah_1_start: '13:15' },
+    p_expected: { jummah_1_start: null },
+  });
+  await page.getByRole('button', { name: 'Daily times', exact: true }).click();
+  await expect(page.getByLabel('Fajr begins', { exact: true })).toHaveValue('5:45');
 });
 
-test('changing the daily date preserves the independent weekly Jummah draft and CSV preview', async ({
+test('weekly drafts and CSV previews prevent task changes until saved or cancelled', async ({
   page,
 }) => {
   const writes = await openWorkspace(page, 'prayer');
   await page.getByRole('button', { name: 'Jummah', exact: true }).click();
-  await page.getByLabel('First khutbah', { exact: true }).first().fill('13:10');
+  const weekly = page.getByRole('region', { name: 'Jummah', exact: true });
+  await fillClock(weekly, 'First khutbah', '1:10', 'PM');
+  await page.getByRole('button', { name: 'Daily times', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Jummah', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(weekly.getByRole('textbox', { name: 'First khutbah', exact: true })).toHaveValue(
+    '1:10',
+  );
+  expect(writes).toEqual([]);
+  await page.getByRole('button', { name: 'Save Jummah', exact: true }).click();
+  await expect(page.locator('.admin-success')).toContainText('Timetable saved.');
+  await page.getByRole('button', { name: 'Daily times', exact: true }).click();
+  await page.getByLabel('Date', { exact: true }).fill('2026-10-25');
   await page.getByRole('button', { name: 'CSV import', exact: true }).click();
   await page.locator('input[type="file"]').setInputFiles({
     name: 'timetable.csv',
@@ -190,12 +262,19 @@ test('changing the daily date preserves the independent weekly Jummah draft and 
   });
   await expect(page.locator('.admin-import-preview')).toContainText('timetable.csv · 1 dates');
   await page.getByRole('button', { name: 'Daily times', exact: true }).click();
-  await page.getByLabel('Date', { exact: true }).fill('2026-10-25');
-  await page.getByRole('button', { name: 'Jummah', exact: true }).click();
-  await expect(page.getByLabel('First khutbah', { exact: true }).first()).toHaveValue('13:10');
-  await page.getByRole('button', { name: 'CSV import', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'CSV import', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await expect(page.locator('.admin-import-preview')).toContainText('timetable.csv · 1 dates');
-  expect(writes).toEqual([]);
+  expect(writes).toHaveLength(1);
+  expect(writes[0]).toMatchObject({
+    table: 'save_jummah_settings',
+    body: { p_settings: { jummah_1_start: '13:10' } },
+  });
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Daily times', exact: true }).click();
+  await expect(page.getByLabel('Date', { exact: true })).toHaveValue('2026-10-25');
 });
 
 test('a failed prayer load leaves daily, weekly and import fields disabled', async ({ page }) => {
@@ -210,7 +289,7 @@ test('a failed prayer load leaves daily, weekly and import fields disabled', asy
   expect(writes).toEqual([]);
 });
 
-test('a pending CSV cannot save after a later daily read fails and remains cancellable until recovery', async ({
+test('a failed CSV save retains its preview, stays cancellable and can be retried after recovery', async ({
   page,
 }) => {
   const writes = await openWorkspace(page, 'prayer');
@@ -226,53 +305,40 @@ test('a pending CSV cannot save after a later daily read fails and remains cance
   await expect(page.locator('.admin-import-preview')).toContainText(
     'pending-timetable.csv · 1 dates',
   );
-  let finishRead;
-  const readGate = new Promise((resolve) => {
-    finishRead = resolve;
-  });
+  let failImport = true;
+  let attempts = 0;
   await page.route('**/preview-api/rest/v1/prayer_times?**', async (route) => {
-    const url = new URL(route.request().url());
-    if (route.request().method() === 'GET' && url.searchParams.get('d_date') === 'eq.2026-10-26') {
-      await readGate;
-      return route.fulfill({
-        status: 503,
-        contentType: 'application/json',
-        body: JSON.stringify({ message: 'Daily date could not be read.' }),
-      });
+    if (route.request().method() === 'POST') {
+      attempts++;
+      if (failImport)
+        return route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          body: JSON.stringify({ message: 'Timetable import could not be saved.' }),
+        });
     }
     return route.fallback();
   });
-  await page.getByRole('button', { name: 'Daily times', exact: true }).click();
-  await page.getByLabel('Date', { exact: true }).fill('2026-10-26');
-  await page.getByRole('button', { name: 'CSV import', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Save CSV', exact: true })).toBeDisabled();
-  expect(writes).toEqual([]);
-  finishRead();
-  await expect(page.getByRole('alert')).toContainText('Daily date could not be read.');
   const saveCsv = page.getByRole('button', { name: 'Save CSV', exact: true });
-  await expect(saveCsv).toBeDisabled();
-  await page
-    .locator('.admin-toolbar')
-    .getByRole('button', { name: 'Save timetable changes', exact: true })
-    .click();
-  await expect(page.getByRole('alert')).toContainText('Daily date could not be read.');
+  await saveCsv.click();
+  await expect(page.getByRole('alert')).toContainText('Timetable import could not be saved.');
+  await expect(saveCsv).toBeEnabled();
   await expect(page.locator('.admin-success')).toHaveCount(0);
   await expect(page.locator('.admin-import-preview')).toContainText(
     'pending-timetable.csv · 1 dates',
   );
+  expect(attempts).toBe(1);
   expect(writes).toEqual([]);
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.locator('.admin-import-preview')).toHaveCount(0);
   expect(writes).toEqual([]);
-  await page.getByRole('button', { name: 'Daily times', exact: true }).click();
-  await page.getByLabel('Date', { exact: true }).fill('2026-10-27');
-  await expect(page.getByLabel('Fajr begins', { exact: true })).toBeEnabled();
-  await page.getByRole('button', { name: 'CSV import', exact: true }).click();
+  failImport = false;
   await page.locator('input[type="file"]').setInputFiles(csv);
   await expect(saveCsv).toBeEnabled();
   await saveCsv.click();
   await expect(page.locator('.admin-success')).toContainText('Timetable saved.');
   await expect(page.locator('.admin-import-preview')).toHaveCount(0);
+  expect(attempts).toBe(2);
   expect(writes).toHaveLength(1);
   expect(writes[0]).toMatchObject({
     table: 'prayer_times',

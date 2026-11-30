@@ -30,6 +30,8 @@ for (const width of [320, 390, 768, 1440]) {
     await trigger.click();
     const menu = page.getByRole('dialog', { name: 'Navigation menu' });
     await expect(menu).toBeVisible();
+    // Measure the settled drawer, after its short entrance animation.
+    await expect.poll(() => menu.evaluate((node) => getComputedStyle(node).transform)).toBe('none');
     const box = await menu.boundingBox();
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(width);

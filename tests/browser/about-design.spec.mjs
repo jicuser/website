@@ -112,10 +112,30 @@ for (const width of [320, 390, 1280]) {
         true,
       );
       if (path === '/team') {
+        await expect(content.getByRole('tablist', { name: 'Team sections' })).toBeVisible();
+        await expect(content.getByRole('tab')).toHaveText([
+          'Founder members',
+          'Management committee',
+          'Trustees',
+          'Staff',
+        ]);
         await expect(
-          content.getByText('Profiles are not available yet.', { exact: false }),
-        ).toBeVisible();
-        await expect(content.getByRole('tablist')).toHaveCount(0);
+          content.getByRole('tab', { name: 'Founder members', exact: true }),
+        ).toHaveAttribute('data-state', 'active');
+        await expect(content.locator('.about-empty')).toContainText(
+          'For more information about founder members, please contact the centre.',
+        );
+        await expect(
+          content.getByRole('link', { name: 'Contact the centre', exact: true }),
+        ).toHaveAttribute('href', '/about#contact');
+        await expect(content.locator('.about-person')).toHaveCount(0);
+        await content.getByRole('tab', { name: 'Trustees', exact: true }).click();
+        await expect(content.locator('.about-empty')).toContainText(
+          'For more information about trustees, please contact the centre.',
+        );
+        await expect(
+          content.getByRole('link', { name: 'View the official charity register' }),
+        ).toHaveAttribute('href', /charitycommission\.gov\.uk\/.*512810$/);
       }
       if (path === '/contact') {
         await content.getByRole('button', { name: 'Show all questions', exact: true }).click();

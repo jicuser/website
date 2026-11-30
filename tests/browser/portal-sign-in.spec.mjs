@@ -62,7 +62,9 @@ test('portal password and email-link modes use one form and never create an acco
     }
   });
   await page.goto('/portal');
-  await expect(page.getByRole('heading', { name: 'Sign in to your Portal' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Welcome to your JIC account', exact: true }),
+  ).toBeVisible();
   const form = page.getByRole('form', { name: 'Portal sign in' });
   await expect(form).toHaveCount(1);
   await expect(page.locator('form form')).toHaveCount(0);
@@ -114,28 +116,40 @@ for (const theme of ['light', 'dark']) {
               permissions: [],
               staff_kinds: [],
             }
-          : [];
+          : path.endsWith('/my_member_home')
+            ? {
+                membership_kind: 'member',
+                family: [],
+                activities: [],
+                courses: [],
+                fundraisers: [],
+                invoices: { count: 0 },
+              }
+            : path.endsWith('/read_member_journey')
+              ? { data: {}, version: 0, updated_at: null }
+              : [];
       await route.fulfill({ contentType: 'application/json', body: JSON.stringify(data) });
     });
     await page.goto('/portal');
     await page.getByLabel('Email address', { exact: true }).fill('member@example.test');
     await page.getByLabel('Password', { exact: true }).fill('Example password');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Welcome, Example member' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Portal home', exact: true })).toHaveAttribute(
+    await expect(
+      page.getByRole('heading', { name: 'Assalamu alaikum, Example.', exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole('main', { name: 'My JIC member home', exact: true })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await expect(page.getByRole('link', { name: 'My JIC', exact: true })).toHaveAttribute(
       'aria-current',
       'page',
     );
     await expect(page.getByRole('link', { name: 'Staff home', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: /My invoices/ })).toHaveAttribute(
-      'href',
-      '/account/invoices',
+    const navigation = page.getByRole('navigation', { name: 'Member area', exact: true });
+    await expect(navigation.getByRole('button', { name: 'Today', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
     );
-    await expect(page.getByRole('link', { name: /My certificates/ })).toHaveAttribute(
-      'href',
-      '/account/certificates',
-    );
-    await expect(page.getByRole('link', { name: 'Change password', exact: true })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Profile', exact: true })).toBeEnabled();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
@@ -143,9 +157,30 @@ for (const theme of ['light', 'dark']) {
       path: testInfo.outputPath(`member-home-${theme}.png`),
       fullPage: true,
     });
+    await navigation.getByRole('button', { name: 'Account & family', exact: true }).click();
+    await expect(page).toHaveURL(/\/portal\?view=account$/);
+    await expect(
+      navigation.getByRole('button', { name: 'Account & family', exact: true }),
+    ).toHaveAttribute('aria-current', 'page');
+    await expect(
+      page.getByRole('link', { name: 'Invoices & payments', exact: true }),
+    ).toHaveAttribute('href', '/account/invoices');
+    await expect(page.getByRole('link', { name: /My certificates/ })).toHaveAttribute(
+      'href',
+      '/account/certificates',
+    );
+    await expect(page.getByRole('link', { name: 'Change password', exact: true })).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
     await page.getByRole('link', { name: /My certificates/ }).click();
     await page.getByRole('link', { name: 'My account', exact: true }).click();
-    await expect(page.getByRole('main', { name: 'Portal home', exact: true })).toBeVisible();
+    await expect(page.getByRole('main', { name: 'My JIC member home', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Today', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     expect(errors).toEqual([]);
   });
 }
@@ -174,9 +209,23 @@ for (const width of [320, 390]) {
     await page.goto('/portal');
     const signIn = page.locator('.portal-signin');
     const help = page.getByRole('complementary', { name: 'About your portal' });
+    await expect(signIn).toBeVisible();
+    await expect(signIn.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
     const bounds = await signIn.boundingBox();
     expect(bounds.height).toBeLessThan(670);
     expect((await help.boundingBox()).y).toBeGreaterThan(bounds.y + bounds.height);
+    const controlHeights = await signIn
+      .locator('button, input, .portal-signin-help a')
+      .evaluateAll((controls) => controls.map((control) => control.getBoundingClientRect().height));
+    expect(Math.min(...controlHeights)).toBeGreaterThanOrEqual(44);
+    const labelSizes = await signIn
+      .locator('.workspace-field > span')
+      .evaluateAll((labels) => labels.map((label) => parseFloat(getComputedStyle(label).fontSize)));
+    expect(Math.min(...labelSizes)).toBeGreaterThanOrEqual(14);
+    const inputSizes = await signIn
+      .locator('.workspace-field input')
+      .evaluateAll((inputs) => inputs.map((input) => parseFloat(getComputedStyle(input).fontSize)));
+    expect(Math.min(...inputSizes)).toBeGreaterThanOrEqual(16);
     await expect(
       page.getByText('Family and learning records are not currently available here.'),
     ).toHaveCount(0);

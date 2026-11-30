@@ -323,6 +323,18 @@
   outline-offset: 3px;
 }
 @media (max-width: 600px) {
+  .portal-signin.workspace-card {
+    padding-block: 16px;
+  }
+  .portal-signin-modes {
+    margin-block: 10px;
+  }
+  .portal-signin fieldset {
+    gap: 12px;
+  }
+  .portal-signin > p:last-child {
+    margin-bottom: 0;
+  }
   .portal-card-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;

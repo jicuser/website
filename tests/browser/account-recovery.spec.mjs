@@ -31,7 +31,20 @@ async function setup(page, { signedIn = false, onRequest = () => {} } = {}) {
         ? { ...user, display_name: 'Student', is_active: true, is_owner: false, permissions: [] }
         : path.endsWith('/recover')
           ? {}
-          : [];
+          : path.endsWith('/get_learning_access')
+            ? false
+            : path.endsWith('/my_member_home')
+              ? {
+                  membership_kind: 'student',
+                  family: [],
+                  activities: [],
+                  courses: [],
+                  fundraisers: [],
+                  invoices: { count: 0 },
+                }
+              : path.endsWith('/read_member_journey')
+                ? { subject: 'self', data: {}, version: 0, updated_at: null }
+                : [];
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify(data) });
   });
   return errors;
@@ -98,7 +111,17 @@ test('signed-in members do not request undeployed learning tables', async ({ pag
     onRequest: (request) => requests.push(request.url()),
   });
   await page.goto('/portal');
-  await expect(page.getByRole('heading', { name: /^Welcome/ })).toBeVisible();
+  const memberHome = page.getByRole('main', { name: 'My JIC member home', exact: true });
+  await expect(memberHome).toBeVisible();
+  await expect(
+    memberHome.getByRole('heading', { name: 'Assalamu alaikum, Student.', exact: true }),
+  ).toBeVisible();
+  await memberHome.getByRole('button', { name: 'Account & family', exact: true }).click();
+  await expect(memberHome.getByRole('combobox', { name: 'Age group', exact: true })).toBeEnabled();
+  await expect(memberHome.getByRole('link', { name: 'Family learning records' })).toHaveCount(0);
+  await expect(memberHome.getByRole('alert')).toHaveCount(0);
+  expect(requests.some((url) => url.endsWith('/my_member_home'))).toBe(true);
+  expect(requests.some((url) => url.endsWith('/read_member_journey'))).toBe(true);
   expect(requests.some((url) => url.includes('/learning_'))).toBe(false);
   await expect(page.locator('a[href="/admin"]')).toHaveCount(0);
   expect(errors).toEqual([]);

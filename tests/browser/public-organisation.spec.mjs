@@ -107,7 +107,9 @@ test('portal access is in the menu, Read & Learn keeps reading links, and volunt
   await expect(page.locator('#jic-prayer-dock')).toHaveCount(0);
   await expect(page.locator('.jic-mobile-prayer-heading small')).toHaveCount(0);
   await page.getByRole('button', { name: 'Open navigation menu', exact: true }).click();
-  await expect(page.locator('#jic-site-menu').getByRole('link', { name: 'Portal login', exact: true })).toHaveAttribute('href', '/portal');
+  await expect(
+    page.locator('#jic-site-menu').getByRole('link', { name: 'Members & sign in', exact: true }),
+  ).toHaveAttribute('href', '/portal');
   await page.locator('#jic-site-menu .jic-menu-shortcuts a[href="/worship"]').click();
   await expect(page).toHaveURL('/worship');
   await expect(page.getByRole('heading', { name: 'Read & Learn', exact: true })).toBeVisible();

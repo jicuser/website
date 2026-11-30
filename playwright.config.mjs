@@ -4,7 +4,10 @@ export default defineConfig({
   testDir: './tests/browser',
   // Workspace-only flows use their feature-enabled server in playwright.forms.config.mjs.
   testIgnore: ['custom-forms.spec.mjs', 'certificates.spec.mjs', 'sitewide-learning.spec.mjs'],
-  workers: 1,
+  workers: process.env.CI ? 2 : 1,
+  reporter: process.env.CI
+    ? [['list'], ['json', { outputFile: 'test-results/browser-results.json' }]]
+    : 'list',
   timeout: 20000,
   use: {
     ...devices['iPhone 13'],

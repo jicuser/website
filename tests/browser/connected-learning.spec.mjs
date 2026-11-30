@@ -5,6 +5,15 @@ const studentId = '30000000-0000-4000-8000-000000000001';
 const admissionId = '40000000-0000-4000-8000-000000000001';
 const baseTables = () => ({
   get_learning_access: true,
+  my_member_home: {
+    membership_kind: 'member',
+    family: [],
+    activities: [],
+    courses: [],
+    fundraisers: [],
+    invoices: { count: 0 },
+  },
+  read_member_journey: { subject: 'self', data: {}, version: 0, updated_at: null },
   learning_courses: [
     {
       id: courseId,
@@ -70,14 +79,23 @@ for (const width of [390, 1280])
 test('server-off learning stays unavailable even through an owner deep link', async ({ page }) => {
   const tables = { ...baseTables(), get_learning_access: false };
   let privateReads = 0;
-  await sitewideFixture(page, { signedIn: true, tables });
+  const state = await sitewideFixture(page, { signedIn: true, tables });
   page.on('request', (req) => {
     if (/rest\/v1\/learning_/.test(req.url())) privateReads++;
   });
   await page.goto('/portal?tab=admissions');
-  await expect(page.getByRole('heading', { name: 'Welcome, Design test' })).toBeVisible();
+  const memberHome = page.getByRole('main', { name: 'My JIC member home', exact: true });
+  await expect(memberHome).toBeVisible();
+  await expect(
+    memberHome.getByRole('heading', { name: 'Assalamu alaikum, Design.', exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Admissions & places' })).toHaveCount(0);
+  await memberHome.getByRole('button', { name: 'Account & family', exact: true }).click();
+  await expect(memberHome.getByRole('combobox', { name: 'Age group', exact: true })).toBeEnabled();
+  await expect(memberHome.getByRole('link', { name: 'Family learning records' })).toHaveCount(0);
+  await expect(memberHome.getByRole('alert')).toHaveCount(0);
   expect(privateReads).toBe(0);
+  expect(state.errors).toEqual([]);
 });
 test('parent account gets family records without management or receipt-confirmation controls', async ({
   page,

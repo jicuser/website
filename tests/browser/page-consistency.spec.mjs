@@ -87,7 +87,14 @@ for (const theme of ['light', 'dark']) {
           expect(
             await heading.evaluate((node) => parseFloat(getComputedStyle(node).fontSize)),
             path,
-          ).toBeLessThanOrEqual(36);
+          ).toBeLessThanOrEqual(path === '/ramadan' ? (width < 600 ? 48 : 80) : 36);
+          if (path === '/ramadan') {
+            await expect(heading).toHaveText(/^A month to\s*reconnect\.$/);
+            expect(
+              await heading.evaluate((node) => node.scrollWidth <= node.clientWidth + 1),
+              'Ramadan hero text stays within its column',
+            ).toBe(true);
+          }
         }
         if (path.startsWith('/worship/')) {
           await expect(page.locator('#jic-prayer-dock')).toBeHidden();
