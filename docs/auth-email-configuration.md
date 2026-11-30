@@ -1,4 +1,4 @@
-# Account email configuration
+# Account creation and setup
 
 ## Request-only account creation
 
@@ -9,12 +9,26 @@ needs. It does not create an Auth user, sign anyone in or grant access.
 
 An authorised admin reviews the pending request under **Accounts → Pending
 requests**, chooses the permitted tools, and approves it. The database records
-that decision and claims a short processing lease before `manage-user` invites a
-new user through the Auth Admin API. Database checks complete the request and
-save the approved access. Existing accounts receive only the additional approved access; existing
-permissions are preserved. The invitation email verifies the new user's address
-before they can finish setting up. Receipt of a request is not proof of email
-ownership, approval or invitation delivery.
+that decision and claims a short processing lease before `manage-user` creates
+the user through the Auth Admin API. Database checks complete the request and
+save the approved access. Existing accounts receive only the additional approved
+access; existing permissions are preserved. Receipt of a request is not proof of
+email ownership, approval or invitation delivery.
+
+For a new account, the admin can choose a **one-time setup link** or an **email
+invitation**. The setup link uses Supabase's native invitation verification and
+does not require SMTP. It appears privately to the authorised admin only after
+the approval completes. The recipient opens it and chooses their own password.
+The admin must verify the recipient and share it privately; manual delivery does
+not establish ownership of the stated email address. Never open another person's
+setup link in the admin's browser.
+
+The link is held only in the current Accounts view until dismissed, expired from
+the view, or navigation clears it. It is not saved in application records, audit
+payloads, browser storage or the website URL. Its validity is controlled by Auth;
+it is single-use and expires according to hosted Auth settings. An email
+invitation still needs a configured sender. A successful API response is not
+proof that an email reached an inbox.
 
 Existing members keep password and email-link sign-in. Email-link sign-in always
 sets `shouldCreateUser: false`. The profile trigger still accepts only the ID and
@@ -24,12 +38,23 @@ emails for existing accounts remain available.
 
 ### Interrupted approval
 
-An approval is recorded as `approving` before an invitation is sent. During its
+An approval is recorded as `approving` before an account is created. During its
 two-minute processing lease, other approvals and declines are blocked. If an
 external service fails or its response is lost, the request stays visible as
 **Finishing account setup**. After the lease expires, an authorised admin can
 resume it. The server first checks whether the email now has an Auth account,
-then finishes that account rather than trying to create a duplicate.
+then finishes that account rather than trying to create a duplicate. New manual
+setup accounts carry an atomic, server-controlled association to the approved
+request in `app_metadata`. Public form data and editable `user_metadata` cannot
+create that association.
+
+The **Needs setup** queue allows a new link to be issued after a lost response.
+This is restricted to accounts created for that request that are still
+unconfirmed and have never signed in. An unrelated existing account never gets
+a bearer sign-in, invitation or recovery link through request approval. Existing
+members use the normal password recovery flow. Setup-link issuance rechecks the
+current reviewer's permissions and the target's status before returning a link.
+No raw link or Auth token is stored to support retries.
 
 A resume uses the originally approved access. It cannot replace those grants
 with a new request body. The current reviewer must still have account-management
@@ -45,28 +70,27 @@ pagination. All account endpoint responses use `Cache-Control: no-store`.
 
 ## Required deployment order
 
-1. Deploy the updated `manage-user` handler, including
-   `_shared/account-request.mjs`, first. It requires the new claim workflow before
-   any invitation and refuses the legacy direct-invitation action. Queue reads and
-   approvals may briefly be unavailable until the next step; do not review requests
-   during the rollout.
-2. Apply `20261130150603_account_requests_member_signup.sql`. It adds the `member`
-   request type, validates the request RPC and adds the claimed approval workflow.
-   It changes no existing account.
-3. Deploy `request-access`, including the shared
-   `_shared/account-request.mjs` file. Public requests remain behind human-check,
-   size and rate-limit checks. The pending queue supports a precise count and
-   bounded pagination. Only authenticated staff with `users` permission can read
-   or review requests; only the service role can call the underlying request RPCs.
-4. **Disable public signup in hosted Authentication settings** (`disable_signup:
+The baseline request workflow and `20261130150603_account_requests_member_signup.sql`
+must already be deployed before this additive update.
+
+1. Apply `20261130183633_request_bound_account_setup.sql`. It adds request-bound
+   activation and setup-link checks while preserving the earlier approval interfaces
+   during rollout. It does not create, approve or delete any existing account.
+2. Deploy the matching `manage-user` handler with its relative dependencies. It
+   validates staff identity and current grants on the server. The private request
+   and activation RPCs are service-role-only; neither anonymous nor ordinary
+   signed-in clients can invoke them directly. `request-access` is unchanged and
+   remains behind human-check, size and rate-limit checks.
+3. **Disable public signup in hosted Authentication settings** (`disable_signup:
 true` / **Allow new users to sign up: off**). Keep email verification enabled.
    This server setting is required to reject direct signup and new social-account
    creation. The frontend cannot enforce that boundary. `supabase/config.toml`
    records `enable_signup = false` for local configuration; deploying the website
    or Edge Functions does not apply the hosted setting.
-5. Deploy the frontend. Verify only read-only Auth settings until a consenting test
-   recipient is available. No real request, invitation or account is created by
-   the automated tests.
+4. Deploy the frontend. Test new-account approval, a lost response, setup-link
+   regeneration and refusal for an existing account with isolated test adapters.
+   Check read-only production settings and unauthenticated permission boundaries.
+   No real request, invitation or account is created by the automated tests.
 
 `npm run check:account` checks the public Auth settings without sending an email.
 It now reports `requestOnlyCreation: enforced_by_auth_settings` only when the
@@ -82,6 +106,22 @@ no staff permissions. This is a historical baseline, not proof that the required
 hosted signup restriction has since been applied. Verify the current settings after
 changing them. Do not claim request-only account creation is fully enforced from
 a frontend deployment alone.
+
+### Manual setup deployment — 30 November 2026
+
+The additive `request_bound_account_setup` migration was applied to the existing
+project as hosted version `20261130185302`; its reviewed source is
+`20261130183633_request_bound_account_setup.sql`. `manage-user` version 9 is active
+with gateway JWT verification retained. All six new workflow functions were
+checked: anonymous and ordinary authenticated clients cannot execute them, while
+the service role can. The advisor findings were unchanged from the pre-deployment
+baseline. No real account, request, invitation or setup link was created for tests.
+
+The separate hosted public-signup control still requires dashboard configuration.
+The latest read-only check for this deployment reported `disable_signup: false`.
+The request form and approval workflow are available, but this is **not** proof
+of strict request-only Auth account creation. Recheck the hosted setting after an
+authorised administrator turns off **Allow new users to sign up**.
 
 ## Prepared email templates
 
@@ -109,7 +149,8 @@ redirecting. Do not replace it with the website URL or expose raw tokens in copy
    confirmation to work around email-delivery problems.
 3. Inspect the existing SMTP or Send Email Hook configuration. Supabase's built-in
    sender is restricted to project-organisation recipients and a small rate limit;
-   ordinary community invitations require a production email provider. Reuse an
+   ordinary community email invitations require a production email provider.
+   Manual setup-link delivery does not depend on this sender. Reuse an
    approved organisation-controlled sender and existing provider if available.
    Sender name: `Jamatia Islamic Centre`. SMTP credentials belong in hosted Auth
    settings, never frontend variables, repository files or chat. Provider setup,
@@ -174,4 +215,7 @@ replace only external data; helper tests use an isolated fake Auth adapter.
 - https://supabase.com/docs/guides/auth/redirect-urls
 - https://supabase.com/docs/guides/auth/auth-smtp
 - https://supabase.com/docs/guides/auth/managing-user-data
+- https://supabase.com/docs/guides/auth/general-configuration
+- https://supabase.com/docs/reference/javascript/auth-admin-generatelink
+- https://supabase.com/docs/reference/javascript/auth-admin-createuser
 - https://supabase.com/docs/reference/javascript/auth-admin-deleteuser

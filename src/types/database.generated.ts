@@ -1,6 +1,3 @@
-// Generated read-only from Supabase project pwhtguaevhlnzytneemp on 2026-11-30.
-// Hosted public schema snapshot after the account request approval migration.
-// Auth provider/SMTP configuration is separate; the JavaScript client is not migrated to these types.
 export type Json =
   | string
   | number
@@ -22,6 +19,8 @@ export type Database = {
           approved_staff_kinds: string[]
           auth_user_id: string | null
           created_at: string
+          creation_nonce: string
+          delivery: string
           display_name: string
           email: string
           id: string
@@ -33,12 +32,15 @@ export type Database = {
           requested_role: string
           reviewed_at: string | null
           reviewed_by: string | null
+          setup_link_generated_at: string | null
           status: string
         }
         Insert: {
           approved_staff_kinds?: string[]
           auth_user_id?: string | null
           created_at?: string
+          creation_nonce?: string
+          delivery?: string
           display_name: string
           email: string
           id?: string
@@ -50,12 +52,15 @@ export type Database = {
           requested_role: string
           reviewed_at?: string | null
           reviewed_by?: string | null
+          setup_link_generated_at?: string | null
           status?: string
         }
         Update: {
           approved_staff_kinds?: string[]
           auth_user_id?: string | null
           created_at?: string
+          creation_nonce?: string
+          delivery?: string
           display_name?: string
           email?: string
           id?: string
@@ -67,6 +72,7 @@ export type Database = {
           requested_role?: string
           reviewed_at?: string | null
           reviewed_by?: string | null
+          setup_link_generated_at?: string | null
           status?: string
         }
         Relationships: [
@@ -2827,6 +2833,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_request_review_context: {
+        Args: {
+          p_actor: string
+          p_request: string
+          p_setup_only?: boolean
+          p_token: string
+        }
+        Returns: Json
+      }
       account_request_user: { Args: { p_request_id: string }; Returns: string }
       admin_form_catalogue: { Args: never; Returns: Json }
       admin_form_tasks: {
@@ -2873,6 +2888,17 @@ export type Database = {
         Returns: undefined
       }
       can_teach_course: { Args: { p_course_id: string }; Returns: boolean }
+      claim_account_request_activation: {
+        Args: {
+          p_actor: string
+          p_delivery?: string
+          p_kinds: string[]
+          p_permissions: string[]
+          p_request: string
+          p_token: string
+        }
+        Returns: Json
+      }
       claim_account_request_review: {
         Args: {
           p_actor: string
@@ -2883,12 +2909,35 @@ export type Database = {
         }
         Returns: Json
       }
+      claim_account_request_setup: {
+        Args: { p_actor: string; p_request: string; p_token: string }
+        Returns: Json
+      }
       clear_member_journey: {
         Args: { p_subject: string; p_version: number }
         Returns: undefined
       }
       community_finance_overview: { Args: never; Returns: Json }
+      complete_account_request_activation: {
+        Args: {
+          p_actor: string
+          p_link_issued: boolean
+          p_request: string
+          p_target: string
+          p_token: string
+        }
+        Returns: undefined
+      }
       complete_account_request_review: {
+        Args: {
+          p_actor: string
+          p_request: string
+          p_target: string
+          p_token: string
+        }
+        Returns: undefined
+      }
+      complete_account_request_setup: {
         Args: {
           p_actor: string
           p_request: string
@@ -3004,6 +3053,15 @@ export type Database = {
       join_tv_receiver: {
         Args: { hall: string; input_session: string; receiver_device: string }
         Returns: string
+      }
+      list_account_request_reviews: {
+        Args: {
+          p_actor: string
+          p_limit?: number
+          p_offset?: number
+          p_scope?: string
+        }
+        Returns: Json
       }
       list_fee_requests: {
         Args: {
@@ -3560,4 +3618,3 @@ export const Constants = {
     Enums: {},
   },
 } as const
-

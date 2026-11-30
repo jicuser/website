@@ -28,11 +28,11 @@ export default function AccountSetupPage() {
         const { data, error: sessionError } = await supabase.auth.getSession();
         if (params.has('error') || params.has('error_code') || sessionError || !data.session)
           throw new Error(
-            'This setup link has expired or has already been used. Ask a JIC administrator to send a new setup email.',
+            'This setup link has expired or has already been used. Ask a JIC administrator for a new setup link.',
           );
         const { data: verified, error: userError } = await supabase.auth.getUser();
         if (userError || !verified.user)
-          throw new Error('Your account could not be verified. Please open a new setup email.');
+          throw new Error('Your account could not be verified. Please open a new setup link.');
         if (active) setAccount(verified.user);
       } catch (err) {
         if (active) setError(err.message || 'Your setup link could not be checked.');
@@ -67,7 +67,7 @@ export default function AccountSetupPage() {
       // Recheck identity so a changed browser session cannot update another account.
       const { data, error: identityError } = await supabase.auth.getUser();
       if (identityError || data.user?.id !== account.id)
-        throw new Error('Your session changed. Please reopen your setup email.');
+        throw new Error('Your session changed. Please reopen your setup link.');
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) throw updateError;
       setPassword('');

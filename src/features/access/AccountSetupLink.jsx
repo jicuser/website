@@ -1,0 +1,121 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Check, Copy, Eye, ShieldCheck, X } from 'lucide-react';
+
+/** Keep the setup credential in this mounted view only; never turn it into a navigation link. */
+export default function AccountSetupLink({ setup, onDismiss, onIdle }) {
+  const [revealed, setRevealed] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState(false);
+  const title = useRef(null);
+  const field = useRef(null);
+  const idleTimer = useRef(null);
+  const idleAction = useRef(onIdle);
+
+  useEffect(() => {
+    idleAction.current = onIdle;
+  }, [onIdle]);
+
+  const keepVisible = useCallback(() => {
+    clearTimeout(idleTimer.current);
+    idleTimer.current = setTimeout(() => idleAction.current(), 5 * 60 * 1000);
+  }, []);
+
+  useEffect(() => {
+    keepVisible();
+    return () => clearTimeout(idleTimer.current);
+  }, [keepVisible]);
+
+  useEffect(() => {
+    title.current?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    if (revealed) {
+      field.current?.focus({ preventScroll: true });
+      field.current?.select();
+    }
+  }, [revealed]);
+
+  const copy = async () => {
+    setCopyError(false);
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(setup.url);
+      setCopied(true);
+    } catch {
+      setCopyError(true);
+    }
+  };
+
+  return (
+    <section
+      className="account-setup-result"
+      aria-labelledby="account-setup-result-title"
+      onPointerDown={keepVisible}
+      onKeyDown={keepVisible}
+      onFocusCapture={keepVisible}
+    >
+      <div className="account-setup-result-icon">
+        <ShieldCheck size={24} aria-hidden="true" />
+      </div>
+      <h4 id="account-setup-result-title" ref={title} tabIndex={-1}>
+        One-time setup link ready
+      </h4>
+      <p className="account-setup-recipient">
+        <strong>{setup.recipient.name}</strong>
+        <span>{setup.recipient.email}</span>
+      </p>
+      <p id="account-setup-private-note">
+        Check the recipient’s identity and share this link only with them. It signs them in to
+        finish setup. Keep it private and do not open it in your own admin session.
+      </p>
+      <div className="admin-actions">
+        <button type="button" className="admin-button primary" onClick={copy}>
+          {copied ? <Check size={17} aria-hidden="true" /> : <Copy size={17} aria-hidden="true" />}
+          {copied ? 'Copy link again' : 'Copy one-time setup link'}
+        </button>
+        <button
+          type="button"
+          className="admin-button"
+          aria-expanded={revealed}
+          aria-controls="account-setup-link-field"
+          onClick={() => setRevealed((current) => !current)}
+        >
+          <Eye size={17} aria-hidden="true" />
+          {revealed ? 'Hide link' : 'Show link'}
+        </button>
+      </div>
+      {copied && <p role="status">Setup link copied. Share it privately with this person.</p>}
+      {copyError && (
+        <p className="admin-error" role="alert">
+          Copy was not available. Choose Show link, then select and copy it yourself.
+        </p>
+      )}
+      {revealed && (
+        <label className="account-setup-link-field" id="account-setup-link-field">
+          Private one-time setup link
+          <textarea
+            ref={field}
+            value={setup.url}
+            readOnly
+            rows={3}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            aria-describedby="account-setup-private-note"
+            onFocus={(event) => event.currentTarget.select()}
+          />
+        </label>
+      )}
+      <p className="account-setup-recovery-note">
+        The link is hidden when you close this view or leave it idle for five minutes. Hiding it
+        does not cancel it; the account service controls its validity. If it expires or is lost,
+        open Needs setup to create another for the same account.
+      </p>
+      <button type="button" className="admin-button" onClick={onDismiss}>
+        <X size={16} aria-hidden="true" />
+        Close and clear link
+      </button>
+    </section>
+  );
+}

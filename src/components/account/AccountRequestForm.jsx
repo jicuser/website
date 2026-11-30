@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Mail, ShieldCheck, UserPlus } from 'lucide-react';
+import { Check, KeyRound, ShieldCheck, UserPlus } from 'lucide-react';
 import HumanCheck from '@/components/HumanCheck';
 import { supabase } from '@/lib/supabaseClient';
 import {
@@ -85,8 +85,8 @@ export default function AccountRequestForm({
         </span>
         <h3 id="account-request-receipt-title">Your request is with the JIC team</h3>
         <p>
-          An admin will review it and choose the access you need. If approved, a new account
-          receives an invitation to verify your email and finish setting up.
+          An admin will review your request and choose your access. If approved, the team will
+          create your account and contact you with a secure setup link.
         </p>
         <p className="workspace-meta">
           If this email already has a pending request, it remains in the same review queue. Please
@@ -113,8 +113,8 @@ export default function AccountRequestForm({
           <span>Admin review</span>
         </li>
         <li>
-          <Mail size={18} aria-hidden="true" />
-          <span>Email invitation</span>
+          <KeyRound size={18} aria-hidden="true" />
+          <span>Account setup</span>
         </li>
       </ol>
       <fieldset disabled={busy || disabled}>
