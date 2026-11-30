@@ -2,6 +2,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ScanText, Search, Table2, X } from 'lucide-react';
 import ArabicGlyphs, { ArabicGlyphCloseup } from './ArabicGlyphs';
 import ArabicConnectionLayer from './ArabicConnectionLayer';
+import ArabicStudyViewer from './ArabicStudyViewer';
 import { SpeakButton } from './ArabicControls';
 import { glyphColourFor, HARAKAT } from './arabicGlyphModel.mjs';
 import { meaningConnections } from './arabicConnectionModel.mjs';
@@ -61,14 +62,19 @@ const latinColour = (segment) =>
 export default function GuidedWordStudy({ onBuildSentence, onOpenReference, onWordChange }) {
   const id = useId();
   const canvasRef = useRef(null);
+  const studyRef = useRef(null);
+  const noteHeadingRef = useRef(null);
   const openerRef = useRef(null);
   const searchRef = useRef(null);
+  const explanationOpenerRef = useRef(null);
+  const restoreExplanationFocus = useRef(false);
   const [selection, setSelection] = useState(restoreSelection);
   const [panel, setPanel] = useState(null);
   const [query, setQuery] = useState('');
   const [showAll, setShowAll] = useState(false);
   const [inspectMode, setInspectMode] = useState('parts');
   const [focus, setFocus] = useState(null);
+  const [noteOpen, setNoteOpen] = useState(false);
   const result = useMemo(() => buildGuidedWord(selection), [selection]);
   const pointing = POINTING_WORDS.find((entry) => entry.id === selection.pointingId);
   const noun = NOUNS.find((entry) => entry.id === selection.nounId);
@@ -108,8 +114,23 @@ export default function GuidedWordStudy({ onBuildSentence, onOpenReference, onWo
     }
   }, [selection]);
   useEffect(() => {
-    if (panel === 'word') searchRef.current?.focus();
-  }, [panel]);
+    if (panel === 'word' && !noteOpen) searchRef.current?.focus({ preventScroll: true });
+  }, [panel, noteOpen]);
+  useEffect(() => {
+    if (noteOpen) {
+      noteHeadingRef.current?.focus?.({ preventScroll: true });
+    } else if (restoreExplanationFocus.current) {
+      restoreExplanationFocus.current = false;
+      const previous = explanationOpenerRef.current;
+      const recreated =
+        focus?.sourceIndex != null
+          ? studyRef.current?.querySelector?.(`[data-guided-source-index="${focus.sourceIndex}"]`)
+          : studyRef.current?.querySelector?.('button[data-guided-part-id][aria-pressed="true"]');
+      (previous?.isConnected ? previous : recreated || openerRef.current)?.focus?.({
+        preventScroll: true,
+      });
+    }
+  }, [noteOpen, focus]);
 
   const choose = (patch) => {
     setSelection((current) => {
@@ -119,13 +140,22 @@ export default function GuidedWordStudy({ onBuildSentence, onOpenReference, onWo
       return next;
     });
     setFocus(null);
+    setNoteOpen(false);
   };
   const closePanel = () => {
+    const explanationOpener = explanationOpenerRef.current;
+    const target =
+      noteOpen && explanationOpener?.isConnected && !panel
+        ? explanationOpener
+        : openerRef.current || studyRef.current?.querySelector?.('.arabic-study-surface');
     setPanel(null);
-    openerRef.current?.focus?.({ preventScroll: true });
+    setFocus(null);
+    setNoteOpen(false);
+    target?.focus?.({ preventScroll: true });
   };
   const openPanel = (next, event) => {
-    if (panel === next) {
+    setNoteOpen(false);
+    if (panel === next && !noteOpen) {
       closePanel();
       return;
     }
@@ -141,15 +171,21 @@ export default function GuidedWordStudy({ onBuildSentence, onOpenReference, onWo
     setShowAll(false);
   };
   const pick = (partId, detail = {}) => {
+    explanationOpenerRef.current = globalThis.document?.activeElement;
     setFocus(detail.sourceIndex == null ? { partId } : { partId, sourceIndex: detail.sourceIndex });
+    setNoteOpen(true);
+  };
+  const closeExplanation = () => {
+    restoreExplanationFocus.current = true;
+    setNoteOpen(false);
   };
   const picker = (name, value, next) => (
     <button
       type="button"
       className="arabic-guided-picker"
       aria-label={`${name}: ${value}`}
-      aria-expanded={panel === next}
-      aria-controls={panel === next ? `${id}-choices` : undefined}
+      aria-expanded={panel === next && !noteOpen}
+      aria-controls={panel === next && !noteOpen ? `${id}-choices` : undefined}
       onClick={(event) => openPanel(next, event)}
     >
       <span>{name}</span>
@@ -289,6 +325,7 @@ export default function GuidedWordStudy({ onBuildSentence, onOpenReference, onWo
                   <button
                     type="button"
                     key={part.id}
+                    data-guided-part-id={part.partId}
                     className={`arabic-colour-${glyphColourFor(part.partId)}`}
                     aria-pressed={focus?.partId === part.partId && focus?.sourceIndex == null}
                     onClick={() => pick(part.partId)}
@@ -356,9 +393,10 @@ export default function GuidedWordStudy({ onBuildSentence, onOpenReference, onWo
   return (
     <section
       className="arabic-guided-study"
+      ref={studyRef}
       aria-labelledby={`${id}-title`}
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && panel) {
+        if (event.key === 'Escape' && (noteOpen || panel)) {
           event.stopPropagation();
           closePanel();
         }
@@ -473,108 +511,126 @@ export default function GuidedWordStudy({ onBuildSentence, onOpenReference, onWo
               </>
             )}
           </div>
-          {panel !== 'inspect' && choiceTray}
         </div>
         <div className="arabic-guided-example">
-          <div className="arabic-guided-canvas" ref={canvasRef}>
-            <div className="arabic-guided-canvas-heading">
-              <span>One Arabic word</span>
-              <SpeakButton arabic={result.arabic} />
-            </div>
-            <div className="arabic-guided-arabic arabic-script" lang="ar" dir="rtl">
-              <ArabicGlyphs
-                result={result}
-                onPartClick={pick}
-                selectedSourceIndex={focus?.sourceIndex}
-                selectedPart={focus?.sourceIndex == null ? focus?.partId : undefined}
-              />
-            </div>
-            <p
-              className="arabic-guided-latin arabic-pronunciation"
-              dir="ltr"
-              aria-label={result.latin}
-            >
-              {result.segments.map((segment, index) => (
-                <span
-                  key={`${segment.id}-${index}`}
-                  className={`arabic-colour-${latinColour(segment)}`}
+          <ArabicStudyViewer
+            title="Word explorer"
+            contextKey={result.arabic}
+            className="arabic-word-viewer"
+            inspector={
+              noteOpen && note ? (
+                <div
+                  className="arabic-guided-note has-selection"
+                  aria-live="polite"
+                  data-guided-explanation={note.kind}
+                  data-focus-source-index={focus?.sourceIndex}
                 >
-                  {segment.latin}
-                </span>
-              ))}
-            </p>
-            <p className="arabic-guided-meaning arabic-translation">
-              {meanings.map((meaning) =>
-                meaning.actionId ? (
+                  {focus?.sourceIndex != null && (
+                    <ArabicGlyphCloseup
+                      result={result}
+                      sourceIndex={focus.sourceIndex}
+                      includeLetter
+                    />
+                  )}
+                  <div>
+                    <strong ref={noteHeadingRef} tabIndex={-1}>
+                      {note.title}
+                    </strong>
+                    <p>{note.body}</p>
+                  </div>
                   <button
                     type="button"
-                    key={meaning.key}
-                    className={`arabic-guided-meaning-part arabic-colour-${glyphColourFor(meaning.actionId)}`}
-                    aria-label={`Explain ${meaning.text.trim()}`}
-                    aria-pressed={focus?.partId === meaning.actionId && focus?.sourceIndex == null}
-                    onClick={() => pick(meaning.actionId)}
+                    className="arabic-guided-note-close"
+                    aria-label="Close word explanation"
+                    onClick={closeExplanation}
                   >
-                    {meaning.text}
+                    <X size={16} aria-hidden="true" />
                   </button>
-                ) : (
-                  <span
-                    key={meaning.key}
-                    className={selection.type === 'pointing' ? 'arabic-colour-context' : undefined}
-                  >
-                    {meaning.text}
-                  </span>
-                ),
-              )}
-            </p>
-            {focus?.partId && (
-              <>
-                <span className="sr-only" data-connection-control="guided-word-focus">
-                  Selected part of this word
-                </span>
-                <ArabicConnectionLayer
-                  containerRef={canvasRef}
-                  controlKey="guided-word-focus"
-                  partIds={[focus.partId]}
-                  sourceIndex={focus.sourceIndex}
-                  colour={mark?.colour || glyphColourFor(focus.partId)}
-                  measureKey={result.arabic}
-                />
-              </>
-            )}
-          </div>
-          <div
-            className={`arabic-guided-note ${note ? 'has-selection' : ''}`}
-            aria-live="polite"
-            data-guided-explanation={note?.kind}
-            data-focus-source-index={focus?.sourceIndex}
-          >
-            {note ? (
-              <>
-                {mark && <ArabicGlyphCloseup result={result} sourceIndex={focus.sourceIndex} />}
-                <div>
-                  <strong>{note.title}</strong>
-                  <p>{note.body}</p>
                 </div>
-                <button
-                  type="button"
-                  className="arabic-guided-note-close"
-                  aria-label="Close word explanation"
-                  onClick={() => setFocus(null)}
-                >
-                  <X size={16} aria-hidden="true" />
-                </button>
-              </>
-            ) : (
-              <p>{result.study.summary}</p>
-            )}
-          </div>
+              ) : (
+                choiceTray
+              )
+            }
+          >
+            <div className="arabic-guided-canvas" ref={canvasRef}>
+              <div className="arabic-guided-canvas-heading">
+                <span>One Arabic word</span>
+                <SpeakButton arabic={result.arabic} />
+              </div>
+              <div className="arabic-guided-arabic arabic-script" lang="ar" dir="rtl">
+                <ArabicGlyphs
+                  result={result}
+                  onPartClick={pick}
+                  selectedSourceIndex={focus?.sourceIndex}
+                  selectedPart={focus?.sourceIndex == null ? focus?.partId : undefined}
+                />
+              </div>
+              <p
+                className="arabic-guided-latin arabic-pronunciation"
+                dir="ltr"
+                aria-label={result.latin}
+              >
+                {result.segments.map((segment, index) => (
+                  <span
+                    key={`${segment.id}-${index}`}
+                    className={`arabic-colour-${latinColour(segment)}`}
+                  >
+                    {segment.latin}
+                  </span>
+                ))}
+              </p>
+              <p className="arabic-guided-meaning arabic-translation">
+                {meanings.map((meaning) =>
+                  meaning.actionId ? (
+                    <button
+                      type="button"
+                      key={meaning.key}
+                      className={`arabic-guided-meaning-part arabic-colour-${glyphColourFor(meaning.actionId)}`}
+                      aria-label={`Explain ${meaning.text.trim()}`}
+                      aria-pressed={
+                        focus?.partId === meaning.actionId && focus?.sourceIndex == null
+                      }
+                      onClick={() => pick(meaning.actionId)}
+                    >
+                      {meaning.text}
+                    </button>
+                  ) : (
+                    <span
+                      key={meaning.key}
+                      className={
+                        selection.type === 'pointing' ? 'arabic-colour-context' : undefined
+                      }
+                    >
+                      {meaning.text}
+                    </span>
+                  ),
+                )}
+              </p>
+              {focus?.partId && (
+                <>
+                  <span className="sr-only" data-connection-control="guided-word-focus">
+                    Selected part of this word
+                  </span>
+                  <ArabicConnectionLayer
+                    containerRef={canvasRef}
+                    controlKey="guided-word-focus"
+                    partIds={[focus.partId]}
+                    sourceIndex={focus.sourceIndex}
+                    colour={mark?.colour || glyphColourFor(focus.partId)}
+                    measureKey={result.arabic}
+                  />
+                </>
+              )}
+            </div>
+            <p className="arabic-guided-summary">{result.study.summary}</p>
+          </ArabicStudyViewer>
         </div>
         <div className="arabic-guided-footer">
           <button
             type="button"
             className="arabic-guided-inspect-button"
-            aria-expanded={panel === 'inspect'}
-            aria-controls={panel === 'inspect' ? `${id}-choices` : undefined}
+            aria-expanded={panel === 'inspect' && !noteOpen}
+            aria-controls={panel === 'inspect' && !noteOpen ? `${id}-choices` : undefined}
             onClick={(event) => openPanel('inspect', event)}
           >
             <ScanText size={17} aria-hidden="true" />
@@ -590,7 +646,6 @@ export default function GuidedWordStudy({ onBuildSentence, onOpenReference, onWo
             </button>
           )}
         </div>
-        {panel === 'inspect' && choiceTray}
       </div>
       <span className="sr-only" role="status">
         {result.latin}. {result.translation}

@@ -1,0 +1,154 @@
+/* One learning surface: the drawing scales, its controls and explanations do not. */
+.arabic-learning-console .arabic-guided-board {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.arabic-learning-console .arabic-guided-tools,
+.arabic-learning-console .arabic-guided-example {
+  grid-column: 1;
+  grid-row: auto;
+}
+.arabic-learning-console .arabic-guided-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.arabic-learning-console .arabic-guided-types {
+  flex: 1 1 220px;
+  margin: 0;
+}
+.arabic-learning-console .arabic-guided-controls {
+  flex: 2 1 300px;
+}
+.arabic-learning-console .arabic-guided-example {
+  border: 0;
+  background: transparent;
+}
+.arabic-word-viewer {
+  --arabic-study-height: clamp(300px, 46svh, 380px);
+}
+.arabic-sentence-viewer {
+  --arabic-study-height: clamp(340px, 49svh, 440px);
+}
+.arabic-learning-console .arabic-guided-canvas {
+  padding: 8px 10px 12px;
+  border-radius: 0;
+}
+.arabic-guided-summary {
+  max-width: 45ch;
+  margin: 10px auto;
+  padding: 0 12px;
+  color: var(--jic-muted);
+  text-align: center;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.arabic-learning-console .arabic-guided-note {
+  align-items: flex-start;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.arabic-learning-console .arabic-guided-tray {
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.arabic-learning-console .arabic-guided-options {
+  max-height: none;
+}
+.arabic-learning-console .arabic-structure-explorer {
+  padding: 0;
+}
+.arabic-structure-world {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  padding: 4px 8px 12px;
+}
+.arabic-structure-world .arabic-structure-sentence {
+  position: relative;
+  top: auto;
+}
+.arabic-structure-world .arabic-structure-words {
+  margin-top: 20px;
+  gap: 12px;
+}
+.arabic-structure-world .arabic-structure-parts {
+  margin-top: 18px;
+}
+.arabic-sentence-viewer-controls,
+.arabic-sentence-inspector-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+.arabic-sentence-viewer-controls > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--jic-muted);
+}
+.arabic-sentence-viewer-controls > button {
+  flex-shrink: 0;
+}
+.arabic-sentence-inspector-heading {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--studio-hairline, var(--arabic-line));
+  font-weight: 650;
+}
+.arabic-sentence-inspector-heading > button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  border-radius: 8px;
+}
+.arabic-sentence-inspector .arabic-structure-choices {
+  margin: 0;
+  padding: 0;
+}
+.arabic-sentence-inspector .arabic-choice-tray {
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.arabic-sentence-inspector .arabic-structure-mark-note,
+.arabic-sentence-inspector .arabic-structure-part-note,
+.arabic-sentence-inspector .arabic-structure-rule {
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.arabic-sentence-inspector .arabic-structure-rule-options {
+  flex-wrap: wrap;
+}
+.arabic-learning-console .arabic-guided-footer {
+  padding-top: 0;
+}
+@media (max-width: 600px) {
+  .arabic-learning-console .arabic-guided-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .arabic-structure-world .arabic-structure-word-options {
+    gap: 5px;
+    margin-top: 12px;
+  }
+  .arabic-structure-world .arabic-structure-word-options > button {
+    padding-inline: 7px;
+  }
+}

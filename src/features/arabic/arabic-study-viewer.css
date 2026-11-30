@@ -1,0 +1,211 @@
+.arabic-study-viewer {
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--studio-hairline, var(--arabic-line));
+  border-radius: 16px;
+  background: var(--studio-paper, var(--jic-surface));
+  color: var(--jic-text);
+  isolation: isolate;
+}
+
+.arabic-study-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 38px;
+  padding: 8px 12px;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.arabic-study-heading strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+
+.arabic-study-mode {
+  flex: 0 0 auto;
+  padding: 3px 7px;
+  border-radius: 6px;
+  color: var(--studio-accent, var(--arabic-context));
+  background: var(--studio-soft, var(--arabic-soft));
+  font-size: 0.6875rem;
+  font-weight: 650;
+}
+
+.arabic-study-context-controls {
+  min-width: 0;
+  padding: 0 10px 8px;
+}
+
+.arabic-study-viewport {
+  position: relative;
+  height: var(--arabic-study-height, clamp(230px, 38svh, 320px));
+  min-width: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      circle at 50% 38%,
+      color-mix(in srgb, var(--studio-accent, #166858) 5%, transparent),
+      transparent 65%
+    ),
+    var(--studio-soft, var(--arabic-soft));
+  border-block: 1px solid var(--studio-hairline, var(--arabic-line));
+}
+
+.arabic-study-surface {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: auto;
+  outline-offset: -3px;
+}
+
+.arabic-study-surface[data-pan='true'] {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.arabic-study-surface[data-dragging='true'] {
+  cursor: grabbing;
+}
+
+.arabic-study-world {
+  display: flow-root;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--arabic-study-world-width, calc(100% - 32px));
+  min-width: min-content;
+  max-width: none;
+  transform-origin: center;
+}
+
+.arabic-study-inspector {
+  position: absolute;
+  z-index: 8;
+  inset: auto 10px 10px;
+  max-height: 45%;
+  min-width: 0;
+  padding: 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+  border: 1px solid var(--studio-hairline, var(--arabic-line));
+  border-radius: 12px;
+  background: var(--studio-paper, var(--jic-surface));
+  color: var(--jic-text);
+  box-shadow: 0 6px 22px #00000015;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  scrollbar-width: thin;
+}
+
+.arabic-study-viewport[data-inspector-position='side'] .arabic-study-inspector {
+  inset: 12px 12px auto auto;
+  width: 280px;
+  max-height: calc(100% - 24px);
+}
+
+.arabic-study-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 8px 2px;
+}
+
+.arabic-study-toolbar .arabic-study-zoom {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  border: 1px solid var(--studio-hairline, var(--arabic-line));
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+.arabic-study-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  gap: 5px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--studio-hairline, var(--arabic-line));
+  border-radius: 9px;
+  color: var(--jic-text);
+  background: var(--studio-paper, var(--jic-surface));
+  box-shadow: none;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 550;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.arabic-study-toolbar .arabic-study-zoom button {
+  border: 0;
+  border-radius: 0;
+}
+
+.arabic-study-toolbar .arabic-study-percentage {
+  min-width: 48px;
+  padding-inline: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.arabic-study-toolbar button[aria-pressed='true'] {
+  background: var(--studio-accent, var(--arabic-context));
+  border-color: var(--studio-accent, var(--arabic-context));
+  color: var(--studio-accent-text, white);
+}
+
+.arabic-study-toolbar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.arabic-study-viewer :is(.arabic-study-surface, .arabic-study-toolbar button):focus-visible {
+  outline: 2px solid var(--studio-accent, var(--arabic-context));
+  outline-offset: 2px;
+}
+
+.arabic-study-viewer .arabic-study-surface:focus-visible {
+  outline-offset: -3px;
+}
+
+.arabic-study-help {
+  margin: 0;
+  padding: 4px 10px 9px;
+  color: var(--jic-muted);
+  font-size: 0.6875rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+@media (hover: hover) {
+  .arabic-study-toolbar button:not(:disabled):not([aria-pressed='true']):hover {
+    background: var(--studio-soft, var(--arabic-soft));
+  }
+}
+
+@media (prefers-contrast: more) {
+  .arabic-study-viewer,
+  .arabic-study-inspector,
+  .arabic-study-toolbar button {
+    border-color: currentColor;
+  }
+
+  .arabic-study-viewport {
+    background: var(--studio-paper, var(--jic-surface));
+  }
+}

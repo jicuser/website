@@ -1,6 +1,7 @@
 .jic-space-detail {
   --space-funded: #92d6bd;
   --space-partial: #e8c77e;
+  --space-preview: #99dff2;
   --space-muted: #b9ced0;
   container-type: inline-size;
   background: radial-gradient(ellipse at 28% 30%, #214b57 0, #102f3e 57%, #092735 100%);
@@ -34,7 +35,8 @@
   max-height: 460px;
   overflow: visible;
 }
-.jic-funding-glass-liquid {
+.jic-funding-glass-liquid,
+.jic-funding-glass-preview {
   animation: jic-glass-reveal 0.4s ease-out;
 }
 .jic-space-volume-caption {
@@ -86,19 +88,26 @@
   margin: 0 0 20px;
 }
 .jic-space-funding-meter {
+  position: relative;
   overflow: hidden;
   border-radius: 5px;
   height: 8px;
   background: #c5e0d923;
 }
 .jic-space-funding-meter > span {
+  position: absolute;
+  inset: 0 auto 0 0;
   display: block;
   height: 100%;
   background: linear-gradient(90deg, #c3a05e, #f0d28d);
   transition: width 0.35s ease;
 }
-.jic-space-detail--funded .jic-space-funding-meter > span {
+.jic-space-detail--funded .jic-space-funding-meter > .jic-space-meter-received {
   background: linear-gradient(90deg, #52a895, #9cdfc3);
+}
+.jic-space-funding-meter > .jic-space-meter-preview {
+  background: repeating-linear-gradient(135deg, #99dff2 0 4px, #64aec8 4px 8px);
+  border-left: 1px solid #123847;
 }
 .jic-space-funding-balance {
   display: flex;
@@ -121,6 +130,85 @@
   line-height: 1.6;
   color: #c3d4d1;
   margin: 17px 0 0;
+}
+.jic-space-contribution-preview {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #acc6c324;
+  color: #d8e8e5;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.jic-space-preview-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 7px;
+  color: #d4e6e5;
+  font-size: 0.8125rem;
+}
+.jic-space-preview-badge {
+  border: 1px solid #9bc7cf6b;
+  border-radius: 4px;
+  color: #b9e0e7;
+  padding: 1px 5px;
+  font-size: 0.6875rem;
+}
+.jic-space-preview-amount {
+  display: block;
+  margin-top: 3px;
+  font-size: 1.4rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #edfaff;
+  overflow-wrap: anywhere;
+}
+.jic-space-detail .jic-space-preview-outcome,
+.jic-space-detail .jic-space-preview-excess {
+  margin: 6px 0 0;
+  color: #bdd6d8;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.jic-space-preview-outcome > strong,
+.jic-space-preview-outcome > span {
+  display: block;
+}
+.jic-space-preview-outcome > strong {
+  font-weight: 600;
+  color: var(--space-preview);
+}
+.jic-space-funding-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 9px;
+  margin-top: 7px;
+  font-size: 0.75rem;
+  color: #c3d9db;
+}
+.jic-space-funding-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.jic-space-funding-key i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+}
+.jic-space-key-received {
+  background: var(--space-partial);
+}
+.jic-space-key-preview {
+  background: repeating-linear-gradient(135deg, #99dff2 0 2px, #64aec8 2px 4px);
+}
+.jic-space-preview-note {
+  display: block;
+  margin-top: 6px;
+  color: #a8c6c9;
+  font-size: 0.75rem;
 }
 .jic-space-supporters {
   padding-top: 18px;
@@ -302,7 +390,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .jic-funding-glass-liquid {
+  .jic-funding-glass-liquid,
+  .jic-funding-glass-preview {
     animation: none;
   }
   .jic-space-funding-meter > span {

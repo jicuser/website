@@ -36,7 +36,7 @@ async function open(page, width, installed = false) {
   await navigation.getByRole('button', { name: 'A sentence', exact: true }).click();
   const builder = page.locator('#arabic-workspace > .arabic-builder');
   const explorer = builder.getByRole('region', { name: 'Sentence structure', exact: true });
-  const result = explorer.locator(':scope > .arabic-result');
+  const result = explorer.locator('.arabic-structure-sentence');
   await sentence(result, 'هَذَا بَيْتِي', 'hādhā baytī', 'This is my house');
   return { builder, explorer, result, state };
 }
@@ -240,22 +240,19 @@ for (const width of [390, 320]) {
     await expect(options.getByRole('button', { name: /^Female friend\s/ })).toBeVisible();
     await expect(options.getByRole('button', { name: /^Friday\s/ })).toBeVisible();
     const layout = await words.evaluate((element) => {
-      const bounds = element.getBoundingClientRect();
-      const hero = element
-        .closest('.arabic-guided-study')
-        .querySelector('.arabic-guided-canvas')
-        .getBoundingClientRect();
+      const panel = element.closest('.arabic-study-inspector').getBoundingClientRect();
+      const viewer = element.closest('.arabic-study-viewport').getBoundingClientRect();
       return {
-        position: getComputedStyle(element).position,
-        aboveWord: bounds.bottom <= hero.top + 1,
-        height: bounds.height,
+        inside:
+          panel.left >= viewer.left &&
+          panel.right <= viewer.right &&
+          panel.top >= viewer.top &&
+          panel.bottom <= viewer.bottom,
+        height: panel.height,
         viewportHeight: innerHeight,
       };
     });
-    expect(['fixed', 'absolute']).not.toContain(layout.position);
-    expect(layout.aboveWord, 'Vocabulary choices stay beside their controls, above the word').toBe(
-      true,
-    );
+    expect(layout.inside, 'Vocabulary choices stay inside the viewer').toBe(true);
     expect(layout.height).toBeLessThan(layout.viewportHeight * 0.7);
     await fits(page);
     await search.fill('friend');
@@ -296,7 +293,7 @@ for (const width of [390, 320]) {
       .locator('#arabic-workspace > .arabic-builder')
       .getByRole('region', { name: 'Sentence structure', exact: true });
     await sentence(
-      explorer.locator(':scope > .arabic-result'),
+      explorer.locator('.arabic-structure-sentence'),
       'هَذَا صَدِيقِي',
       'hādhā ṣadīqī',
       'This is my friend',
@@ -508,36 +505,27 @@ for (const width of [390, 320]) {
       'part:owner',
     );
     await expect(explorer.locator('[data-choice-for] [data-structure-node]')).toHaveCount(0);
-    await expect(explorer.locator('path[data-edge-kind="replaces"]')).toHaveAttribute(
-      'data-from',
+    await expect(explorer.locator('.arabic-sentence-inspector')).toHaveAttribute(
+      'data-selected-node',
       'part:owner',
     );
-    expect(
-      await explorer
-        .locator('path[data-edge-kind="replaces"]')
-        .evaluate((path) => getComputedStyle(path).strokeDasharray),
-    ).not.toBe('none');
-    await expect(explorer.locator('path[data-edge-kind="replaces"]')).not.toHaveAttribute(
-      'marker-end',
-      /url/,
-    );
+    await expect(owner).toHaveClass(/is-selected/);
     const locality = await owners.evaluate((tray) => {
-      const root = tray.closest('.arabic-structure-explorer');
-      const source = root
-        .querySelector('[data-structure-node="part:owner"]')
-        .getBoundingClientRect();
-      const target = tray.getBoundingClientRect();
+      const panel = tray.closest('.arabic-study-inspector').getBoundingClientRect();
+      const viewer = tray.closest('.arabic-study-viewport').getBoundingClientRect();
       return {
-        gap: target.top - source.bottom,
-        height: target.height,
+        inside:
+          panel.left >= viewer.left &&
+          panel.right <= viewer.right &&
+          panel.top >= viewer.top &&
+          panel.bottom <= viewer.bottom,
+        height: panel.height,
         viewportHeight: innerHeight,
       };
     });
-    expect(locality.gap).toBeGreaterThanOrEqual(0);
-    expect(
-      locality.gap,
-      'Ownership options should sit directly below the selected parts',
-    ).toBeLessThan(80);
+    expect(locality.inside, 'Ownership options remain inside the selected sentence viewer').toBe(
+      true,
+    );
     expect(locality.height).toBeLessThan(locality.viewportHeight * 0.7);
     await page.keyboard.press('Escape');
     await expect(owners).toHaveCount(0);
@@ -600,7 +588,7 @@ for (const width of [390, 320]) {
     ]);
     await sourceCrops(explorer);
     await expect(explorer.locator('path[data-edge-kind="causes"]')).toHaveCount(0);
-    await explorer.getByText('Why this form?', { exact: true }).click();
+    await explorer.getByRole('button', { name: 'Why this form?', exact: true }).click();
     const cause = explorer.locator('path[data-edge-kind="causes"]');
     await expect(cause).toHaveCount(1);
     await expect(cause).toHaveAttribute('data-from', 'word:context:0');
@@ -618,7 +606,7 @@ for (const width of [390, 320]) {
       'the owner has not changed',
     );
     await sentence(result, 'فِي بَيْتِهِ', 'fī baytihi', 'In his house');
-    await explorer.getByText('Why this form?', { exact: true }).click();
+    await explorer.getByRole('button', { name: 'Why this form?', exact: true }).click();
     await expect(cause).toHaveCount(0);
     await fits(page);
     expect(state.errors).toEqual([]);
@@ -673,7 +661,7 @@ test('guided action study keeps six common people and carries present or past in
       .getByRole('button', { name: 'Say an action', exact: true }),
   ).toHaveAttribute('aria-pressed', 'true');
   const result = page.locator(
-    '#arabic-workspace > .arabic-builder .arabic-structure-explorer > .arabic-result',
+    '#arabic-workspace > .arabic-builder .arabic-structure-explorer .arabic-structure-sentence',
   );
   await sentence(result, 'تَكْتُبِينَ', 'taktubīna', 'You write');
   await fits(page);

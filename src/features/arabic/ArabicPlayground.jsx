@@ -44,6 +44,7 @@ import ArabicQuickReference from './ArabicQuickReference';
 import { searchVocabulary } from './guidedWordData.mjs';
 import './arabic-playground.css';
 import './arabic-studio.css';
+import './arabic-viewer-content.css';
 
 const INITIAL_NOUN = INITIAL_EXPLORER_NOUN;
 const INITIAL_VERB = { verbId: 'kataba', personId: 'we', tenseId: 'past' };

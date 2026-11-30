@@ -30,7 +30,12 @@ const bundle = await build({
 function nodes(tree) {
   if (!tree || typeof tree !== 'object') return [];
   if (Array.isArray(tree)) return tree.flatMap(nodes);
-  return [tree, ...nodes(tree.props?.children)];
+  return [
+    tree,
+    ...nodes(tree.props?.children),
+    ...nodes(tree.props?.controls),
+    ...nodes(tree.props?.inspector),
+  ];
 }
 const hookState = () => ({ slots: [], cursor: 0, layout: [], passive: [] });
 const changed = (old, next) => !old || next.some((value, index) => !Object.is(value, old[index]));
