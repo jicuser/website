@@ -133,6 +133,10 @@ test('mobile bars fit the viewport on other pages and yield to the Salah workspa
     await client.send('Emulation.setSafeAreaInsetsOverride', {
       insets: { top: 47, bottom: 34, left: 0, right: 0 },
     });
+    // Visibility is restored before the 160 ms slide-in finishes. Measure the
+    // final safe-area position after both shared surfaces have settled.
+    await expect(page.locator('.jic-mobile-info-banner')).toHaveCSS('transform', 'none');
+    await expect(page.locator('#jic-prayer-dock')).toHaveCSS('transform', 'none');
     const safe = await page.evaluate(() => {
       const strip = document.querySelector('.jic-mobile-info-banner');
       const dock = document.querySelector('#jic-prayer-dock').getBoundingClientRect();
@@ -140,15 +144,17 @@ test('mobile bars fit the viewport on other pages and yield to the Salah workspa
       const button = strip.querySelector('button').getBoundingClientRect();
       return {
         topPadding: Number.parseFloat(getComputedStyle(strip).paddingTop),
+        stripTop: strip.getBoundingClientRect().top,
+        buttonTop: button.top,
         buttonBelowNotch: button.top >= 47,
         homeAbovePill: nav.bottom < dock.top,
         bottomGap: innerHeight - dock.bottom,
       };
     });
     expect(safe.topPadding).toBe(47);
-    expect(safe.buttonBelowNotch).toBe(true);
-    expect(safe.homeAbovePill).toBe(true);
-    expect(Math.abs(safe.bottomGap - 34)).toBeLessThanOrEqual(1);
+    expect(safe.buttonBelowNotch, JSON.stringify(safe)).toBe(true);
+    expect(safe.homeAbovePill, JSON.stringify(safe)).toBe(true);
+    expect(Math.abs(safe.bottomGap - 34), JSON.stringify(safe)).toBeLessThanOrEqual(1);
     await page.screenshot({ path: testInfo.outputPath('mobile-emulated-safe-areas.png') });
   }
 });
