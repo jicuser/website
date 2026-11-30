@@ -2,8 +2,16 @@ export const PRAYER_DOCK_SCROLL_DISTANCE = 12;
 
 // Watch the page, not nested timetable, menu or image-preview scroll areas.
 // Visibility never changes the panel's measured size or the page's scroll range.
-export function observePrayerDockScroll({ panel, onChange, browser = window, quiet = false }) {
+export function observePrayerDockScroll({
+  panel,
+  relatedPanels = [],
+  onChange,
+  browser = window,
+  quiet = false,
+}) {
   const { document } = browser;
+  const panels = [...new Set([panel, ...relatedPanels].filter(Boolean))];
+  const focusedInside = () => panels.some((surface) => surface.contains(document.activeElement));
   // Match the static placement owned by header.css; narrower phones still float.
   const inFlow = browser.matchMedia(
     '(min-width: 768px) and (max-height: 500px) and (orientation: landscape)',
@@ -34,7 +42,7 @@ export function observePrayerDockScroll({ panel, onChange, browser = window, qui
     if (
       inFlow.matches ||
       pointerInside ||
-      (keyboardFocus && panel.contains(document.activeElement)) ||
+      (keyboardFocus && focusedInside()) ||
       (!quiet && browser.scrollY <= 1 && !editing())
     ) {
       setHidden(false);
@@ -59,12 +67,7 @@ export function observePrayerDockScroll({ panel, onChange, browser = window, qui
   const onScroll = (event) => {
     if (event.target !== document && event.target !== browser) return;
     const y = Math.max(0, browser.scrollY);
-    if (
-      inFlow.matches ||
-      pointerInside ||
-      (keyboardFocus && panel.contains(document.activeElement)) ||
-      y <= 1
-    ) {
+    if (inFlow.matches || pointerInside || (keyboardFocus && focusedInside()) || y <= 1) {
       show();
       return;
     }
@@ -107,10 +110,12 @@ export function observePrayerDockScroll({ panel, onChange, browser = window, qui
     previousWidth = browser.innerWidth;
     show();
   };
-  const onFocus = () => {
+  const onFocus = (event) => {
     browser.clearTimeout(focusTimer);
-    manualOpen = null;
-    // Wait until focus has moved from the old field to its destination.
+    // The ticker and timetable share visibility. Moving between their controls
+    // must not clear an explicit reveal or hide a button before its click runs.
+    if (event.type === 'focusin' && !focusedInside()) manualOpen = null;
+    // Focusout can briefly leave activeElement on the body between controls.
     focusTimer = browser.setTimeout(settle, 0);
   };
   const footer = document.querySelector?.('.jic-site-footer');
@@ -127,8 +132,10 @@ export function observePrayerDockScroll({ panel, onChange, browser = window, qui
   browser.addEventListener('resize', onResize, passive);
   browser.addEventListener('pointerup', onPointerEnd, passive);
   browser.addEventListener('pointercancel', onPointerEnd, passive);
-  panel.addEventListener('pointerdown', onPointerDown, passive);
-  panel.addEventListener('focusin', show);
+  for (const surface of panels) {
+    surface.addEventListener('pointerdown', onPointerDown, passive);
+    surface.addEventListener('focusin', show);
+  }
   document.addEventListener('pointerdown', onPagePointer, true);
   document.addEventListener('keydown', onKeyDown, true);
   document.addEventListener('visibilitychange', show);
@@ -143,8 +150,10 @@ export function observePrayerDockScroll({ panel, onChange, browser = window, qui
     browser.removeEventListener('resize', onResize);
     browser.removeEventListener('pointerup', onPointerEnd);
     browser.removeEventListener('pointercancel', onPointerEnd);
-    panel.removeEventListener('pointerdown', onPointerDown);
-    panel.removeEventListener('focusin', show);
+    for (const surface of panels) {
+      surface.removeEventListener('pointerdown', onPointerDown);
+      surface.removeEventListener('focusin', show);
+    }
     document.removeEventListener('pointerdown', onPagePointer, true);
     document.removeEventListener('keydown', onKeyDown, true);
     document.removeEventListener('visibilitychange', show);

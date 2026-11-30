@@ -83,6 +83,9 @@ test('mobile bars fit the viewport on other pages and yield to the Salah workspa
   await page.getByRole('button', { name: 'Pause rolling updates' }).click();
   await expect(page.locator('.jic-ticker-track')).toHaveCSS('animation-name', 'none');
   await expect(page.getByRole('button', { name: 'Resume rolling updates' })).toBeVisible();
+  // The two shared surfaces must stay usable when a ticker control receives focus.
+  await expect(page.locator('#jic-prayer-dock')).toBeVisible();
+  await expect(page.locator('#jic-prayer-dock')).not.toHaveAttribute('inert');
   await page.screenshot({ path: testInfo.outputPath('mobile-ticker-timetable-pill.png') });
   await page
     .locator('#jic-prayer-dock')

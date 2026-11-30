@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { CONTACT_FORM } from './helpers/builtInForms.mjs';
 
 test.use({ screenshot: 'off' });
 
@@ -464,6 +465,8 @@ for (const width of [320, 390]) {
   test(`hall day labels stay whole and retain status and selection at ${width}px`, async ({
     page,
   }) => {
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
     await page.setViewportSize({ width, height: 844 });
     await page.clock.install({ time: new Date('2026-10-23T12:00:00Z') });
     await page.route('**/*', (route) =>
@@ -474,14 +477,26 @@ for (const width of [320, 390]) {
     await page.route('**/preview-api/**', (route) => {
       const table = new URL(route.request().url()).pathname.split('/').at(-1);
       const data =
-        table === 'hall_bookings'
-          ? [
-              { booking_date: '2026-10-24', status: 'available' },
-              { booking_date: '2026-10-25', status: 'pending' },
-              { booking_date: '2026-10-26', status: 'booked' },
-              { booking_date: '2026-10-27', status: 'closed' },
-            ]
-          : [];
+        table === 'get_public_form'
+          ? {
+              ...CONTACT_FORM,
+              slug: 'hall-booking',
+              title: 'Hall booking enquiry',
+              schema: {
+                fields: [
+                  { id: 'preferred_date', type: 'date', label: 'Preferred date', required: true },
+                  ...CONTACT_FORM.schema.fields,
+                ],
+              },
+            }
+          : table === 'hall_bookings'
+            ? [
+                { booking_date: '2026-10-24', status: 'available' },
+                { booking_date: '2026-10-25', status: 'pending' },
+                { booking_date: '2026-10-26', status: 'booked' },
+                { booking_date: '2026-10-27', status: 'closed' },
+              ]
+            : [];
       return route.fulfill({ contentType: 'application/json', body: JSON.stringify(data) });
     });
     await page.goto('/services/hall-booking');
@@ -494,6 +509,10 @@ for (const width of [320, 390]) {
     await expect(unknown).toHaveAttribute('title', 'Ask us');
     await available.click();
     await expect(available).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      page.getByRole('region', { name: 'Your hall enquiry' }).locator('.smart-form'),
+    ).toBeVisible();
+    expect(errors).toEqual([]);
     await page.emulateMedia({ contrast: 'more', reducedMotion: 'reduce' });
     for (const theme of ['light', 'dark']) {
       await page.evaluate((value) => {
@@ -520,5 +539,7 @@ for (const width of [320, 390]) {
         true,
       );
     }
+    await expect(available).toHaveAttribute('aria-pressed', 'true');
+    expect(errors).toEqual([]);
   });
 }

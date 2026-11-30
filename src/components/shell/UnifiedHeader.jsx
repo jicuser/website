@@ -84,6 +84,7 @@ export default function UnifiedHeader() {
     routeKey,
     menuOpen || donationOpen,
     taskRoute,
+    mobileBannerRef,
   );
   const [desktop, setDesktop] = useState(() => window.matchMedia('(min-width: 1200px)').matches);
   useEffect(() => {

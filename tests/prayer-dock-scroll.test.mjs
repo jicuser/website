@@ -13,7 +13,7 @@ function eventTarget() {
       listeners.get(type)?.delete(listener);
     },
     emit(type, event = {}) {
-      listeners.get(type)?.forEach((listener) => listener(event));
+      listeners.get(type)?.forEach((listener) => listener({ type, target: this, ...event }));
     },
     listenerCount() {
       return [...listeners.values()].reduce((count, entries) => count + entries.size, 0);
@@ -33,6 +33,8 @@ function fixture({ initialInFlow = false, ...options } = {}) {
   const document = { ...eventTarget(), activeElement: null, querySelector: () => footer };
   const panelControl = {};
   const panel = { ...eventTarget(), contains: (node) => node === panelControl };
+  const tickerControl = {};
+  const ticker = { ...eventTarget(), contains: (node) => node === tickerControl };
   const media = { ...eventTarget(), matches: initialInFlow };
   const browser = {
     ...eventTarget(),
@@ -61,6 +63,7 @@ function fixture({ initialInFlow = false, ...options } = {}) {
   };
   const cleanup = observePrayerDockScroll({
     panel,
+    relatedPanels: [ticker],
     browser,
     onChange: (value) => {
       if (initialHidden === undefined) initialHidden = value;
@@ -73,6 +76,8 @@ function fixture({ initialInFlow = false, ...options } = {}) {
     document,
     panel,
     panelControl,
+    ticker,
+    tickerControl,
     media,
     changes,
     initialHidden,
@@ -223,7 +228,7 @@ test('route changes and unmount can cancel all pending callbacks and listeners',
   f.advance(1000);
   f.scroll(400);
   assert.deepEqual(f.changes, [true]);
-  for (const target of [f.browser, f.panel, f.document, f.media]) {
+  for (const target of [f.browser, f.panel, f.ticker, f.document, f.media]) {
     assert.equal(target.listenerCount(), 0);
   }
   assert.equal(f.disconnected(), true);
@@ -306,6 +311,66 @@ test('alert setup keeps floating bars tucked away until explicitly requested', (
   f.toggle();
   assert.deepEqual(f.changes, [false]);
   f.scroll(200);
+  assert.deepEqual(f.changes, [false, true]);
+});
+
+test('quiet-route controls keep their manual reveal while focus moves between ticker and timetable', () => {
+  const f = fixture({ quiet: true });
+  f.toggle();
+  f.document.emit('pointerdown', { target: f.tickerControl });
+  f.ticker.emit('pointerdown');
+  f.document.activeElement = f.tickerControl;
+  f.ticker.emit('focusin');
+  f.document.emit('focusin');
+  f.advance(0);
+  f.browser.emit('pointerup');
+  assert.deepEqual(f.changes, [false]);
+
+  // Moving between the two shared surfaces must not hide the next control.
+  f.document.activeElement = null;
+  f.document.emit('focusout');
+  f.advance(0);
+  f.document.activeElement = f.panelControl;
+  f.panel.emit('focusin');
+  f.document.emit('focusin');
+  f.advance(0);
+  assert.deepEqual(f.changes, [false]);
+
+  // Focusing a form elsewhere resumes the route's quiet reading behaviour.
+  f.document.activeElement = { matches: () => true };
+  f.document.emit('focusin');
+  f.advance(0);
+  assert.deepEqual(f.changes, [false, true]);
+});
+
+test('touching the ticker keeps a tap usable without pinning quiet-route bars while scrolling', () => {
+  const f = fixture({ quiet: true });
+  f.toggle();
+  f.document.emit('pointerdown', { target: f.tickerControl });
+  f.ticker.emit('pointerdown');
+  f.document.activeElement = f.tickerControl;
+  f.document.emit('focusin');
+  f.browser.emit('pointerup');
+  f.advance(0);
+  assert.deepEqual(f.changes, [false]);
+  f.scroll(200);
+  f.scroll(180);
+  assert.deepEqual(f.changes, [false, true]);
+});
+
+test('keyboard focus in the ticker protects both bars until focus leaves their controls', () => {
+  const f = fixture({ quiet: true });
+  f.document.emit('keydown', { key: 'Tab' });
+  f.document.activeElement = f.tickerControl;
+  f.ticker.emit('focusin');
+  f.document.emit('focusin');
+  f.advance(0);
+  f.scroll(200);
+  assert.deepEqual(f.changes, [false]);
+  f.document.activeElement = {};
+  f.document.emit('focusout');
+  f.document.emit('focusin');
+  f.advance(0);
   assert.deepEqual(f.changes, [false, true]);
 });
 
