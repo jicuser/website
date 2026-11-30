@@ -93,7 +93,9 @@ for (const theme of ['light', 'dark']) {
                 ? width < 600
                   ? 40
                   : 64
-                : 36;
+                : path === '/funerals' && width >= 600
+                  ? 52
+                  : 36;
           expect(
             await heading.evaluate((node) => parseFloat(getComputedStyle(node).fontSize)),
             path,

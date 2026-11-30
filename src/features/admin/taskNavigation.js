@@ -16,11 +16,22 @@ const ACTION_INTENTS = [
   { id: 'tv', pattern: /\b(tv|screen|screens|display|scene|broadcast)\b/ },
   {
     id: 'prayer_space',
+    tab: 'layout',
+    pattern: /\b(pillar|pillars|qibla|floor plan|hall layout|door positions|window positions)\b/,
+  },
+  {
+    id: 'prayer_space',
     tab: 'sponsors',
     pattern:
       /\b(assign|assigned|anonymous|anonymity|sponsor|sponsorship|funded)\b.*\b(space|spaces)\b|\b(prayer space|prayer spaces)\b.*\b(assign|assigned|anonymous|sponsor|sponsorship|funded)\b/,
   },
   { id: 'prayer_space', pattern: /\b(prayer space|prayer spaces|appeal|landing page)\b/ },
+  { id: 'fajr_club', pattern: /\b(fajr club|fajar club|fajir club|fajr campaign|fajr journey)\b/ },
+  {
+    id: 'users',
+    pattern:
+      /\b(account|accounts|member|members|people|profile|profiles|family)\b.*\b(csv|excel|import|export)\b|\b(csv|excel|import|export)\b.*\b(account|accounts|member|members|people|profile|profiles|family)\b/,
+  },
   {
     id: 'prayer',
     view: 'design',
@@ -37,7 +48,11 @@ const ACTION_INTENTS = [
   },
   { id: 'ramadan', pattern: /\b(ramadan|iftar|suhoor|daily giving)\b/ },
   { id: 'forms', pattern: /\b(form|forms|response|responses|questionnaire|application)\b/ },
-  { id: 'users', pattern: /\b(staff|teacher account|user|member|volunteer|permission|login)\b/ },
+  {
+    id: 'users',
+    pattern:
+      /\b(staff|teacher account|user|users|member|members|volunteer|permission|login|account|accounts|family|children)\b/,
+  },
 ];
 
 /** Search only tasks permitted to this account; action queries navigate, never mutate. */
@@ -45,12 +60,12 @@ export function findAdminTasks(sections, can, search = '') {
   const cleaned = normalise(search);
   const words = cleaned.split(/\s+/).filter(Boolean);
   const isAction =
-    /\b(add|create|make|change|edit|update|set|manage|remove|delete|show|publish|assign|open|find|new|download|print)\b/.test(
+    /\b(add|create|make|change|edit|update|set|manage|remove|delete|show|publish|assign|open|find|new|download|print|import|export)\b/.test(
       cleaned,
     );
   const intent = ACTION_INTENTS.find(
     ({ pattern, id }) =>
-      (isAction || ['prayer', 'prayer_space', 'ramadan', 'tv'].includes(id)) &&
+      (isAction || ['prayer', 'prayer_space', 'ramadan', 'fajr_club', 'tv'].includes(id)) &&
       pattern.test(cleaned),
   );
   return sections
@@ -92,5 +107,14 @@ export function getAdminEntrySections(sectionIds) {
     defaultSection: overviewSection || sectionIds[0] || 'dashboard',
     overviewSection,
   };
+}
+
+/** Related editors use the same permission checks as the main navigation. */
+export function getAdminWorkspaceTools(sections, can, active) {
+  const current = sections.find((item) => item.id === active);
+  if (!current || current.id === 'dashboard' || !canUseAdminSection(current, can)) return [];
+  return sections.filter(
+    (item) => item.id !== active && item.group === current.group && canUseAdminSection(item, can),
+  );
 }
 import { canUseAdminSection } from '../../content/adminNavigation.js';

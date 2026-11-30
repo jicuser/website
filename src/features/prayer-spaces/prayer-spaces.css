@@ -1882,20 +1882,202 @@ html[data-theme] .jic-public-route .ps-page input::placeholder {
 }
 
 /* Confirmed funding, shared by the plan, list and selected-space summary. */
-.ps-funding-filters { display:flex; flex-wrap:wrap; gap:.5rem; padding:.85rem 1rem; border-top:1px solid #dbe3e3; }
-.ps-funding-filter { display:flex; align-items:center; gap:.5rem; min-height:44px; padding:.5rem .8rem; border:1px solid #b9caca; border-radius:999px; background:#fff; color:#163b47; font-size:.875rem; font-weight:600; }
-.ps-funding-filter[aria-pressed='true'] { background:#133a46; border-color:#133a46; color:#fff; }
-.ps-funding-filter span { min-width:1.5rem; padding:.1rem .35rem; border-radius:1rem; background:#e9efee; color:#173c48; font-variant-numeric:tabular-nums; }
-.ps-selected-funding { border-block:1px solid #ccdadb; margin:1rem 0; padding:1rem 0; }
-.ps-selected-funding > span { color:#d5e3e6; font-size:.875rem; font-weight:600; }
-.ps-selected-funding p { margin:.3rem 0 .7rem; }
-.ps-selected-funding strong { font-size:1.7rem; color:#fff5df; font-variant-numeric:tabular-nums; }
-.ps-selected-funding small { display:block; margin-top:.5rem; font-size:.875rem; color:#d5e3e6; }
-.ps-funding-funded .ps-progress > span { background:#2f8a69; }
-.ps-selector .ps-selected-detail-link { display:block; padding:.75rem 0; color:#f2d598; font-weight:600; text-underline-offset:4px; }
-.ps-space-transfer-note { padding:1rem; border-left:3px solid #c39a54; background:#eff3f1; font-size:.9375rem; line-height:1.6; }
-#whole-space { scroll-margin-top:6rem; }
-#whole-space:focus { outline:none; }
-#whole-space:focus-visible { outline:3px solid #b58a3e; outline-offset:8px; }
-.ps-funding-filters + [role='status'] { padding:.75rem 1rem; }
-@media(max-width:600px) { .ps-funding-filters { gap:.35rem; padding:.75rem; } .ps-funding-filter { flex:1 1 calc(50% - .35rem); justify-content:space-between; border-radius:.65rem; } }
+.ps-funding-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.85rem 1rem;
+  border-top: 1px solid #dbe3e3;
+}
+.ps-funding-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid #b9caca;
+  border-radius: 999px;
+  background: #fff;
+  color: #163b47;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.ps-funding-filter[aria-pressed='true'] {
+  background: #133a46;
+  border-color: #133a46;
+  color: #fff;
+}
+.ps-funding-filter span {
+  min-width: 1.5rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 1rem;
+  background: #e9efee;
+  color: #173c48;
+  font-variant-numeric: tabular-nums;
+}
+.ps-selected-funding {
+  border-block: 1px solid #ccdadb;
+  margin: 1rem 0;
+  padding: 1rem 0;
+}
+.ps-selected-funding > span {
+  color: #d5e3e6;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.ps-selected-funding p {
+  margin: 0.3rem 0 0.7rem;
+}
+.ps-selected-funding strong {
+  font-size: 1.7rem;
+  color: #fff5df;
+  font-variant-numeric: tabular-nums;
+}
+.ps-selected-funding small {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: #d5e3e6;
+}
+.ps-funding-funded .ps-progress > span {
+  background: #2f8a69;
+}
+.ps-selector .ps-selected-detail-link {
+  display: block;
+  padding: 0.75rem 0;
+  color: #f2d598;
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+.ps-space-transfer-note {
+  padding: 1rem;
+  border-left: 3px solid #c39a54;
+  background: #eff3f1;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+#whole-space {
+  scroll-margin-top: 6rem;
+}
+#whole-space:focus {
+  outline: none;
+}
+#whole-space:focus-visible {
+  outline: 3px solid #b58a3e;
+  outline-offset: 8px;
+}
+.ps-funding-filters + [role='status'] {
+  padding: 0.75rem 1rem;
+}
+@media (max-width: 600px) {
+  .ps-funding-filters {
+    gap: 0.35rem;
+    padding: 0.75rem;
+  }
+  .ps-funding-filter {
+    flex: 1 1 calc(50% - 0.35rem);
+    justify-content: space-between;
+    border-radius: 0.65rem;
+  }
+}
+
+.ps-explore-layout {
+  grid-template-columns: minmax(0, 1.3fr) minmax(350px, 0.9fr);
+}
+.ps-selector.ps-selector-combined {
+  padding: 0;
+  overflow: hidden;
+  scroll-margin-top: 150px;
+}
+.ps-selector-combined .ps-contribution-workspace {
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid #acc6c324;
+}
+.ps-contribution-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 0.9375rem;
+}
+.ps-contribution-heading a {
+  color: #f2d598;
+  font-size: 0.875rem;
+  text-underline-offset: 3px;
+}
+.ps-selector-combined .ps-giving-note {
+  font-size: 0.8125rem;
+  margin: 10px 0;
+  line-height: 1.5;
+}
+.ps-selector-combined .ps-amounts button {
+  min-height: 44px;
+  font-size: 0.9375rem;
+}
+.ps-selector-combined .ps-custom-amount {
+  margin-top: 10px;
+}
+.ps-selector-combined .ps-button {
+  min-height: 44px;
+  padding: 9px 10px;
+  font-size: 0.9375rem;
+}
+.ps-selector-combined .ps-amounts legend {
+  font-size: 0.875rem;
+}
+.ps-page--embedded {
+  padding: 20px;
+  background: #fbfcfa;
+  border-top: 1px solid var(--ps-line);
+}
+.ps-page--embedded .ps-container {
+  width: 100%;
+  max-width: none;
+}
+.ps-page--embedded .ps-explore {
+  padding-top: 0;
+}
+.ps-page--embedded .ps-section-heading {
+  margin-bottom: 8px;
+}
+.ps-page--embedded .ps-section-heading h2,
+.jic-public-main.jic-inner-page .ps-page--embedded .ps-section-heading h2 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+.ps-page--embedded .ps-section-heading .ps-eyebrow {
+  display: none;
+}
+.ps-page--embedded .ps-explorer-intro {
+  margin-bottom: 18px;
+}
+@media (max-width: 1000px) {
+  .ps-explore-layout {
+    grid-template-columns: 1fr;
+  }
+  .ps-selector-combined {
+    max-width: none;
+  }
+  .ps-selector-combined .jic-space-detail--compact {
+    padding: 20px;
+  }
+  .ps-selector-combined .jic-space-detail--compact .jic-space-detail-main {
+    grid-template-columns: minmax(120px, 0.8fr) minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .ps-page--embedded {
+    padding: 14px;
+  }
+  .ps-selector-combined .jic-space-detail--compact {
+    padding: 16px;
+  }
+  .ps-selector-combined .jic-space-detail--compact .jic-space-detail-main {
+    grid-template-columns: minmax(105px, 0.8fr) minmax(0, 1fr);
+  }
+  .ps-selector-combined .ps-giving-note {
+    font-size: 0.875rem;
+  }
+}

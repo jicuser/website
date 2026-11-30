@@ -309,3 +309,131 @@
     transition: none;
   }
 }
+
+/* The selected space, its funding and contribution actions share one workspace. */
+.jic-space-contents {
+  margin-top: 16px;
+  border-top: 1px solid #acc6c324;
+}
+.jic-space-contents > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: #e8d1a0;
+  font-size: 0.875rem;
+  list-style: none;
+}
+.jic-space-contents > summary::after {
+  content: '+';
+  margin-left: auto;
+  font-size: 1.25rem;
+}
+.jic-space-contents[open] > summary::after {
+  content: '−';
+}
+.jic-space-contents .jic-space-includes {
+  margin-top: 0;
+  padding-top: 6px;
+  border: 0;
+}
+.jic-space-detail--compact {
+  padding: 18px;
+  border-radius: inherit;
+}
+.jic-space-detail--compact .jic-space-detail-heading {
+  margin-bottom: 6px;
+}
+.jic-space-detail--compact .jic-space-detail-heading h3 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+.jic-space-detail--compact .jic-space-eyebrow {
+  font-size: 0.75rem;
+  letter-spacing: 0.09em;
+}
+.jic-space-detail--compact .jic-space-detail-main {
+  grid-template-columns: minmax(105px, 0.8fr) minmax(0, 1fr);
+  gap: 12px;
+  margin: 0 0 12px;
+  align-items: center;
+}
+.jic-space-detail--compact .jic-funding-glass {
+  height: 220px;
+  width: 100%;
+  max-height: 220px;
+}
+.jic-space-detail--compact .jic-space-volume-caption {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  margin-top: -8px;
+  max-width: 150px;
+}
+.jic-space-detail--compact .jic-space-funding {
+  padding: 10px 0;
+}
+.jic-space-detail--compact .jic-space-funding-amount {
+  font-size: 1.9rem;
+  margin-top: 10px;
+}
+.jic-space-detail--compact .jic-space-funding-target {
+  font-size: 0.875rem;
+  margin-bottom: 10px;
+}
+.jic-space-detail--compact .jic-space-funding-balance {
+  flex-wrap: wrap;
+  font-size: 0.8125rem;
+}
+.jic-space-detail--compact .jic-space-funding-explanation {
+  font-size: 0.875rem;
+  margin-top: 10px;
+  line-height: 1.5;
+}
+.jic-space-detail--compact .jic-space-confirmed-note {
+  margin-top: 10px;
+  font-size: 0.75rem;
+  align-items: start;
+}
+.jic-space-detail--compact .jic-space-supporters {
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.jic-space-detail--compact .jic-space-assignment {
+  margin-bottom: 10px;
+}
+.jic-space-detail--compact .jic-space-assignment strong {
+  font-size: 0.875rem;
+}
+.jic-space-detail--compact .jic-space-detail-controls {
+  gap: 6px;
+  padding-top: 10px;
+}
+.jic-space-detail--compact .jic-space-detail-controls button {
+  min-height: 44px;
+  padding: 7px 9px;
+  font-size: 0.875rem;
+}
+.jic-space-detail--compact .jic-space-detail-controls label {
+  min-height: 44px;
+  margin: 0;
+  font-size: 0.875rem;
+  flex-basis: auto;
+}
+.jic-space-detail--compact .jic-space-contents {
+  margin-top: 10px;
+}
+@media (max-width: 360px) {
+  .jic-space-detail--compact {
+    padding: 14px;
+  }
+  .jic-space-detail--compact .jic-space-detail-main {
+    gap: 6px;
+    grid-template-columns: minmax(95px, 0.75fr) minmax(0, 1fr);
+  }
+  .jic-space-detail--compact .jic-funding-glass {
+    height: 195px;
+  }
+  .jic-space-detail--compact .jic-space-funding-amount {
+    font-size: 1.65rem;
+  }
+}

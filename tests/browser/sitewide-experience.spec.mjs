@@ -9,7 +9,10 @@ for (const [theme, width] of [
   test(`shared public design is readable and fits ${width}px ${theme}`, async ({ page }, info) => {
     test.setTimeout(90000);
     await page.setViewportSize({ width, height: 844 });
-    await page.addInitScript((theme) => localStorage.setItem('jic-theme', theme), theme);
+    await page.addInitScript((theme) => {
+      if (window !== window.top || !['127.0.0.1', 'localhost'].includes(location.hostname)) return;
+      localStorage.setItem('jic-theme', theme);
+    }, theme);
     const state = await sitewideFixture(page);
     for (const path of [
       '/education',
@@ -119,6 +122,8 @@ test('finder does not bypass the staff unsaved-change warning', async ({ page },
   page.once('dialog', (dialog) => dialog.dismiss());
   await finder.getByRole('button', { name: /Notices/ }).click();
   await expect(page).toHaveURL(/section=prayer/);
+  await expect(finder).toHaveAttribute('open', '');
+  await expect(finder.getByRole('searchbox')).toHaveValue('notices');
   await expect(page.getByLabel('Asr Jama’ah', { exact: true })).toHaveValue('4:20');
   await expect(
     page.getByRole('combobox', { name: 'Asr Jama’ah AM or PM', exact: true }),

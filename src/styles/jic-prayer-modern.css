@@ -279,7 +279,9 @@ html[data-theme] .jic-public-route .jic-home-prayer.jic-prayer-card {
   background: linear-gradient(90deg, transparent, var(--prayer-line), transparent);
 }
 .jic-prayer-card .jic-card-links[data-has-jummah] {
-  grid-template-columns: .9fr 1.12fr 1.55fr .8fr;
+  grid-template-columns:
+    minmax(min-content, .9fr) minmax(min-content, 1.12fr)
+    minmax(min-content, 1.55fr) minmax(min-content, .8fr);
 }
 .jic-prayer-card .jic-card-links > a:not(.jic-card-friday) {
   display: flex;

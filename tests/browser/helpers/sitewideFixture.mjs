@@ -7,6 +7,8 @@ export async function sitewideFixture(
   page.on('pageerror', (error) => state.errors.push(error.message));
   await page.addInitScript(
     ({ signedIn, staffId }) => {
+      // Init scripts also run in embedded maps and other blocked third-party frames.
+      if (window !== window.top || !['127.0.0.1', 'localhost'].includes(location.hostname)) return;
       sessionStorage.setItem('jic-salawat-shown', '1');
       if (signedIn)
         sessionStorage.setItem(

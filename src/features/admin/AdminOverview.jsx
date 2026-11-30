@@ -1,23 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, RefreshCw, Search } from 'lucide-react';
+import { CheckCircle2, ChevronDown, RefreshCw, Search } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { CERTIFICATES_ENABLED } from '@/lib/certificates';
-import { ADMIN_GROUPS, ADMIN_SECTIONS } from '@/content/adminNavigation';
+import { ADMIN_GROUPS, ADMIN_GROUP_HELP, ADMIN_SECTIONS } from '@/content/adminNavigation';
 import { loadAdminOverview } from './overview';
 import { findAdminTasks } from './taskNavigation';
 import AdminQuickActions from './AdminQuickActions';
 import '@/styles/admin-overview.css';
 import '@/styles/jic-admin-modern.css';
-
-const GROUP_HELP = {
-  'Forms & requests': 'Contact Us, registrations and applications in one Forms area.',
-  'Website content': 'Edit pages, notices and posters shown on the website.',
-  'Prayer & displays':
-    'Times, timetable downloads, Ramadan and TV screens, connected in one place.',
-  'Finance & fundraising': 'Look after payments and community fundraising.',
-  'Staff & records': 'Manage staff access and review centre records.',
-};
 
 export default function AdminOverview({ onChoose, icons }) {
   const auth = useAuth();
@@ -185,9 +176,7 @@ export default function AdminOverview({ onChoose, icons }) {
                         ? card.empty
                         : card.detail}
                 </small>
-                <span className="admin-attention-link">
-                  {card.action} <ArrowRight size={16} aria-hidden="true" />
-                </span>
+                <span className="admin-attention-link">{card.action}</span>
               </button>
             ))}
           </div>
@@ -198,7 +187,92 @@ export default function AdminOverview({ onChoose, icons }) {
           )}
         </section>
       )}
-      {!searching && !openedArea && !focused && <AdminQuickActions can={auth.can} />}
+      <section className="admin-tools" aria-labelledby="admin-tools-title">
+        <div className="admin-heading">
+          <div>
+            <h2 id="admin-tools-title">Your tools</h2>
+            <p>Choose an area or search for the task you need.</p>
+          </div>
+        </div>
+        {search.trim() && (
+          <p className="admin-search-result" id="admin-task-search-result" role="status">
+            {filtered.length} {filtered.length === 1 ? 'task matches' : 'tasks match'} your search.
+          </p>
+        )}
+        {openedArea && (
+          <div className="admin-area-heading">
+            <button type="button" className="admin-button" onClick={() => setArea(null)}>
+              All tools
+            </button>
+            <div>
+              <h3 ref={areaHeading} tabIndex={-1}>
+                {openedArea.name}
+              </h3>
+              <p>{ADMIN_GROUP_HELP[openedArea.name]}</p>
+            </div>
+          </div>
+        )}
+        {openedArea ? (
+          <div className="admin-tool-list">{openedArea.tasks.map(renderTool)}</div>
+        ) : focused || searching ? (
+          <div className="admin-tool-list">{filtered.map(renderTool)}</div>
+        ) : (
+          <div className="admin-tool-list admin-area-tiles">
+            {areas.map((item) => {
+              if (item.tasks.length === 1) return renderTool(item.tasks[0]);
+              const Icon = icons[item.tasks[0].id];
+              const id = `admin-area-${item.tasks[0].id}`;
+              return (
+                <button
+                  key={item.name}
+                  id={id}
+                  type="button"
+                  className="admin-tool-tile"
+                  aria-label={item.name}
+                  title={ADMIN_GROUP_HELP[item.name]}
+                  onClick={() => {
+                    previousArea.current = id;
+                    setArea(item.name);
+                  }}
+                >
+                  <Icon size={22} aria-hidden="true" />
+                  <span>
+                    <strong>{item.name}</strong>
+                    <small>{item.tasks.length} tools</small>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {!filtered.length && (
+          <div className="admin-task-empty">
+            <Search size={24} aria-hidden="true" />
+            {tasks.length ? (
+              <>
+                <h3>No tasks found for “{search.trim()}”</h3>
+                <p>Try a shorter word, such as pages, forms or prayer.</p>
+                <button className="admin-button" type="button" onClick={() => setSearch('')}>
+                  Show all my tasks
+                </button>
+              </>
+            ) : (
+              <>
+                <h3>No staff tools are assigned to this account</h3>
+                <p>Your centre owner can help if you need access to another area.</p>
+              </>
+            )}
+          </div>
+        )}
+      </section>
+      {!searching && !openedArea && !focused && (
+        <details className="admin-common-tasks">
+          <summary>
+            Quick actions <ChevronDown size={16} aria-hidden="true" />
+          </summary>
+          <AdminQuickActions can={auth.can} compact />
+        </details>
+      )}
       {summary && !searching && (
         <details className="admin-work-summary">
           <summary>
@@ -236,85 +310,6 @@ export default function AdminOverview({ onChoose, icons }) {
           </div>
         </details>
       )}
-      <section className="admin-tools" aria-labelledby="admin-tools-title">
-        <div className="admin-heading">
-          <div>
-            <h2 id="admin-tools-title">Your tools</h2>
-            <p>Open an area to see its tasks.</p>
-          </div>
-        </div>
-        {search.trim() && (
-          <p className="admin-search-result" id="admin-task-search-result" role="status">
-            {filtered.length} {filtered.length === 1 ? 'task matches' : 'tasks match'} your search.
-          </p>
-        )}
-        {openedArea && (
-          <div className="admin-area-heading">
-            <button type="button" className="admin-button" onClick={() => setArea(null)}>
-              <ArrowLeft size={16} aria-hidden="true" />
-              All tools
-            </button>
-            <div>
-              <h3 ref={areaHeading} tabIndex={-1}>
-                {openedArea.name}
-              </h3>
-              <p>{GROUP_HELP[openedArea.name]}</p>
-            </div>
-          </div>
-        )}
-        {openedArea ? (
-          <div className="admin-tool-list">{openedArea.tasks.map(renderTool)}</div>
-        ) : focused || searching ? (
-          <div className="admin-tool-list">{filtered.map(renderTool)}</div>
-        ) : (
-          <div className="admin-tool-list admin-area-tiles">
-            {areas.map((item) => {
-              if (item.tasks.length === 1) return renderTool(item.tasks[0]);
-              const Icon = icons[item.tasks[0].id];
-              const id = `admin-area-${item.tasks[0].id}`;
-              return (
-                <button
-                  key={item.name}
-                  id={id}
-                  type="button"
-                  className="admin-tool-tile"
-                  aria-label={item.name}
-                  onClick={() => {
-                    previousArea.current = id;
-                    setArea(item.name);
-                  }}
-                >
-                  <Icon size={22} aria-hidden="true" />
-                  <span>
-                    <strong>{item.name}</strong>
-                    <small>{GROUP_HELP[item.name] || `${item.tasks.length} tools`}</small>
-                  </span>
-                  <ArrowRight size={16} aria-hidden="true" />
-                </button>
-              );
-            })}
-          </div>
-        )}
-        {!filtered.length && (
-          <div className="admin-task-empty">
-            <Search size={24} aria-hidden="true" />
-            {tasks.length ? (
-              <>
-                <h3>No tasks found for “{search.trim()}”</h3>
-                <p>Try a shorter word, such as pages, forms or prayer.</p>
-                <button className="admin-button" type="button" onClick={() => setSearch('')}>
-                  Show all my tasks
-                </button>
-              </>
-            ) : (
-              <>
-                <h3>No staff tools are assigned to this account</h3>
-                <p>Your centre owner can help if you need access to another area.</p>
-              </>
-            )}
-          </div>
-        )}
-      </section>
     </div>
   );
 }

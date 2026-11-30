@@ -30,6 +30,14 @@ test('mobile bars fit the viewport on other pages and yield to the Salah workspa
   for (const height of [844, 680, 760]) {
     await page.setViewportSize({ width: 390, height });
     await page.evaluate(() => window.scrollTo(0, 0));
+    // Resizing can scroll the page: wait for the ticker's return transition before measuring.
+    await expect
+      .poll(() =>
+        page
+          .locator('.jic-mobile-info-banner')
+          .evaluate((node) => node.getBoundingClientRect().top),
+      )
+      .toBe(0);
     const size = await page.evaluate(() => {
       const strip = document.querySelector('.jic-mobile-info-banner').getBoundingClientRect();
       const pill = document.querySelector('#jic-prayer-dock').getBoundingClientRect();

@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import AdminOverview from '@/features/admin/AdminOverview';
 import AdminQuickFind from '@/features/admin/AdminQuickFind';
+import AdminWorkspaceLinks from '@/features/admin/AdminWorkspaceLinks';
 import FormsManager from '@/features/forms/FormsManager';
 import StaffAccess from '@/components/admin/StaffAccess';
 import StreamSetup from '@/components/admin/StreamSetup';
@@ -1116,8 +1117,8 @@ export default function AdminPage() {
     ? params.get('section')
     : defaultSection;
   const chooseSection = (key, options = {}) => {
-    if (saving) return;
-    if (!allowed.some((item) => item[0] === key)) return;
+    if (saving) return false;
+    if (!allowed.some((item) => item[0] === key)) return false;
     const next = adminTaskParams(key, options);
     if (
       key === active &&
@@ -1125,10 +1126,11 @@ export default function AdminPage() {
       !options.view &&
       !options.tab
     )
-      return;
-    if (dirty && !window.confirm('Discard unsaved changes?')) return;
+      return true;
+    if (dirty && !window.confirm('Discard unsaved changes?')) return false;
     setSectionBack(null);
     setParams(next);
+    return true;
   };
   const safeSignOut = async () => {
     if (saving || signOutPending.current) return;
@@ -1465,17 +1467,12 @@ export default function AdminPage() {
           </nav>
         </aside>
         <main id="staff-content" tabIndex={-1} className="admin-main">
-          {['prayer', 'tv', 'ramadan', 'prayer_space'].includes(active) && (
-            <button
-              type="button"
-              className="admin-button mb-4"
-              disabled={saving}
-              onClick={() => chooseSection('prayer_displays')}
-            >
-              <Monitor size={16} aria-hidden="true" />
-              Prayer & display guide
-            </button>
-          )}
+          <AdminWorkspaceLinks
+            active={active}
+            can={can}
+            onChoose={chooseSection}
+            disabled={saving}
+          />
           {section}
         </main>
       </div>

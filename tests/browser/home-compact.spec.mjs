@@ -103,19 +103,25 @@ for (const width of [320, 390]) {
       await expect(
         card.getByRole('link', { name: 'Download timetable', exact: true }),
       ).toHaveAttribute('href', '/prayer-times/monthly#phone-wallpaper');
-      const layout = await card.evaluate((node) => ({
-        height: node.getBoundingClientRect().height,
-        fits: [...node.querySelectorAll('a')].every(
-          (link) => link.scrollWidth <= link.clientWidth + 1,
-        ),
-        pageFits: document.documentElement.scrollWidth <= innerWidth + 1,
-      }));
+      const layout = await card.evaluate((node) => {
+        const links = [...node.querySelectorAll('a')].map((link) => ({
+          name: link.getAttribute('aria-label') || link.textContent,
+          width: link.clientWidth,
+          contentWidth: link.scrollWidth,
+        }));
+        return {
+          height: node.getBoundingClientRect().height,
+          links,
+          fits: links.every((link) => link.contentWidth <= link.width + 1),
+          pageFits: document.documentElement.scrollWidth <= innerWidth + 1,
+        };
+      });
       // The complete card now includes date controls, both time rows and sun times.
       expect(layout.height).toBeLessThanOrEqual(500);
       await expect(page.locator('#jic-prayer-dock')).toHaveCount(0);
       await expect(card.getByRole('columnheader')).toHaveCount(6);
       await expect(card.getByRole('rowheader')).toHaveText(['Begins', 'Jamaat']);
-      expect(layout.fits).toBe(true);
+      expect(layout.fits, JSON.stringify(layout.links)).toBe(true);
       expect(layout.pageFits).toBe(true);
       await page.screenshot({ path: testInfo.outputPath(`slim-home-${theme}-${width}.png`) });
       await friday.click();

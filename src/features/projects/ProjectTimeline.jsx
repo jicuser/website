@@ -1,13 +1,23 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
-import { Link, useLocation } from 'react-router-dom';
-import { Box, Check, ArrowDown, ArrowRight, CalendarDays } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Box, Building2, CalendarDays, Camera, Check, Heart, Maximize2 } from 'lucide-react';
 import { useContent } from '@/context/ContentContext';
 import { useAuth } from '@/context/AuthContext';
+import { isPageVisible } from '@/lib/pageVisibility';
 import ImageViewer from '@/components/ImageViewer';
-import { DEFAULT_STAGES, PROJECT_KEY, STAGE_STATUS, parseStages, polycamEmbed } from './model';
+import {
+  DEFAULT_STAGES,
+  PROJECT_KEY,
+  STAGE_STATUS,
+  parseStages,
+  publishedWalkthrough,
+  selectProjectArea,
+} from './model';
 import '@/styles/operations.css';
 import '@/styles/projects.css';
+
+const PrayerSpacePage = lazy(() => import('@/features/prayer-spaces/PrayerSpacePage'));
 const formatDate = (value) =>
   value
     ? new Date(`${value}T12:00:00Z`).toLocaleDateString('en-GB', {
@@ -17,232 +27,309 @@ const formatDate = (value) =>
         timeZone: 'Europe/London',
       })
     : '';
+
+function AreaUpdates({ stage, onImage }) {
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const photo = stage.photos[photoIndex] || stage.photos[0];
+  return (
+    <div className={`project-area-updates${photo ? ' has-photo' : ''}`}>
+      {photo && (
+        <div className="project-photo-viewer">
+          <button
+            type="button"
+            className="project-feature-photo"
+            onClick={() => onImage({ url: photo.url, title: photo.caption, alt: photo.caption })}
+            aria-label={`Enlarge photo: ${photo.caption}`}
+          >
+            <img src={photo.url} alt={photo.caption} loading="lazy" />
+            <span>
+              <Maximize2 size={16} /> View photo
+            </span>
+          </button>
+          <p className="project-photo-caption">{photo.caption}</p>
+          {stage.photos.length > 1 && (
+            <div className="project-photo-choices" aria-label="Area photos">
+              {stage.photos.map((item, index) => (
+                <button
+                  type="button"
+                  key={`${item.url}-${index}`}
+                  aria-label={`Photo ${index + 1}: ${item.caption}`}
+                  aria-pressed={photoIndex === index}
+                  onClick={() => setPhotoIndex(index)}
+                >
+                  <img src={item.url} alt="" loading="lazy" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      <div className="project-area-copy">
+        <p className="ops-preserve">{stage.description}</p>
+        {(stage.started_on || (stage.completed_on && stage.status === 'completed')) && (
+          <dl className="project-area-dates">
+            {stage.started_on && (
+              <div>
+                <dt>
+                  <CalendarDays size={16} /> Work started
+                </dt>
+                <dd>{formatDate(stage.started_on)}</dd>
+              </div>
+            )}
+            {stage.completed_on && stage.status === 'completed' && (
+              <div>
+                <dt>
+                  <Check size={16} /> Completed
+                </dt>
+                <dd>{formatDate(stage.completed_on)}</dd>
+              </div>
+            )}
+          </dl>
+        )}
+        {stage.status === 'update_pending' && (
+          <p className="project-area-note">
+            Further project updates will appear here when confirmed.
+          </p>
+        )}
+        <Link className="ops-text-link" to="/contact">
+          Ask the project team
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function AreaWorkspace({ stage, showPrayerHall, active, onImage }) {
+  const scan = publishedWalkthrough(stage);
+  const [view, setView] = useState(showPrayerHall ? 'hall' : scan ? 'scan' : 'updates');
+  const [scanLoaded, setScanLoaded] = useState(false);
+  const [opened, setOpened] = useState(active);
+  useEffect(() => {
+    if (active) setOpened(true);
+  }, [active]);
+  const modes = [
+    ...(showPrayerHall ? [['hall', 'Explore & fund', Box]] : []),
+    ...(scan ? [['scan', '3D walkthrough', Building2]] : []),
+    ['updates', stage.photos.length ? 'Updates & photos' : 'About this area', Camera],
+  ];
+  const activeView = modes.some(([id]) => id === view) ? view : modes[0][0];
+  const statusLabel = STAGE_STATUS.find(([id]) => id === stage.status)?.[1];
+  return (
+    <section
+      className="project-area-workspace"
+      id={`stage-${stage.id}`}
+      aria-labelledby={`project-area-title-${stage.id}`}
+      hidden={!active}
+    >
+      <div className="project-area-heading">
+        <div>
+          <p className="ops-eyebrow">
+            Our masjid · {showPrayerHall ? 'A shared place to pray' : 'Project area'}
+          </p>
+          <h2 id={`project-area-title-${stage.id}`}>{stage.title}</h2>
+        </div>
+        {stage.status !== 'update_pending' && (
+          <span className={`project-status ${stage.status}`}>{statusLabel}</span>
+        )}
+      </div>
+      {modes.length > 1 && (
+        <div className="project-view-switch" role="group" aria-label={`${stage.title} views`}>
+          {modes.map(([id, label, Icon]) => (
+            <button
+              type="button"
+              key={id}
+              aria-pressed={activeView === id}
+              aria-controls={`project-area-content-${stage.id}`}
+              onClick={() => setView(id)}
+            >
+              <Icon size={17} aria-hidden="true" /> {label}
+            </button>
+          ))}
+        </div>
+      )}
+      <div id={`project-area-content-${stage.id}`} className="project-area-content">
+        {showPrayerHall && (active || opened) && (
+          <div className="project-hall-panel" hidden={activeView !== 'hall'}>
+            <p className="project-hall-intro">
+              Explore the main prayer hall and choose a space to support. Every contribution helps
+              our shared masjid.
+            </p>
+            <Suspense
+              fallback={
+                <p className="project-loading" role="status">
+                  Opening the prayer hall…
+                </p>
+              }
+            >
+              <PrayerSpacePage embedded active={active && activeView === 'hall'} />
+            </Suspense>
+          </div>
+        )}
+        {active && activeView === 'scan' && (
+          <div className="project-scan-viewer">
+            {scanLoaded ? (
+              <>
+                <iframe
+                  src={scan}
+                  title={`${stage.title} — 3D walkthrough`}
+                  allow="fullscreen; xr-spatial-tracking"
+                  allowFullScreen
+                  referrerPolicy="strict-origin-when-cross-origin"
+                />
+                <div className="project-scan-actions">
+                  <a href={scan.replace('/embed', '')} target="_blank" rel="noopener noreferrer">
+                    <Maximize2 size={17} /> Open full screen
+                  </a>
+                  <button type="button" onClick={() => setScanLoaded(false)}>
+                    Close walkthrough
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="project-scan-prompt">
+                <Building2 size={38} strokeWidth={1.3} aria-hidden="true" />
+                <h3>Step inside {stage.title.toLowerCase()}.</h3>
+                <p>
+                  Look around, rotate and zoom into the space. Loading the walkthrough connects to
+                  Polycam.
+                </p>
+                <button type="button" className="ops-button" onClick={() => setScanLoaded(true)}>
+                  <Box size={18} /> Load 3D walkthrough
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+        {active && activeView === 'updates' && <AreaUpdates stage={stage} onImage={onImage} />}
+      </div>
+    </section>
+  );
+}
+
 export default function ProjectTimeline() {
   const { getContent } = useContent();
   const { can } = useAuth();
   const location = useLocation();
-  const raw = getContent(PROJECT_KEY, JSON.stringify(DEFAULT_STAGES));
-  const stages = parseStages(raw).filter((s) => s.visible);
-  const routeStage = location.pathname.split('/').pop();
-  const [active, setActive] = useState(''),
-    [image, setImage] = useState(null),
-    [walkthrough, setWalkthrough] = useState('');
-  const sections = useRef(new Map());
-  const selected = stages.find((s) => s.id === active) || stages[0];
-  const publishedStatuses = stages.filter((s) => s.status !== 'update_pending');
-  const completed = publishedStatuses.filter((s) => s.status === 'completed').length;
+  const navigate = useNavigate();
+  const stages = parseStages(getContent(PROJECT_KEY, JSON.stringify(DEFAULT_STAGES))).filter(
+    (stage) => stage.visible,
+  );
+  const [image, setImage] = useState(null);
+  const selected = selectProjectArea(stages, {
+    area: new URLSearchParams(location.search).get('area') || '',
+    pathname: location.pathname,
+    hash: location.hash,
+  });
+  const published = stages.filter((stage) => stage.status !== 'update_pending');
+  const complete = published.filter((stage) => stage.status === 'completed').length;
+  const prayerHallVisible = isPageVisible(getContent, '/fund-a-prayer-space');
   function choose(id) {
-    setActive(id);
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    sections.current
-      .get(id)
-      ?.scrollIntoView({ behavior: reduce ? 'instant' : 'smooth', block: 'start' });
+    if (!stages.some((stage) => stage.id === id)) return;
+    const params = new URLSearchParams(location.search);
+    params.set('area', id);
+    navigate(`/projects?${params}`, { replace: true, preventScrollReset: true });
   }
-  useEffect(() => {
-    if (stages.some((s) => s.id === routeStage)) {
-      setActive(routeStage);
-      sections.current.get(routeStage)?.scrollIntoView({ block: 'start' });
-    }
-  }, [routeStage, raw]);
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]) setActive(visible[0].target.dataset.stage);
-      },
-      { rootMargin: '-20% 0px -40% 0px', threshold: [0, 0.1, 0.5] },
-    );
-    sections.current.forEach((node) => {
-      if (node) observer.observe(node);
-    });
-    return () => observer.disconnect();
-  }, [raw]);
   return (
-    <div className="ops-page project-journey">
+    <div className="ops-page project-journey project-compact">
       <Helmet>
         <title>Our Masjid Project | Jamatia Islamic Centre</title>
       </Helmet>
-      <header className="project-hero">
+      <header className="project-compact-heading">
         <div>
-          <p className="ops-eyebrow">Built together. Stage by stage.</p>
-          <h1>
-            Our masjid.
-            <br />
-            The next chapter.
-          </h1>
-          <p>View the project areas, published updates and ways to support JIC.</p>
-          <div className="ops-actions">
-            <a className="ops-button" href="#project-stages">
-              View project stages <ArrowDown size={17} />
-            </a>
-            <Link className="ops-secondary" to="/donate">
-              Support JIC <ArrowRight size={17} />
-            </Link>
-          </div>
-          {can('content') && (
-            <Link className="ops-text-link" to="/admin?section=projects">
-              Edit stages, photos & walkthroughs →
-            </Link>
-          )}
+          <p className="ops-eyebrow">Built together. A shared future.</p>
+          <h1>Our masjid project.</h1>
+          <p>Explore our spaces, follow their progress and help shape what comes next.</p>
         </div>
-        <figure>
-          <img
-            src="/optimized/jic-about-760.webp"
-            alt="Jamatia Islamic Centre viewed from above at sunset"
-          />
-          <figcaption>The centre we’re building around.</figcaption>
-        </figure>
+        <button
+          type="button"
+          className="project-centre-photo"
+          aria-label="View Jamatia Islamic Centre from above"
+          onClick={() =>
+            setImage({
+              url: '/optimized/jic-about-760.webp',
+              title: 'Jamatia Islamic Centre',
+              alt: 'Jamatia Islamic Centre viewed from above at sunset',
+            })
+          }
+        >
+          <img src="/optimized/jic-about-760.webp" alt="Jamatia Islamic Centre from above" />
+        </button>
       </header>
-      <section className="project-explorer" aria-labelledby="project-explore-title">
-        <div>
-          <p className="ops-eyebrow">Explore our spaces</p>
-          <h2 id="project-explore-title">Project areas</h2>
-          <p>Choose a space to see its published details.</p>
-          <p className="project-summary">
-            {publishedStatuses.length ? (
-              <>
-                <strong>{completed}</strong> of {publishedStatuses.length} areas with published
-                progress marked complete
-              </>
-            ) : (
-              'Project progress has not been published yet.'
+      {stages.length > 0 ? (
+        <div className="project-building-explorer" id="project-stages">
+          <div className="project-explorer-toolbar">
+            <div className="project-area-select">
+              <label htmlFor="project-area-choice">Floor or area</label>
+              <select
+                id="project-area-choice"
+                value={selected.id}
+                onChange={(event) => choose(event.target.value)}
+              >
+                {stages.map((stage) => (
+                  <option key={stage.id} value={stage.id}>
+                    {stage.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="project-summary">
+              {published.length
+                ? `${complete} of ${published.length} areas with published progress marked complete`
+                : 'Explore the spaces that bring our community together.'}
+            </div>
+            {can('content') && (
+              <Link className="ops-text-link project-edit-link" to="/admin?section=projects">
+                Edit project areas
+              </Link>
             )}
-          </p>
-          <small>This diagram shows project areas and their published status.</small>
-        </div>
-        <div className="project-map">
-          {stages.map((s, i) => (
-            <button
-              key={s.id}
-              className={`project-map-tile ${s.status}`}
-              aria-pressed={selected?.id === s.id}
-              onClick={() => choose(s.id)}
-            >
-              <span className="project-map-number">{String(i + 1).padStart(2, '0')}</span>
-              <strong>{s.title}</strong>
-              <span>
-                {s.status === 'completed' ? <Check size={16} /> : <Box size={16} />}{' '}
-                {STAGE_STATUS.find(([id]) => id === s.status)?.[1]}
-              </span>
-            </button>
+          </div>
+          <nav className="project-area-tabs" aria-label="Project areas">
+            {stages.map((stage) => (
+              <button
+                type="button"
+                key={stage.id}
+                aria-pressed={selected.id === stage.id}
+                aria-controls={`stage-${stage.id}`}
+                onClick={() => choose(stage.id)}
+              >
+                {stage.status === 'completed' ? (
+                  <Check size={17} aria-hidden="true" />
+                ) : (
+                  <Building2 size={17} aria-hidden="true" />
+                )}
+                <span>{stage.title}</span>
+              </button>
+            ))}
+          </nav>
+          {stages.map((stage) => (
+            <AreaWorkspace
+              key={stage.id}
+              stage={stage}
+              active={selected.id === stage.id}
+              showPrayerHall={stage.id === 'main-prayer-hall' && prayerHallVisible}
+              onImage={setImage}
+            />
           ))}
         </div>
-      </section>
-      <div id="project-stages" className="project-stages-layout">
-        <nav className="project-stage-nav" aria-label="Project stages">
-          <p className="ops-eyebrow">Project stages</p>
-          {stages.map((s, i) => (
-            <button
-              key={s.id}
-              aria-current={selected?.id === s.id ? 'step' : undefined}
-              onClick={() => choose(s.id)}
-            >
-              <span>{s.status === 'completed' ? <Check size={15} /> : i + 1}</span>
-              <strong>{s.title}</strong>
-            </button>
-          ))}
-        </nav>
-        <div className="project-timeline">
-          {stages.map((s, i) => (
-            <section
-              key={s.id}
-              id={`stage-${s.id}`}
-              data-stage={s.id}
-              ref={(node) => {
-                if (node) sections.current.set(s.id, node);
-                else sections.current.delete(s.id);
-              }}
-              className={`project-stage ${s.status}`}
-            >
-              <span className="project-stage-marker" aria-hidden="true">
-                {s.status === 'completed' ? <Check size={19} /> : String(i + 1).padStart(2, '0')}
-              </span>
-              <div className="project-stage-heading">
-                <p className="ops-badge">{STAGE_STATUS.find(([id]) => id === s.status)?.[1]}</p>
-                <h2>{s.title}</h2>
-                <div className="project-stage-dates">
-                  {s.started_on && (
-                    <span>
-                      <CalendarDays size={16} /> Started {formatDate(s.started_on)}
-                    </span>
-                  )}
-                  {s.completed_on && s.status === 'completed' && (
-                    <span>
-                      <Check size={16} /> Completed {formatDate(s.completed_on)}
-                    </span>
-                  )}
-                </div>
-              </div>
-              <p className="ops-preserve">{s.description}</p>
-              {s.photos.length > 0 && (
-                <div className="project-photos">
-                  {s.photos.map((photo, index) => (
-                    <button
-                      key={`${photo.url}-${index}`}
-                      type="button"
-                      onClick={() =>
-                        setImage({ url: photo.url, title: photo.caption, alt: photo.caption })
-                      }
-                    >
-                      <img src={photo.url} alt={photo.caption} loading="lazy" />
-                      <span>{photo.caption}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-              {s.status === 'completed' && polycamEmbed(s.polycam) && (
-                <div className="project-walkthrough">
-                  <div className="ops-heading">
-                    <div>
-                      <p className="ops-eyebrow">Step inside</p>
-                      <h3>Explore in 3D</h3>
-                    </div>
-                    <button
-                      className="ops-secondary"
-                      onClick={() => setWalkthrough(walkthrough === s.id ? '' : s.id)}
-                    >
-                      <Box size={18} />
-                      {walkthrough === s.id ? 'Close walkthrough' : 'Load walkthrough'}
-                    </button>
-                  </div>
-                  {walkthrough === s.id ? (
-                    <>
-                      <iframe
-                        src={polycamEmbed(s.polycam)}
-                        title={`${s.title} — Polycam walkthrough`}
-                        loading="lazy"
-                        allow="fullscreen; xr-spatial-tracking"
-                        allowFullScreen
-                        referrerPolicy="strict-origin-when-cross-origin"
-                      />
-                      <a
-                        href={polycamEmbed(s.polycam).replace('/embed', '')}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Open full-screen on Polycam ↗
-                      </a>
-                    </>
-                  ) : (
-                    <p>
-                      Rotate, move around and zoom into this completed space. Loading connects to
-                      Polycam.
-                    </p>
-                  )}
-                </div>
-              )}
-            </section>
-          ))}
-        </div>
-      </div>
-      {!stages.length && (
+      ) : (
         <div className="ops-empty">
-          <h2>No project stages are currently published.</h2>
+          <h2>Project updates</h2>
           <p>Contact the centre for the latest information about the works.</p>
         </div>
       )}
+      <div className="project-footer-actions">
+        <p>One centre. Many ways to make a difference.</p>
+        <div>
+          {isPageVisible(getContent, '/donate') && (
+            <Link className="ops-secondary" to="/donate">
+              <Heart size={17} /> Support JIC
+            </Link>
+          )}
+          <Link className="ops-text-link" to="/contact">
+            Talk to the team
+          </Link>
+        </div>
+      </div>
       {image && <ImageViewer image={image} onClose={() => setImage(null)} />}
     </div>
   );

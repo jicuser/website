@@ -2466,6 +2466,13 @@ html.dark .admin-console .admin-field-error {
   border: 1px solid var(--jic-border);
   border-radius: 10px;
 }
+.admin-quick-find-area {
+  margin-top: 8px;
+}
+.admin-quick-find-panel .admin-quick-find-area select {
+  min-height: 44px;
+  font-size: 1rem;
+}
 .admin-quick-find-panel .admin-quick-find-count {
   font-size: 0.75rem;
   margin: 10px 0;
@@ -2496,9 +2503,74 @@ html.dark .admin-console .admin-field-error {
 .admin-quick-find-results small {
   display: block;
   margin-top: 3px;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   line-height: 1.4;
   color: var(--jic-text-secondary);
+}
+
+.admin-workspace-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 0 0 18px;
+  padding: 10px 12px;
+  border: 1px solid var(--jic-border);
+  border-radius: 12px;
+  background: var(--jic-surface);
+  color: var(--jic-text);
+}
+.admin-workspace-links > span {
+  flex: 0 0 auto;
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: var(--jic-text-secondary);
+}
+.admin-workspace-links > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.admin-workspace-links button {
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  text-align: left;
+  color: var(--jic-text);
+  background: var(--jic-surface-soft);
+}
+.admin-workspace-links button:hover {
+  background: var(--jic-bg-secondary);
+}
+.admin-workspace-links button:focus-visible {
+  outline: 3px solid var(--jic-gold-strong);
+  outline-offset: 2px;
+}
+.admin-workspace-links button:disabled {
+  opacity: 0.55;
+}
+@media (max-width: 800px) {
+  .admin-workspace-links {
+    display: block;
+    padding: 8px 10px;
+    margin-bottom: 14px;
+  }
+  .admin-workspace-links > span {
+    display: block;
+    margin-bottom: 6px;
+  }
+  .admin-workspace-links > div {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding: 2px;
+  }
+  .admin-workspace-links button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
 }
 .admin-quick-find-results svg {
   flex-shrink: 0;

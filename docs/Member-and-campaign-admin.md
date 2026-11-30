@@ -4,16 +4,19 @@ Release guide · 30 November 2026. Sign in at `/admin`; available tools follow y
 
 ## Where to work
 
-| Task                       | Admin destination                                             | What it controls                                                                                      |
-| -------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Accounts                   | **People & access** · `/admin?section=users`                  | **Accounts & members**, **Access & permissions**, **Requests**; owners also have **Import & export**. |
-| Find prayer/display tasks  | **Prayer & display guide** · `/admin?section=prayer_displays` | Direct links to existing timetable, downloads, Ramadan, TV and appeal editors.                        |
-| Prayer times and downloads | **Prayer times** · `/admin?section=prayer`                    | Daily/monthly times, Jummah, additional times, CSV import and **Design & downloads**.                 |
-| TV displays                | **TV screens** · `/admin?section=tv`                          | Each screen’s everyday board, colours, layout and rotation; automatic prayer phases take priority.    |
-| Ramadan                    | **Ramadan** · `/admin?section=ramadan`                        | **Bookings**, **Page & programme**, **Dates & amounts**, **Website & screens**.                       |
-| Fajr Club                  | **Fajr Club** · `/admin?section=fajr_club`                    | **Welcome & community**, **Journey & learning**, **Session & registration**.                          |
-| Prayer-space appeal        | **Prayer-space appeal** · `/admin?section=prayer_space`       | **Page & images**, **Hall layout**, **Fundraising**, **Spaces & sponsors**, **Publish & share**.      |
-| Public biographies         | **Team profiles** · `/admin?section=team`                     | Founder members, management committee, trustees and staff; new profiles start as drafts.              |
+**Staff home** groups tools into six areas: **People & accounts**, **Prayer & screens**, **Learning & programmes**, **Services & bookings**, **Projects & fundraising**, and **Website & content**. Open an area to see its permitted tools, or search for the task directly. Related tools remain available inside each editor; navigation still protects unsaved changes.
+
+| Task                       | Admin destination                                             | What it controls                                                                                           |
+| -------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Accounts                   | **People & access** · `/admin?section=users`                  | **Accounts & members**, **Access & permissions**, **Requests**; owners also have **Import & export**.      |
+| Find prayer/display tasks  | **Prayer & display guide** · `/admin?section=prayer_displays` | Direct links to existing timetable, downloads, Ramadan, TV and appeal editors.                             |
+| Prayer times and downloads | **Prayer times** · `/admin?section=prayer`                    | Daily/monthly times, Jummah, additional times, CSV import and **Design & downloads**.                      |
+| TV displays                | **TV screens** · `/admin?section=tv`                          | Each screen’s everyday board, colours, layout and rotation; automatic prayer phases take priority.         |
+| Ramadan                    | **Ramadan** · `/admin?section=ramadan`                        | **Bookings**, **Page & programme**, **Dates & amounts**, **Website & screens**.                            |
+| Fajr Club                  | **Fajr Club** · `/admin?section=fajr_club`                    | **Welcome & community**, **Journey & learning**, **Session & registration**.                               |
+| Building floors and areas  | **Project areas** · `/admin?section=projects`                 | Area descriptions, status, dates, photos, order, visibility and separately published Polycam walkthroughs. |
+| Prayer-space appeal        | **Prayer-space appeal** · `/admin?section=prayer_space`       | **Page & images**, **Hall layout**, **Fundraising**, **Spaces & sponsors**, **Publish & share**.           |
+| Public biographies         | **Team profiles** · `/admin?section=team`                     | Founder members, management committee, trustees and staff; new profiles start as drafts.                   |
 
 Use the admin task search to jump directly to a task. Preview, save and confirm the success message before leaving an editor. Public pages open separately; an unsaved draft is not the published page.
 
@@ -43,6 +46,12 @@ Members use `/portal` for their Qur’an, Fajr and qada plans, account records a
 
 The private journal is stored in `private.member_journeys` and accessed through the member RPCs. Refresh after a conflict so a stale window cannot overwrite newer progress. Age-group preferences change presentation, not account access or approved membership.
 
+### Learning portal access
+
+The learning portal at `/portal?tab=learning` uses the server’s `get_learning_access` decision: the learning release must be enabled, the account active, and the person an authorised owner, finance user, assigned teacher/department head, student or linked guardian. A new account or website-content permission does not grant access to learning records. Public course pages remain editable through **Website pages** without exposing private class records.
+
+Authorised users see **My learning** or **Learning & teaching**; linked families also see **My family**. **Fees & receipts** uses its own permissions, while **Manage learning** and **Admissions & places** are owner tools. The account’s private Qur’an/Fajr/qada plans remain separate from class attendance and learning records. Opening a portal URL does not enable the server release or approve family/staff access.
+
 ## Ramadan setup
 
 At review there is one saved season and **no published Ramadan season**. The public hub therefore shows preparation messages, dash times and no dated countdown. Publishing `/ramadan` alone does not publish a season or open hidden sponsorship children.
@@ -58,17 +67,23 @@ Countdowns require confirmed dates and saved Fajr/Maghrib times. Iftar uses Magh
 
 Use **Welcome & community** for page copy, **Journey & learning** for the journey/learning/badge sections, and **Session & registration** only for an actual confirmed event and approved registration destination. Fajr begins and jamaah come from the existing prayer timetable. Public address: `/fajr-club`.
 
-## Prayer-space appeal and TV
+## Project areas, prayer-space appeal and TV
+
+Use **Projects & fundraising → Project areas** to choose a floor or area and edit its published information. On `/projects`, **Main prayer hall → Explore & fund** contains the same hall explorer as `/space`; it shares the appeal’s visibility, saved layout and funding. Each area can also show **Updates & photos** or **About this area**, plus its own **3D walkthrough** when published.
+
+For a scan, add the area’s **Polycam public capture link or embed code**, tick **Publish this area’s 3D walkthrough**, then **Save project areas**. Publication is independent of construction status. Visitors choose **Load 3D walkthrough** before Polycam loads. The scan does not automatically change the prayer-space plan.
 
 At review, no published appeal campaign/space catalogue is configured for live space funding. The public page must continue to show unavailable/neutral funding until real setup is saved.
 
 1. Review the published campaign and agreed contribution target in **Fundraising**, then connect it in the appeal’s **Fundraising** tab.
-2. In **Hall layout**, enter measured hall dimensions, prayer-space width/depth, pillars, openings, windows and clear routes. Only mark **Layout checked against a measured plan** after verification; photographs alone do not establish accurate dimensions or capacity.
+2. In **Hall layout → Edit floor plan**, select or drag pillars, windows and doors, or use the exact metre fields. Drags and arrow keys move in 5 cm increments; **Shift + arrow** moves 25 cm. The optional **Start a ten-pillar proposal** is a reviewed draft starting point, with **Undo proposed pillars**; it is not a measured plan and is not applied automatically. Check the room, front-right corner, conservatory, clear routes and **3D hall** preview. Save the page when ready. Only mark **Layout checked against a measured plan** after verification; later geometry edits clear that confirmation.
 3. In **Spaces & sponsors**, synchronise the catalogue with the agreed saved hall and targets. Finance staff match confirmed payments to spaces; assignments alone do not increase money raised.
 4. Choose consented public sponsor/organiser names or **Anonymous**. The public page and TV use the same confirmed allocation totals; private contact details and finance notes are not shown.
 5. In **Publish & share**, choose page/landing behavior and share `/space`. In **TV screens**, select **Prayer-space appeal** as everyday/scheduled content when ready. Existing screens are not switched automatically.
 
 Page/layout configuration is stored under `prayer_space_appeal`; Fajr Club uses `fajr_club_page`. Keep real measurements, targets and campaign selection current through their editors.
+
+The public selected-space panel at `#whole-space` now combines the glass visual, funding, permitted names, contribution controls and sharing. The glass uses allocations of confirmed payments, not an organiser’s assignment or an estimated share of campaign totals. Changing a layout draft does not move donations; after saving, review the separate catalogue synchronisation and retained archived-space history.
 
 ## Remaining content and operational checks
 

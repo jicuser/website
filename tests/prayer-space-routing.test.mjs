@@ -126,5 +126,5 @@ test('staff have one dedicated content-permission entry for the prayer-space app
   assert.equal(entries.length, 1);
   assert.equal(entries[0].name, 'Prayer-space appeal');
   assert.equal(entries[0].permission, 'content');
-  assert.equal(entries[0].group, 'Website content');
+  assert.equal(entries[0].group, 'Projects & fundraising');
 });

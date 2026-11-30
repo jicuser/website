@@ -1,14 +1,77 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadAdminOverview, summariseForms } from '../src/features/admin/overview.js';
-import { findAdminTasks, getAdminEntrySections } from '../src/features/admin/taskNavigation.js';
-import { ADMIN_SECTIONS, ADMIN_GROUPS, canUseAdminSection } from '../src/content/adminNavigation.js';
+import {
+  findAdminTasks,
+  getAdminEntrySections,
+  getAdminWorkspaceTools,
+} from '../src/features/admin/taskNavigation.js';
+import {
+  ADMIN_SECTIONS,
+  ADMIN_GROUPS,
+  canUseAdminSection,
+} from '../src/content/adminNavigation.js';
 import { hasPermission } from '../supabase/functions/_shared/access.js';
 import {
   activityActionLabel,
   activityAreaLabel,
   loadAdminActivity,
 } from '../src/features/admin/activity.js';
+
+test('compact working areas keep all tools reachable without expanding staff permissions', () => {
+  assert.equal(new Set(ADMIN_SECTIONS.map((item) => item.id)).size, ADMIN_SECTIONS.length);
+  for (const item of ADMIN_SECTIONS) assert.ok(ADMIN_GROUPS.includes(item.group), item.id);
+  const can = (permission) => ['content', 'fundraising'].includes(permission);
+  assert.deepEqual(
+    getAdminWorkspaceTools(ADMIN_SECTIONS, can, 'projects').map((item) => item.id),
+    ['prayer_space', 'fundraising'],
+  );
+  assert.deepEqual(
+    getAdminWorkspaceTools(ADMIN_SECTIONS, () => false, 'projects'),
+    [],
+  );
+  assert.deepEqual(
+    getAdminWorkspaceTools(ADMIN_SECTIONS, () => true, 'dashboard'),
+    [],
+  );
+  assert.deepEqual(
+    getAdminWorkspaceTools(ADMIN_SECTIONS, () => true, 'missing'),
+    [],
+  );
+  assert.deepEqual(
+    getAdminWorkspaceTools(ADMIN_SECTIONS, (permission) => permission === 'tv', 'tv').map(
+      (item) => item.id,
+    ),
+    ['prayer_displays'],
+  );
+});
+
+test('floor layout, Fajr Club and member imports resolve to their own permitted editors', () => {
+  for (const [query, id, tab] of [
+    ['move pillars', 'prayer_space', 'layout'],
+    ['edit floor plan', 'prayer_space', 'layout'],
+    ['Fajr Club', 'fajr_club', undefined],
+    ['edit fajir club', 'fajr_club', undefined],
+    ['export member CSV', 'users', undefined],
+    ['import accounts from Excel', 'users', undefined],
+  ]) {
+    const matches = findAdminTasks(ADMIN_SECTIONS, () => true, query);
+    assert.deepEqual(
+      matches.map((item) => item.id),
+      [id],
+      query,
+    );
+    assert.equal(matches[0].tab, tab, query);
+  }
+  assert.deepEqual(
+    findAdminTasks(
+      ADMIN_SECTIONS,
+      (permission) => permission === 'prayer_times',
+      'export member CSV',
+    ),
+    [],
+  );
+});
 
 test('Contact Us and registration responses share one permitted forms total', async () => {
   const calls = [];

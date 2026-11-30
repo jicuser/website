@@ -6,7 +6,7 @@ import { formatPrayerMoney } from './giving';
 import './hall-viewer.css';
 import './space-detail.css';
 
-export default function SpaceDetail({ space, layout, funding = null }) {
+export default function SpaceDetail({ space, layout, funding = null, compact = false, children }) {
   const [angle, setAngle] = useState(-30);
   const [exploded, setExploded] = useState(false);
   const [services, setServices] = useState(true);
@@ -17,11 +17,13 @@ export default function SpaceDetail({ space, layout, funding = null }) {
   const state = fundingVisualState(funding);
   const visibleNames = showNames ? state.sponsors : state.sponsors.slice(0, 3);
   return (
-    <div className={`jic-space-detail jic-space-detail--${state.status}`}>
+    <div
+      className={`jic-space-detail jic-space-detail--${state.status}${compact ? ' jic-space-detail--compact' : ''}`}
+    >
       <div className="jic-space-detail-heading">
         <div>
           <span className="jic-space-eyebrow">YOUR SELECTED PRAYER SPACE</span>
-          <h3>A whole space for prayer</h3>
+          <h3>{compact ? 'Your prayer space' : 'A whole space for prayer'}</h3>
         </div>
         <span className="jic-space-detail-id">{space?.id || 'Prayer space'}</span>
       </div>
@@ -72,11 +74,13 @@ export default function SpaceDetail({ space, layout, funding = null }) {
                 </span>
               </div>
               <p className="jic-space-funding-explanation">
-                {state.status === 'funded'
-                  ? 'This whole space has reached its sponsorship target. JazakAllahu khayran to everyone who contributed.'
-                  : state.status === 'partial'
-                    ? 'Every contribution fills more of this space, from the carpet towards the ceiling.'
-                    : 'Your contribution can begin filling this space and help bring the prayer hall to life.'}
+                {compact
+                  ? 'The glass shows confirmed support for this whole space.'
+                  : state.status === 'funded'
+                    ? 'This whole space has reached its sponsorship target. JazakAllahu khayran to everyone who contributed.'
+                    : state.status === 'partial'
+                      ? 'Every contribution fills more of this space, from the carpet towards the ceiling.'
+                      : 'Your contribution can begin filling this space and help bring the prayer hall to life.'}
               </p>
             </>
           ) : (
@@ -85,7 +89,9 @@ export default function SpaceDetail({ space, layout, funding = null }) {
                 ? 'The latest sponsorship details will appear here shortly.'
                 : funding?.error
                   ? 'Please try again shortly to see the latest sponsorship details.'
-                  : 'Explore the full space. Sponsorship progress will appear here once the appeal is ready.'}
+                  : compact
+                    ? 'Sponsorship progress will appear when the appeal is ready.'
+                    : 'Explore the full space. Sponsorship progress will appear here once the appeal is ready.'}
             </p>
           )}
           {(state.sponsors.length > 0 || state.assignment) && (
@@ -161,27 +167,33 @@ export default function SpaceDetail({ space, layout, funding = null }) {
           Show services
         </label>
       </div>
-      <div className="jic-space-includes" aria-label="What this full prayer space includes">
-        <div>
-          <strong>Floor & structure</strong>
-          <span>The shared foundation beneath us</span>
+      {children}
+      <details className="jic-space-contents" open={compact ? undefined : true}>
+        <summary>What this space includes</summary>
+        <div className="jic-space-includes" aria-label="What this full prayer space includes">
+          <div>
+            <strong>Floor & structure</strong>
+            <span>The shared foundation beneath us</span>
+          </div>
+          <div>
+            <strong>Prayer carpet</strong>
+            <span>A comfortable, clearly arranged place to pray</span>
+          </div>
+          <div>
+            <strong>Ceiling & light</strong>
+            <span>Warm geometric lighting above</span>
+          </div>
+          <div>
+            <strong>Shared services</strong>
+            <span>Ventilation, power and data</span>
+          </div>
         </div>
-        <div>
-          <strong>Prayer carpet</strong>
-          <span>A comfortable, clearly arranged place to pray</span>
-        </div>
-        <div>
-          <strong>Ceiling & light</strong>
-          <span>Warm geometric lighting above</span>
-        </div>
-        <div>
-          <strong>Shared services</strong>
-          <span>Ventilation, power and data</span>
-        </div>
-      </div>
-      <p className="jic-space-detail-note">
-        Sponsorship supports our shared masjid. Every prayer space remains open to everyone.
-      </p>
+      </details>
+      {!children && (
+        <p className="jic-space-detail-note">
+          Sponsorship supports our shared masjid. Every prayer space remains open to everyone.
+        </p>
+      )}
     </div>
   );
 }

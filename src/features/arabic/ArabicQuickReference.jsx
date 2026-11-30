@@ -27,7 +27,7 @@ function ReferenceCell({ value }) {
   );
 }
 
-/** One compact reference at a time, without covering or replacing the lesson. */
+/** A reference view within the learning console; closing restores the lesson and opener. */
 export default function ArabicQuickReference({
   topic = 'sounds',
   returnFocusTo,
@@ -49,8 +49,12 @@ export default function ArabicQuickReference({
   }, [returnFocusTo]);
   const close = () => {
     onClose();
-    if (opener.current instanceof HTMLElement && opener.current.isConnected)
-      opener.current.focus({ preventScroll: true });
+    // The lesson stays mounted while this view is open. Wait for it to become
+    // visible again before restoring a control inside that lesson.
+    window.requestAnimationFrame(() => {
+      if (opener.current instanceof HTMLElement && opener.current.isConnected)
+        opener.current.focus({ preventScroll: true });
+    });
   };
   return (
     <section

@@ -399,6 +399,7 @@ export default function ArabicPlayground() {
   const [reference, setReference] = useState(null);
   const referenceOpener = useRef(null);
   const [showGuide, setShowGuide] = useState(false);
+  const guideRef = useRef(null);
   const [patternsReady, setPatternsReady] = useState(false);
   const [mode, setMode] = useState('noun');
   const [noun, setNoun] = useState(initial.noun);
@@ -421,6 +422,13 @@ export default function ArabicPlayground() {
       setSaved(false);
     }
   }, [noun, verb]);
+  useEffect(() => {
+    if (showGuide) guideRef.current?.focus({ preventScroll: true });
+  }, [showGuide]);
+  const closeGuide = () => {
+    setShowGuide(false);
+    window.requestAnimationFrame(() => referenceOpener.current?.focus?.({ preventScroll: true }));
+  };
   const changeNoun = (patch) => {
     if (Object.entries(patch).every(([key, value]) => noun[key] === value)) return;
     setUndoChoice({ mode: 'noun', choices: noun });
@@ -439,6 +447,7 @@ export default function ArabicPlayground() {
   };
   const openReference = (topic, trigger) => {
     referenceOpener.current = trigger || document.activeElement;
+    setShowGuide(false);
     setReference(topic);
   };
   const changeMode = (next) => {
@@ -463,9 +472,11 @@ export default function ArabicPlayground() {
     setPrevious(null);
     setUndoChoice(null);
     setSelector(null);
-    document
-      .getElementById('arabic-workspace')
-      ?.scrollIntoView({ block: 'start', behavior: 'auto' });
+    window.requestAnimationFrame(() =>
+      document
+        .getElementById('arabic-workspace')
+        ?.scrollIntoView({ block: 'start', behavior: 'auto' }),
+    );
   };
   const reset = () => {
     setNoun(INITIAL_NOUN);
@@ -529,187 +540,203 @@ export default function ArabicPlayground() {
           <small>Fuṣḥā</small>
         </span>
       </header>
-      <div className="arabic-studio-navigation">
-        <nav className="arabic-tabs" aria-label="Arabic learning tools">
-          {TABS.map(({ id, label, icon: Icon }) => (
-            <button
-              type="button"
-              key={id}
-              aria-current={tab === id ? 'page' : undefined}
-              className={tab === id ? 'is-active' : ''}
-              onClick={() => {
-                setTab(id);
-                setSelector(null);
-                setReference(null);
-                setShowGuide(false);
+      <div
+        className="arabic-learning-console"
+        data-learning-view={reference ? 'reference' : showGuide ? 'guide' : tab}
+      >
+        <div className="arabic-studio-navigation">
+          <nav className="arabic-tabs" aria-label="Arabic learning tools">
+            {TABS.map(({ id, label, icon: Icon }) => (
+              <button
+                type="button"
+                key={id}
+                aria-current={tab === id ? 'page' : undefined}
+                className={tab === id ? 'is-active' : ''}
+                onClick={() => {
+                  setTab(id);
+                  setSelector(null);
+                  setReference(null);
+                  setShowGuide(false);
+                }}
+              >
+                <Icon size={18} aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </nav>
+          <button
+            type="button"
+            className="arabic-reference-trigger"
+            aria-label="Open quick tables"
+            title="Quick tables"
+            aria-expanded={reference !== null}
+            aria-controls="arabic-quick-reference"
+            onClick={(event) =>
+              reference ? setReference(null) : openReference('sounds', event.currentTarget)
+            }
+          >
+            <Table2 size={20} aria-hidden="true" />
+            <span>Tables</span>
+          </button>
+        </div>
+        {reference && (
+          <ArabicQuickReference
+            key={reference}
+            topic={reference}
+            returnFocusTo={referenceOpener.current}
+            onClose={() => setReference(null)}
+            onShowGuide={() => {
+              setReference(null);
+              setShowGuide(true);
+            }}
+          />
+        )}
+        {showGuide && (
+          <section
+            className="arabic-full-guide"
+            ref={guideRef}
+            tabIndex={-1}
+            aria-label="Grammar guide"
+          >
+            <button type="button" className="arabic-quiet" onClick={closeGuide}>
+              Close grammar guide
+            </button>
+            <GrammarExplorer onTryExample={tryExample} />
+          </section>
+        )}
+        <div
+          id="arabic-workspace"
+          className="arabic-workspace"
+          hidden={Boolean(reference) || showGuide}
+        >
+          <div hidden={tab !== 'word'}>
+            <GuidedWordStudy onBuildSentence={tryExample} onOpenReference={openReference} />
+          </div>
+          {tab === 'build' && (
+            <>
+              <div className="arabic-sentence-intro">
+                <p>Tap a word, meaning or ending to make a change.</p>
+              </div>
+              <div className="arabic-workspace-heading">
+                <div
+                  className="arabic-mode-switch"
+                  role="group"
+                  aria-label="Build a thing or an action"
+                >
+                  <button
+                    type="button"
+                    onClick={() => changeMode('noun')}
+                    aria-pressed={mode === 'noun'}
+                  >
+                    Describe something
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => changeMode('verb')}
+                    aria-pressed={mode === 'verb'}
+                  >
+                    Say an action
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className="arabic-quiet arabic-reset"
+                  onClick={reset}
+                  aria-label="Start again"
+                >
+                  <RotateCcw size={16} aria-hidden="true" />
+                  <span>Start again</span>
+                </button>
+              </div>
+              <div
+                ref={builderRef}
+                className={`arabic-panel arabic-builder ${selector ? 'has-choices' : ''}`}
+              >
+                <div className="arabic-structure-toolbar">
+                  <button
+                    type="button"
+                    className="arabic-quiet"
+                    onClick={(event) =>
+                      openReference(mode === 'noun' ? 'owners' : 'verbs', event.currentTarget)
+                    }
+                  >
+                    <Table2 size={16} aria-hidden="true" />{' '}
+                    {mode === 'noun' ? 'Ending table' : 'Past / present table'}
+                  </button>
+                  {undoChoice && (
+                    <button type="button" className="arabic-quiet" onClick={undo}>
+                      <Undo2 size={16} aria-hidden="true" /> Undo
+                    </button>
+                  )}
+                </div>
+                <ArabicStructureExplorer
+                  mode={mode}
+                  noun={noun}
+                  verb={verb}
+                  result={result}
+                  previous={previous}
+                  selector={selector}
+                  onSelect={choosePart}
+                >
+                  {choiceTray}
+                </ArabicStructureExplorer>
+                {previous &&
+                  (previous.arabic !== result.arabic ||
+                    previous.translation !== result.translation) && (
+                    <details className="arabic-change-disclosure">
+                      <summary>See last change</summary>
+                      <ArabicChangeStory previous={previous} result={result} />
+                    </details>
+                  )}
+              </div>
+              <details className="arabic-sentence-notes">
+                <summary>Sentence notes & another example</summary>
+                <ColourLegend />
+                <Explanation result={result} previous={previous} title="More about this sentence" />
+                <div className="arabic-next">
+                  <div>
+                    <strong>Try one small change</strong>
+                    <p>
+                      {mode === 'noun'
+                        ? 'Try “his house”, then “in his house”.'
+                        : 'Try “he writes”, then change he to we.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="arabic-primary"
+                    onClick={() =>
+                      tryExample(
+                        mode === 'noun'
+                          ? { mode: 'noun', nounId: 'bayt', ownerId: 'his', contextId: 'this' }
+                          : { mode: 'verb', verbId: 'kataba', personId: 'he', tenseId: 'present' },
+                      )
+                    }
+                  >
+                    Try it
+                  </button>
+                </div>
+              </details>
+            </>
+          )}
+          <div className="arabic-patterns-host" hidden={tab !== 'build'}>
+            <details
+              className="arabic-patterns-disclosure"
+              onToggle={(event) => {
+                if (event.currentTarget.open) setPatternsReady(true);
               }}
             >
-              <Icon size={18} aria-hidden="true" />
-              <span>{label}</span>
-            </button>
-          ))}
-        </nav>
-        <button
-          type="button"
-          className="arabic-reference-trigger"
-          aria-label="Open quick tables"
-          title="Quick tables"
-          aria-expanded={reference !== null}
-          aria-controls="arabic-quick-reference"
-          onClick={(event) =>
-            reference ? setReference(null) : openReference('sounds', event.currentTarget)
-          }
-        >
-          <Table2 size={20} aria-hidden="true" />
-          <span>Tables</span>
-        </button>
-      </div>
-      {reference && (
-        <ArabicQuickReference
-          key={reference}
-          topic={reference}
-          returnFocusTo={referenceOpener.current}
-          onClose={() => setReference(null)}
-          onShowGuide={() => {
-            setReference(null);
-            setShowGuide(true);
-          }}
-        />
-      )}
-      {showGuide && (
-        <section className="arabic-full-guide">
-          <button type="button" className="arabic-quiet" onClick={() => setShowGuide(false)}>
-            Close grammar guide
-          </button>
-          <GrammarExplorer onTryExample={tryExample} />
-        </section>
-      )}
-      <div id="arabic-workspace" className="arabic-workspace">
-        <div hidden={tab !== 'word'}>
-          <GuidedWordStudy onBuildSentence={tryExample} onOpenReference={openReference} />
-        </div>
-        {tab === 'build' && (
-          <>
-            <div className="arabic-sentence-intro">
-              <span className="arabic-studio-kicker">Build a sentence</span>
-              <p>Choose a meaning. Follow the words and their endings.</p>
-            </div>
-            <div className="arabic-workspace-heading">
-              <div
-                className="arabic-mode-switch"
-                role="group"
-                aria-label="Build a thing or an action"
-              >
-                <button
-                  type="button"
-                  onClick={() => changeMode('noun')}
-                  aria-pressed={mode === 'noun'}
-                >
-                  Describe something
-                </button>
-                <button
-                  type="button"
-                  onClick={() => changeMode('verb')}
-                  aria-pressed={mode === 'verb'}
-                >
-                  Say an action
-                </button>
-              </div>
-              <button
-                type="button"
-                className="arabic-quiet arabic-reset"
-                onClick={reset}
-                aria-label="Start again"
-              >
-                <RotateCcw size={16} aria-hidden="true" />
-                <span>Start again</span>
-              </button>
-            </div>
-            <div
-              ref={builderRef}
-              className={`arabic-panel arabic-builder ${selector ? 'has-choices' : ''}`}
-            >
-              <div className="arabic-structure-toolbar">
-                <button
-                  type="button"
-                  className="arabic-quiet"
-                  onClick={(event) =>
-                    openReference(mode === 'noun' ? 'owners' : 'verbs', event.currentTarget)
-                  }
-                >
-                  <Table2 size={16} aria-hidden="true" />{' '}
-                  {mode === 'noun' ? 'Ending table' : 'Past / present table'}
-                </button>
-                {undoChoice && (
-                  <button type="button" className="arabic-quiet" onClick={undo}>
-                    <Undo2 size={16} aria-hidden="true" /> Undo
-                  </button>
-                )}
-              </div>
-              <ArabicStructureExplorer
-                mode={mode}
-                noun={noun}
-                verb={verb}
-                result={result}
-                previous={previous}
-                selector={selector}
-                onSelect={choosePart}
-              >
-                {choiceTray}
-              </ArabicStructureExplorer>
-              {previous &&
-                (previous.arabic !== result.arabic ||
-                  previous.translation !== result.translation) && (
-                  <details className="arabic-change-disclosure">
-                    <summary>See last change</summary>
-                    <ArabicChangeStory previous={previous} result={result} />
-                  </details>
-                )}
-            </div>
-            <ColourLegend />
-            <Explanation result={result} previous={previous} title="More about this sentence" />
-            <div className="arabic-next">
-              <div>
-                <strong>Try one small change</strong>
-                <p>
-                  {mode === 'noun'
-                    ? 'Try “his house”, then “in his house”.'
-                    : 'Try “he writes”, then change he to we.'}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="arabic-primary"
-                onClick={() =>
-                  tryExample(
-                    mode === 'noun'
-                      ? { mode: 'noun', nounId: 'bayt', ownerId: 'his', contextId: 'this' }
-                      : { mode: 'verb', verbId: 'kataba', personId: 'he', tenseId: 'present' },
-                  )
-                }
-              >
-                Try it
-              </button>
-            </div>
-          </>
-        )}
-        <div className="arabic-patterns-host" hidden={tab !== 'build'}>
-          <details
-            className="arabic-patterns-disclosure"
-            onToggle={(event) => {
-              if (event.currentTarget.open) setPatternsReady(true);
-            }}
-          >
-            <summary>
-              <Layers size={17} aria-hidden="true" />
-              <span>More sentence patterns</span>
-              <small>Questions, descriptions and actions</small>
-            </summary>
-            {patternsReady && <SentenceBuilder />}
-          </details>
-        </div>
-        <div hidden={tab !== 'practice'}>
-          <PracticePanel />
+              <summary>
+                <Layers size={17} aria-hidden="true" />
+                <span>More sentence patterns</span>
+                <small>Questions, descriptions and actions</small>
+              </summary>
+              {patternsReady && <SentenceBuilder />}
+            </details>
+          </div>
+          <div hidden={tab !== 'practice'}>
+            <PracticePanel />
+          </div>
         </div>
       </div>
       <footer className="arabic-learning-footer">

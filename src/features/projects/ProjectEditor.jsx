@@ -25,11 +25,11 @@ export default function ProjectEditor() {
       <header className="ops-heading">
         <div>
           <p className="ops-eyebrow">Our masjid project</p>
-          <h1>Project timeline</h1>
-          <p>Add stages, arrange their order and tell the story through photos.</p>
+          <h1>Project areas</h1>
+          <p>Choose an area, update its details and publish photos or a 3D walkthrough.</p>
         </div>
         <Link to="/projects" className="ops-secondary">
-          View project →
+          View project
         </Link>
       </header>
       <LoadState state={state} />
@@ -76,10 +76,10 @@ function StageEditor({ raw, onSaved }) {
       const { data, error } = await query.select('content_key');
       if (error) throw error;
       if (data?.length !== 1)
-        throw new Error('The timeline changed in another window. Reload before saving.');
+        throw new Error('The project changed in another window. Reload before saving.');
       baseline.current = JSON.stringify(clean);
       setStages(clean);
-      setMessage('Project timeline saved.');
+      setMessage('Project areas saved.');
       window.dispatchEvent(new Event('jic-content-updated'));
       onSaved();
       return true;
@@ -93,7 +93,7 @@ function StageEditor({ raw, onSaved }) {
   useRegisterAdminSave(
     save,
     JSON.stringify(stages) !== baseline.current,
-    'Save project timeline',
+    'Save project areas',
     busy,
   );
   async function upload(event) {
@@ -116,7 +116,7 @@ function StageEditor({ raw, onSaved }) {
       setStages((all) =>
         all.map((s) => (s.id === stageId ? { ...s, photos: [...s.photos, ...photos] } : s)),
       );
-      setMessage('Photos uploaded. Add captions, then save the timeline.');
+      setMessage('Photos uploaded. Add captions, then save the project.');
     } catch (e) {
       setError(e.message);
     } finally {
@@ -141,7 +141,7 @@ function StageEditor({ raw, onSaved }) {
       <fieldset disabled={busy}>
         <div className="ops-finance-layout">
           <aside className="ops-panel">
-            <h2>Stages</h2>
+            <h2>Floors & areas</h2>
             <div className="project-editor-stages">
               {stages.map((s, i) => (
                 <div key={s.id}>
@@ -185,17 +185,18 @@ function StageEditor({ raw, onSaved }) {
                   completed_on: '',
                   photos: [],
                   polycam: '',
+                  show_walkthrough: false,
                   visible: false,
                 };
                 setStages([...stages, stage]);
                 setActive(stage.id);
               }}
             >
-              <Plus size={16} /> Add stage
+              <Plus size={16} /> Add area
             </button>
             <p className="ops-help">
-              New stages start hidden from the timeline. Content saved here is public website
-              content; do not add private notes.
+              New areas start hidden from the website. Content saved here is public website content;
+              do not add private notes.
             </p>
           </aside>
           {current && (
@@ -211,7 +212,13 @@ function StageEditor({ raw, onSaved }) {
                   Show on website
                 </label>
               </div>
-              <Field label="Stage title">
+              {current.id === 'main-prayer-hall' && (
+                <p className="project-editor-connection">
+                  This area includes the prayer-space explorer and appeal.
+                  <Link to="/admin?section=prayer_space">Edit hall layout, spaces & funding</Link>
+                </p>
+              )}
+              <Field label="Area title">
                 <input
                   required
                   maxLength={100}
@@ -219,7 +226,7 @@ function StageEditor({ raw, onSaved }) {
                   onChange={(e) => change('title', e.target.value)}
                 />
               </Field>
-              <Field label="What happened at this stage?">
+              <Field label="About this area and its progress">
                 <textarea
                   maxLength={4000}
                   rows={5}
@@ -301,7 +308,7 @@ function StageEditor({ raw, onSaved }) {
               )}
               <Field
                 label="Polycam public capture link or embed code"
-                hint="Copy it from Polycam’s Share menu. The walkthrough appears when this stage is marked completed."
+                hint="Add the public capture for this floor or area. A walkthrough can be published before the work is completed."
               >
                 <textarea
                   rows={2}
@@ -310,9 +317,21 @@ function StageEditor({ raw, onSaved }) {
                   placeholder="https://poly.cam/capture/…/embed"
                 />
               </Field>
+              <label className="ops-check project-publish-walkthrough">
+                <input
+                  type="checkbox"
+                  checked={Boolean(current.show_walkthrough)}
+                  onChange={(event) => change('show_walkthrough', event.target.checked)}
+                />
+                Publish this area’s 3D walkthrough
+              </label>
+              <p className="ops-help">
+                The walkthrough opens only when a visitor chooses to load it. A scan does not
+                automatically change the editable prayer-space layout.
+              </p>
               <div className="ops-actions">
                 <button className="ops-button" disabled={busy}>
-                  {busy ? 'Saving…' : 'Save timeline'}
+                  {busy ? 'Saving…' : 'Save project areas'}
                 </button>
                 <button
                   type="button"
@@ -320,7 +339,7 @@ function StageEditor({ raw, onSaved }) {
                   onClick={() => {
                     if (
                       window.confirm(
-                        'Remove this stage from the timeline? Uploaded photos will remain in media storage.',
+                        'Remove this area from the website? Uploaded photos will remain in media storage.',
                       )
                     ) {
                       const next = stages.filter((s) => s.id !== active);
@@ -329,7 +348,7 @@ function StageEditor({ raw, onSaved }) {
                     }
                   }}
                 >
-                  Remove stage
+                  Remove area
                 </button>
               </div>
             </section>
@@ -337,7 +356,7 @@ function StageEditor({ raw, onSaved }) {
         </div>
         {!current && (
           <button className="ops-button" disabled={busy}>
-            Save timeline
+            Save project areas
           </button>
         )}
       </fieldset>

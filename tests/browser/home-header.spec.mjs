@@ -83,28 +83,31 @@ for (const theme of ['dark', 'light']) {
       path: testInfo.outputPath(`home-header-${theme}.png`),
       fullPage: false,
     });
-    await page.goto('/services');
-    await expect(page.locator('.jic-page-backdrop')).toHaveCount(1);
-    await expect(page.locator('.service-explorer-card').first()).not.toHaveCSS(
-      'backdrop-filter',
-      'none',
-    );
+    // The home prayer card remains a glass surface; inner-page choices use a quiet canvas.
+    const prayerCard = page.getByRole('complementary', { name: 'Daily prayer timetable' });
+    await expect(prayerCard).not.toHaveCSS('backdrop-filter', 'none');
     await page.evaluate(() => {
       document.documentElement.dataset.surface = 'solid';
     });
-    await expect(page.locator('.service-explorer-card').first()).toHaveCSS(
-      'backdrop-filter',
-      'none',
-    );
+    await expect(prayerCard).toHaveCSS('backdrop-filter', 'none');
+    await page.evaluate(() => {
+      document.documentElement.dataset.surface = 'glass';
+    });
     await page.emulateMedia({ contrast: 'more' });
-    const cardBackground = await page
-      .locator('.service-explorer-card')
-      .first()
-      .evaluate((node) => getComputedStyle(node).backgroundColor);
+    await expect(prayerCard).toHaveCSS('backdrop-filter', 'none');
+    const cardBackground = await prayerCard.evaluate(
+      (node) => getComputedStyle(node).backgroundColor,
+    );
     expect(Number(cardBackground.match(/[\d.]+/g)?.[3] ?? 1)).toBe(1);
+    await expect(page.locator('.jic-page-backdrop')).toBeHidden();
+    await page.emulateMedia({ contrast: 'no-preference' });
+    await page.goto('/services');
+    await expect(page.locator('.jic-page-backdrop')).toHaveCount(0);
+    await expect(page.locator('.community-hub-card').first()).toBeVisible();
+    await expect(page.locator('.community-hub-card').first()).toHaveCSS('backdrop-filter', 'none');
     await page.goto('/youth');
     await expect(page.locator('.jic-youth-page')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    await expect(page.locator('.jic-page-backdrop')).toHaveCount(1);
+    await expect(page.locator('.jic-page-backdrop')).toHaveCount(0);
     await page.goto('/prayer-times');
     const guidance = page.locator('.jic-prayer-visit details');
     await expect(guidance).not.toHaveAttribute('open');

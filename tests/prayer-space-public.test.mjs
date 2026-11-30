@@ -10,6 +10,7 @@ import * as layout from '../src/features/prayer-spaces/layout.js';
 import * as sharing from '../src/features/prayer-spaces/share.js';
 import * as giving from '../src/features/prayer-spaces/giving.js';
 import * as fundingPresentation from '../src/features/prayer-spaces/fundingPresentation.js';
+import * as fundingVisual from '../src/features/prayer-spaces/funding-visual.js';
 import { readPrayerSpaceFundingResponse } from '../src/features/prayer-spaces/funding.js';
 
 const require = createRequire(import.meta.url);
@@ -29,10 +30,43 @@ const compiled = ts.transpileModule(
 ).outputText;
 const defaultModule = (value) => ({ __esModule: true, default: value });
 
+const detailCompiled = ts.transpileModule(
+  readFileSync(new URL('../src/features/prayer-spaces/SpaceDetail.jsx', import.meta.url), 'utf8'),
+  {
+    compilerOptions: {
+      jsx: ts.JsxEmit.React,
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      esModuleInterop: true,
+    },
+  },
+).outputText;
+const detailModule = { exports: {} };
+const detailDependencies = {
+  react: React,
+  'lucide-react': require('lucide-react'),
+  './FundingGlass': defaultModule(({ spaceId }) =>
+    React.createElement('svg', { 'aria-label': `Glass volume ${spaceId}` }),
+  ),
+  './funding-visual': fundingVisual,
+  './giving': giving,
+  './hall-viewer.css': {},
+  './space-detail.css': {},
+};
+new Function('require', 'module', 'exports', detailCompiled)(
+  (name) => {
+    assert.ok(name in detailDependencies, `Unresolved detail dependency ${name}`);
+    return detailDependencies[name];
+  },
+  detailModule,
+  detailModule.exports,
+);
+const RealSpaceDetail = detailModule.exports.default;
+
 function renderPage(
   config = {},
   campaign = null,
-  { hidden = [], query = '', funding = {}, onFundingRequest = () => {} } = {},
+  { hidden = [], query = '', funding = {}, onFundingRequest = () => {}, embedded = false } = {},
 ) {
   const mod = { exports: {} };
   const dependencies = {
@@ -75,17 +109,26 @@ function renderPage(
         'data-selected-status': statusById[selectedId],
       }),
     ),
-    './SpaceDetail': defaultModule(({ layout: hall, space, funding: selectedFunding }) =>
-      React.createElement('div', {
-        'data-space-height': hall.height,
-        'data-detail-space': space.id,
-        'data-detail-raised': selectedFunding?.raisedPence ?? 'unknown',
-        'data-detail-target': selectedFunding?.targetPence ?? 'unknown',
-        'data-detail-assignment': selectedFunding?.assignment?.displayName,
-        'data-detail-sponsors': selectedFunding?.sponsors
-          ?.map((person) => person.displayName)
-          .join(' | '),
-      }),
+    './SpaceDetail': defaultModule(({ layout: hall, space, funding: selectedFunding, ...rest }) =>
+      React.createElement(
+        'div',
+        {
+          'data-space-height': hall.height,
+          'data-detail-space': space.id,
+          'data-detail-raised': selectedFunding?.raisedPence ?? 'unknown',
+          'data-detail-target': selectedFunding?.targetPence ?? 'unknown',
+          'data-detail-assignment': selectedFunding?.assignment?.displayName,
+          'data-detail-sponsors': selectedFunding?.sponsors
+            ?.map((person) => person.displayName)
+            .join(' | '),
+        },
+        React.createElement(RealSpaceDetail, {
+          layout: hall,
+          space,
+          funding: selectedFunding,
+          ...rest,
+        }),
+      ),
     ),
     './prayer-spaces.css': {},
   };
@@ -97,7 +140,7 @@ function renderPage(
     mod,
     mod.exports,
   );
-  return renderToStaticMarkup(React.createElement(mod.exports.default));
+  return renderToStaticMarkup(React.createElement(mod.exports.default, { embedded }));
 }
 
 const campaign = {
@@ -132,16 +175,11 @@ test('appeal section shortcuts lead to existing targets and the glass detail kee
     general.indexOf('aria-label="Prayer space page"') <
       general.indexOf('aria-label="Our prayer hall"'),
   );
-  for (const target of [
-    'explore-spaces',
-    'whole-space',
-    'space-design',
-    'appeal-questions',
-    'prayer-contribution',
-  ]) {
+  for (const target of ['explore-spaces', 'whole-space', 'space-design', 'appeal-questions']) {
     assert.match(general, new RegExp(`href="#${target}"`));
     assert.match(general, new RegExp(`id="${target}"`));
   }
+  assert.match(general, /id="prayer-contribution"/);
   assert.doesNotMatch(general, /href="#appeal-progress"/);
   const linked = renderPage(approvedConfig, campaign);
   assert.match(linked, /href="#appeal-progress"/);
@@ -175,7 +213,7 @@ test('saved page content and geometry are used together; old shared dimensions c
   assert.match(html, /src="\/images\/approved-hall.webp"/);
   assert.match(html, /data-hall-width="20"/);
   assert.match(html, /data-space-height="2.9"/);
-  assert.match(html, /<h3>A-002<\/h3>/);
+  assert.match(html, /data-detail-space="A-002"/);
   assert.match(html, /Measured layout/);
   const unchecked = renderPage({ layout: { width: 20, height: 2.9, measured: true } });
   assert.match(unchecked, /Proposed layout/);
@@ -231,9 +269,9 @@ test('selected confirmed funding keeps exact pennies and reaches the same detail
   });
   assert.deepEqual(request, { slug: campaign.slug, enabled: true });
   assert.match(html, /data-selected-status="partial"/);
-  assert.match(html, /aria-label="A-002 funding"/);
-  assert.match(html, /aria-valuetext="£250\.17 received, £499\.83 remaining"/);
-  assert.match(html, /£499\.83 left to fund/);
+  assert.match(html, /aria-label="Funding for A-002"/);
+  assert.match(html, /aria-valuetext="£250\.17 received toward £750. £499\.83 remaining."/);
+  assert.match(html, /£499\.83 to go/);
   assert.match(html, /Remaining amount/);
   assert.match(html, /data-detail-space="A-002"/);
   assert.match(html, /data-detail-raised="25017"/);
@@ -259,7 +297,7 @@ test('a missing selected-space record stays unknown even when campaign totals or
     assert.match(html, /data-detail-target="unknown"/);
     assert.doesNotMatch(
       html,
-      /aria-label="A-001 funding"|£0 received|£750 left to fund|Remaining amount/,
+      /aria-label="Funding for A-001"|£0 received|£750 left to fund|Remaining amount/,
     );
     if (funding.error) assert.match(html, /Space funding is temporarily unavailable/);
   }
@@ -271,8 +309,8 @@ test('an explicitly verified zero balance is distinct from missing funding', () 
   ]);
   const html = renderPage(approvedConfig, campaign, { funding });
   assert.match(html, /data-selected-status="available"/);
-  assert.match(html, /aria-label="A-001 funding"/);
-  assert.match(html, /aria-valuetext="£0 received, £750 remaining"/);
+  assert.match(html, /aria-label="Funding for A-001"/);
+  assert.match(html, /aria-valuetext="£0 received toward £750. £750 remaining."/);
   assert.match(html, /data-detail-raised="0"/);
   assert.match(html, /data-detail-target="75000"/);
   assert.match(html, /Full space/);
@@ -284,8 +322,8 @@ test('a fully funded selection shows completion and does not offer a zero remain
   ]);
   const html = renderPage(approvedConfig, campaign, { funding });
   assert.match(html, /data-selected-status="funded"/);
-  assert.match(html, /aria-valuetext="£750 received, £0 remaining"/);
-  assert.match(html, /Thank you\. This space is fully funded/);
+  assert.match(html, /aria-valuetext="£750 received toward £750. £0 remaining."/);
+  assert.match(html, /Fully funded/);
   assert.doesNotMatch(html, /Remaining amount|Full space<br/);
 });
 
@@ -317,7 +355,7 @@ test('hidden or unlinked campaigns cannot expose cached space funding or sponsor
     assert.match(html, /data-detail-raised="unknown"/);
     assert.doesNotMatch(
       html,
-      /£250\.17|£499\.83|Approved organiser|Approved sponsor|aria-label="A-001 funding"/,
+      /£250\.17|£499\.83|Approved organiser|Approved sponsor|aria-label="Funding for A-001"/,
     );
   }
 });
@@ -372,4 +410,27 @@ test('payment instructions preserve the existing campaign reference and never in
   assert.equal(fallback.reference, 'JIC-DONATION');
   assert.equal(fallback.unitTargetPence, null);
   assert.equal(fallback.campaign, null);
+});
+
+test('one selected workspace contains the glass, contribution and sharing without duplicated selected-space sections', () => {
+  const html = renderPage({}, null, { query: 'space=B-006' });
+  const selected = html.slice(html.indexOf('<aside'), html.indexOf('</aside>'));
+  assert.equal((html.match(/id="whole-space"/g) || []).length, 1);
+  assert.equal((html.match(/data-detail-space=/g) || []).length, 1);
+  assert.equal((html.match(/id="prayer-contribution"/g) || []).length, 1);
+  assert.match(selected, /Glass volume B-006/);
+  assert.match(selected, /Donate to JIC/);
+  assert.match(selected, /Share this space/);
+  assert.doesNotMatch(html, /View the full space, funding and sponsors|A shared future/);
+});
+
+test('the embedded project hall uses the same selected workspace without another page or long supporting sections', () => {
+  const html = renderPage({}, null, { embedded: true, query: 'space=B-006' });
+  assert.match(html, /Explore and support the prayer hall/);
+  assert.match(html, /data-detail-space="B-006"/);
+  assert.match(html, /Donate to JIC/);
+  assert.doesNotMatch(
+    html,
+    /<h1|<main|aria-label="Our prayer hall"|id="space-design"|id="appeal-questions"|Build something together/,
+  );
 });

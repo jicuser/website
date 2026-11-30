@@ -20,6 +20,7 @@ export const DEFAULT_STAGES = [
   completed_on: '',
   photos: [],
   polycam: '',
+  show_walkthrough: false,
   visible: true,
 }));
 export function polycamEmbed(value) {
@@ -71,14 +72,41 @@ export function validateStages(stages) {
       throw new Error('Each stage can have up to 12 photos with short captions.');
     if (s.polycam && !polycamEmbed(s.polycam))
       throw new Error('Paste the public Polycam capture link or its embed code.');
+    const showWalkthrough =
+      typeof s.show_walkthrough === 'boolean'
+        ? s.show_walkthrough
+        : s.status === 'completed' && Boolean(polycamEmbed(s.polycam));
+    if (showWalkthrough && !polycamEmbed(s.polycam))
+      throw new Error('Add a valid 3D capture link before publishing the walkthrough.');
     return {
       ...s,
       title: s.title.trim(),
       description: s.description.trim(),
       polycam: polycamEmbed(s.polycam),
+      show_walkthrough: showWalkthrough,
       visible: s.visible !== false,
     };
   });
+}
+
+export function publishedWalkthrough(stage) {
+  if (!stage || stage.visible === false) return '';
+  const published =
+    typeof stage.show_walkthrough === 'boolean'
+      ? stage.show_walkthrough
+      : stage.status === 'completed';
+  return published ? polycamEmbed(stage.polycam) : '';
+}
+
+export function selectProjectArea(stages, { area = '', pathname = '', hash = '' } = {}) {
+  const visible = stages.filter((stage) => stage.visible !== false);
+  const pathArea = pathname.replace(/\/+$/, '').split('/').pop();
+  const hashArea = hash.startsWith('#stage-') ? hash.slice(7) : '';
+  return (
+    [area, pathArea, hashArea]
+      .map((id) => visible.find((stage) => stage.id === id))
+      .find(Boolean) || visible[0]
+  );
 }
 export function parseStages(raw) {
   try {

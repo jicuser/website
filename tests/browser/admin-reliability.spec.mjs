@@ -53,12 +53,24 @@ for (const width of [320, 390, 1280]) {
       columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
       heights: [...grid.children].map((tile) => tile.getBoundingClientRect().height),
     }));
-    expect(sizes.columns).toBe(width < 700 ? 1 : 3);
+    expect(sizes.columns).toBe(width < 1100 ? 2 : 3);
     expect(Math.max(...sizes.heights) - Math.min(...sizes.heights)).toBeLessThan(1);
     expect(Math.min(...sizes.heights)).toBeGreaterThanOrEqual(44);
     const areas = page.locator('.admin-area-tiles');
-    await expect(areas.getByRole('button', { name: 'Hall bookings', exact: true })).toBeVisible();
-    await areas.getByRole('button', { name: 'Prayer & displays', exact: true }).click();
+    await areas.getByRole('button', { name: 'Services & bookings', exact: true }).click();
+    await expect(
+      page.locator('.admin-tool-list').getByRole('button', { name: 'Hall bookings', exact: true }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'All tools', exact: true }).click();
+    await areas.getByRole('button', { name: 'Prayer & screens', exact: true }).click();
+    await expect(
+      page.locator('.admin-tool-list').getByRole('button', { name: 'Prayer times', exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.locator('.admin-tool-list').getByRole('button', { name: 'TV screens', exact: true }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'All tools', exact: true }).click();
+    await areas.getByRole('button', { name: 'Learning & programmes', exact: true }).click();
     await expect(
       page.locator('.admin-tool-list').getByRole('button', { name: 'Ramadan', exact: true }),
     ).toBeVisible();
@@ -68,7 +80,7 @@ for (const width of [320, 390, 1280]) {
     ).toHaveCount(0);
     const websiteTile = page
       .locator('.admin-area-tiles')
-      .getByRole('button', { name: 'Website content', exact: true });
+      .getByRole('button', { name: 'Website & content', exact: true });
     await websiteTile.click();
     await expect(page.locator('.admin-area-heading h3')).toBeFocused();
     await expect(
@@ -646,7 +658,7 @@ for (const width of [320, 390, 1280]) {
       await page.getByRole('button', { name: 'Staff home', exact: true }).click();
       await page
         .locator('.admin-area-tiles')
-        .getByRole('button', { name: 'Website content', exact: true })
+        .getByRole('button', { name: 'Website & content', exact: true })
         .click();
       await page.getByRole('button', { name: 'Notices', exact: true }).click();
     } else {
