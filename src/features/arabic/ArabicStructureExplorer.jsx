@@ -674,7 +674,7 @@ export default function ArabicStructureExplorer({
               <h2 id={`${id}-title`}>Sentence structure</h2>
               <SpeakButton arabic={model.result.arabic} />
             </div>
-            <div className="arabic-script" lang="ar" dir="rtl">
+            <div className="arabic-script" lang="ar" dir="rtl" data-study-anchor>
               <ArabicGlyphs
                 result={model.result}
                 onPartClick={pickGlyph}

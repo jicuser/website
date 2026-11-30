@@ -784,10 +784,12 @@ test('removed beginnings and owners remain reachable without fake structural par
     'data-choice-for',
     'word:context:0',
   );
-  await expect(explorer.locator('path[data-edge-kind="replaces"]')).toHaveAttribute(
-    'data-from',
-    'word:context:0',
-  );
+  await expect(
+    explorer.locator('.arabic-study-inspector .arabic-sentence-inspector'),
+  ).toHaveAttribute('data-selected-node', 'word:context:0');
+  await expect(
+    explorer.locator('.arabic-study-inspector [data-choice-for="word:context:0"]'),
+  ).toBeVisible();
   await beginnings.getByRole('button', { name: 'Close choices', exact: true }).click();
   await selectNode(explorer, 'part:owner');
   const owners = builder.getByRole('region', { name: 'Whose?', exact: true });
@@ -805,10 +807,12 @@ test('removed beginnings and owners remain reachable without fake structural par
     'data-choice-for',
     'part:owner',
   );
-  await expect(explorer.locator('path[data-edge-kind="replaces"]')).toHaveAttribute(
-    'data-from',
-    'part:owner',
-  );
+  await expect(
+    explorer.locator('.arabic-study-inspector .arabic-sentence-inspector'),
+  ).toHaveAttribute('data-selected-node', 'part:owner');
+  await expect(
+    explorer.locator('.arabic-study-inspector [data-choice-for="part:owner"]'),
+  ).toBeVisible();
   await outlinesPart(result, 'owner');
   await fits(page);
   expect(state.errors).toEqual([]);

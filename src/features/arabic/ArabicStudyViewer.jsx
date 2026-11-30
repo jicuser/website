@@ -20,6 +20,8 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
  * A local 2D study camera. The source text and child interactions stay owned by
  * the lesson. A stable contextKey resets the camera when the word/sentence changes.
  * controls and inspector are unscaled; the inspector never adds page height.
+ * A descendant with data-study-anchor is revealed when the inspector is used,
+ * so changes keep their original Arabic visible rather than a previous tree node.
  */
 export default function ArabicStudyViewer({
   children,
@@ -83,6 +85,11 @@ export default function ArabicStudyViewer({
       );
     });
   }, [commit]);
+
+  const clearRevealTarget = useCallback(() => {
+    focusTarget.current = null;
+    cancelAnimationFrame(revealFrame.current);
+  }, []);
 
   const cancelGesture = useCallback(() => {
     const captured = [...pointers.current];
@@ -173,12 +180,12 @@ export default function ArabicStudyViewer({
   useEffect(() => {
     fitMode.current = true;
     fitRequested.current = true;
-    focusTarget.current = null;
+    clearRevealTarget();
     suppressClick.current = false;
     cancelGesture();
     setPanMode(false);
     measureRef.current?.();
-  }, [contextKey, cancelGesture]);
+  }, [contextKey, cancelGesture, clearRevealTarget]);
 
   useEffect(() => {
     const surface = surfaceRef.current;
@@ -187,6 +194,7 @@ export default function ArabicStudyViewer({
       // Ordinary scrolling remains the page's. Modified scrolling deliberately zooms this view.
       if (!event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
+      clearRevealTarget();
       fitMode.current = false;
       const rect = surface.getBoundingClientRect();
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1;
@@ -202,19 +210,22 @@ export default function ArabicStudyViewer({
     };
     surface.addEventListener('wheel', wheel, { passive: false });
     return () => surface.removeEventListener('wheel', wheel);
-  }, [commit]);
+  }, [commit, clearRevealTarget]);
 
   function fit() {
     cancelGesture();
+    clearRevealTarget();
     fitMode.current = true;
     commit(fitStudyView(geometryRef.current));
   }
   function zoom(factor) {
+    clearRevealTarget();
     fitMode.current = false;
     commit(zoomStudyView(viewRef.current, viewRef.current.scale * factor, geometryRef.current));
   }
   function reset() {
     cancelGesture();
+    clearRevealTarget();
     fitMode.current = false;
     commit(clampStudyView({ ...fitStudyView(geometryRef.current), scale: 1 }, geometryRef.current));
   }
@@ -232,6 +243,7 @@ export default function ArabicStudyViewer({
     )
       return;
     if (pointers.current.size >= 2) return;
+    clearRevealTarget();
     const target = event.target;
     pointers.current.set(event.pointerId, { ...point(event), target });
     // Capturing the original descendant preserves an ordinary tap's click target.
@@ -277,6 +289,8 @@ export default function ArabicStudyViewer({
       if (!suppressClick.current && Math.hypot(dx, dy) < STUDY_VIEW_LIMITS.dragThreshold) return;
       commit(panStudyView(current.view, dx, dy, geometryRef.current));
     }
+    // Pointer focus may have followed pointerdown; a real drag owns the camera.
+    clearRevealTarget();
     fitMode.current = false;
     suppressClick.current = true;
     setDragging(true);
@@ -306,6 +320,14 @@ export default function ArabicStudyViewer({
           '[data-study-target], .arabic-glyph-group, button, a, [role="button"]',
         ) || event.target;
   }
+  function revealSource() {
+    const anchor = worldRef.current?.querySelector('[data-study-anchor]');
+    if (!anchor) return;
+    // Inspector options update the lesson after this capture handler. The next
+    // animation frame and any resulting resize both measure the updated source.
+    focusTarget.current = anchor;
+    revealFocus();
+  }
   function keyboard(event) {
     if (event.target !== event.currentTarget || event.ctrlKey || event.metaKey || event.altKey)
       return;
@@ -317,6 +339,7 @@ export default function ArabicStudyViewer({
       ArrowDown: [0, amount],
     };
     if (moves[event.key]) {
+      clearRevealTarget();
       fitMode.current = false;
       commit(panStudyView(viewRef.current, ...moves[event.key], geometryRef.current));
     } else if (event.key === '+' || event.key === '=') zoom(STUDY_VIEW_LIMITS.zoomStep);
@@ -379,7 +402,12 @@ export default function ArabicStudyViewer({
           </div>
         </div>
         {hasInspector && (
-          <div ref={inspectorRef} className="arabic-study-inspector">
+          <div
+            ref={inspectorRef}
+            className="arabic-study-inspector"
+            onFocusCapture={revealSource}
+            onClickCapture={revealSource}
+          >
             {inspector}
           </div>
         )}
@@ -421,6 +449,7 @@ export default function ArabicStudyViewer({
           aria-pressed={panMode}
           onClick={() => {
             cancelGesture();
+            clearRevealTarget();
             setPanMode((value) => !value);
           }}
         >

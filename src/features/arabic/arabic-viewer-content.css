@@ -30,6 +30,9 @@
 }
 .arabic-sentence-viewer {
   --arabic-study-height: clamp(340px, 49svh, 440px);
+  /* Lay out the diagram before fitting it: narrow phones must not turn the
+     branches into tall, squeezed columns with tiny fitted hit areas. */
+  --arabic-study-world-width: max(360px, calc(100% - 32px));
 }
 .arabic-learning-console .arabic-guided-canvas {
   padding: 8px 10px 12px;
