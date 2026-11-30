@@ -23,6 +23,7 @@ import { getVisibleReadLearnResources } from '@/content/readLearn';
 import { filterServices, getVisibleServices } from './catalog';
 import { HUB_LAYOUT_KEY, buildHubCards, normaliseHubLayout } from './hubLayout';
 import '@/styles/community-hub.css';
+import '@/styles/journey-design.css';
 
 const icons = {
   book: BookOpen,
@@ -86,11 +87,11 @@ export default function CommunityHub() {
   }
 
   return (
-    <section className="community-hub" aria-labelledby={`${id}-title`}>
-      <header className="community-hub-hero">
-        <p className="jic-app-brandline">Jamatia Islamic Centre</p>
+    <section className="community-hub jic-journey" aria-labelledby={`${id}-title`}>
+      <header className="community-hub-hero jic-journey-hero">
+        <p className="jic-app-brandline jic-journey-kicker">Jamatia Islamic Centre</p>
         <h1 id={`${id}-title`}>Community Hub</h1>
-        <p>Services, learning and support.</p>
+        <p>Services, learning and support. Find your next step at JIC.</p>
         <div className="community-hub-search">
           <Search size={20} aria-hidden="true" />
           <label className="sr-only" htmlFor={`${id}-search`}>
@@ -131,7 +132,7 @@ export default function CommunityHub() {
       )}
       <div className="community-hub-content">
         <h2 className="sr-only">Explore services</h2>
-        <div className="community-hub-filters" role="group" aria-label="Filter services">
+        <div className="community-hub-filters jic-journey-switch" role="group" aria-label="Filter services">
           {categories
             .filter(([key]) => key === 'all' || cards.some((card) => card.category === key))
             .map(([key, label]) => (

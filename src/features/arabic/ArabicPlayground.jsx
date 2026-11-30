@@ -45,6 +45,8 @@ import { searchVocabulary } from './guidedWordData.mjs';
 import './arabic-playground.css';
 import './arabic-studio.css';
 import './arabic-viewer-content.css';
+import '@/styles/journey-design.css';
+import '@/styles/journey-learning.css';
 
 const INITIAL_NOUN = INITIAL_EXPLORER_NOUN;
 const INITIAL_VERB = { verbId: 'kataba', personId: 'we', tenseId: 'past' };
@@ -521,10 +523,10 @@ export default function ArabicPlayground() {
     ));
   return (
     <section
-      className="arabic-app arabic-studio page-transition"
+      className="arabic-app arabic-studio jic-journey page-transition"
       aria-labelledby="arabic-page-title"
     >
-      <header className="arabic-page-header">
+      <header className="arabic-page-header jic-journey-hero">
         <div>
           {learningSection && (
             <Link to={learningSection.path} className="arabic-eyebrow">
@@ -542,11 +544,11 @@ export default function ArabicPlayground() {
         </span>
       </header>
       <div
-        className="arabic-learning-console"
+        className="arabic-learning-console jic-journey-panel"
         data-learning-view={reference ? 'reference' : showGuide ? 'guide' : tab}
       >
         <div className="arabic-studio-navigation">
-          <nav className="arabic-tabs" aria-label="Arabic learning tools">
+          <nav className="arabic-tabs jic-journey-switch" aria-label="Arabic learning tools">
             {TABS.map(({ id, label, icon: Icon }) => (
               <button
                 type="button"

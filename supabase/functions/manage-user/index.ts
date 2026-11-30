@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.30.0';
 import { readJson } from '../_shared/read-json.mjs';
 import { accountSetupUrl } from './site-url.mjs';
 import { AccountDeletionError, deleteStaffAccount } from './delete-account.mjs';
+import { accountRequestPage } from '../_shared/account-request.mjs';
 import {
   hasPermission,
   validateAccess,
@@ -13,6 +14,7 @@ const headers = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Cache-Control': 'no-store',
 };
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers });
@@ -38,81 +40,105 @@ Deno.serve(async (req) => {
       );
     const body = await readJson(req, 8000);
     if (body.action === 'list_access_requests') {
-      const { data, error } = await db
+      const { offset, limit } = accountRequestPage(body);
+      const { data, error, count } = await db
         .from('account_access_requests')
-        .select('*')
-        .eq('status', 'pending')
+        .select(
+          'id,display_name,email,requested_role,requested_features,message,requested_permissions,approved_staff_kinds,status,created_at,reviewed_at,reviewed_by,auth_user_id,processing_until',
+          { count: 'exact' },
+        )
+        .in('status', ['pending', 'approving'])
         .order('created_at', { ascending: true })
-        .limit(100);
+        .order('id', { ascending: true })
+        .range(offset, offset + limit - 1);
       if (error) throw error;
-      return Response.json({ ok: true, requests: data || [] }, { headers });
+      return Response.json(
+        {
+          ok: true,
+          requests: data || [],
+          count: count ?? 0,
+          offset,
+          limit,
+          has_more: offset + (data?.length || 0) < (count ?? 0),
+        },
+        { headers },
+      );
     }
     if (body.action === 'reject_access_request') {
       if (typeof body.request_id !== 'string') throw new Error('Choose an access request.');
-      const { error } = await db.rpc('resolve_account_request', { p_actor: user.id, p_request: body.request_id, p_target: null, p_permissions: [], p_kinds: [], p_approve: false });
+      const { error } = await db.rpc('resolve_account_request', {
+        p_actor: user.id,
+        p_request: body.request_id,
+        p_target: null,
+        p_permissions: [],
+        p_kinds: [],
+        p_approve: false,
+      });
       if (error) throw error;
       return Response.json({ ok: true }, { headers });
     }
     if (body.action === 'approve_access_request') {
       if (typeof body.request_id !== 'string') throw new Error('Choose an access request.');
-      const access = validateDelegation(actor, validateAccess(body));
       const { data: request, error: requestError } = await db
         .from('account_access_requests')
         .select('*')
         .eq('id', body.request_id)
-        .eq('status', 'pending')
+        .in('status', ['pending', 'approving'])
         .single();
       if (requestError || !request) throw new Error('This access request is no longer pending.');
-      const email = String(request.email).trim().toLowerCase();
-      const { data: existingId, error: lookupError } = await db.rpc('account_request_user', { p_request_id: request.id });
+      const access = validateDelegation(
+        actor,
+        validateAccess(
+          request.status === 'approving'
+            ? {
+                permissions: request.requested_permissions,
+                staff_kinds: request.approved_staff_kinds,
+              }
+            : body,
+        ),
+      );
+      const reviewToken = crypto.randomUUID();
+      const { data: approval, error: claimError } = await db.rpc('claim_account_request_review', {
+        p_actor: user.id,
+        p_request: request.id,
+        p_permissions: access.permissions,
+        p_kinds: access.staff_kinds,
+        p_token: reviewToken,
+      });
+      if (claimError || !approval)
+        throw new Error(
+          claimError?.message || 'The review could not be started. Refresh and try again.',
+        );
+      const email = String(approval.email).trim().toLowerCase();
+      const { data: existingId, error: lookupError } = await db.rpc('account_request_user', {
+        p_request_id: request.id,
+      });
       if (lookupError) throw lookupError;
+      const created = !existingId;
       let targetUser = existingId ? { id: existingId } : null;
       if (!targetUser) {
         const invited = await db.auth.admin.inviteUserByEmail(email, {
-          data: { display_name: request.display_name },
+          data: { display_name: approval.display_name },
           redirectTo: accountSetupUrl(Deno.env.get('JIC_SITE_URL')),
         });
         if (invited.error || !invited.data.user)
           throw new Error(invited.error?.message || 'Invitation could not be created.');
         targetUser = invited.data.user;
       }
-      const { error: resolveError } = await db.rpc('resolve_account_request', {
-        p_actor: user.id, p_request: request.id, p_target: targetUser.id,
-        p_permissions: access.permissions, p_kinds: access.staff_kinds, p_approve: true,
+      const { error: resolveError } = await db.rpc('complete_account_request_review', {
+        p_actor: user.id,
+        p_request: request.id,
+        p_target: targetUser.id,
+        p_token: reviewToken,
       });
       if (resolveError) throw resolveError;
-      return Response.json({ ok: true }, { headers });
+      return Response.json({ ok: true, created }, { headers });
     }
     if (body.action === 'invite') {
-      const setup = accountSetupUrl(Deno.env.get('JIC_SITE_URL'));
-      const access = validateDelegation(actor, validateAccess(body));
-      const email = String(body.email || '')
-        .trim()
-        .toLowerCase();
-      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-        throw new Error('Enter a valid email address.');
-      const name = String(body.display_name || email.split('@')[0])
-        .trim()
-        .slice(0, 120);
-      const { data, error } = await db.auth.admin.inviteUserByEmail(email, {
-        data: { display_name: name },
-        redirectTo: setup,
-      });
-      if (error || !data.user)
-        throw new Error(error?.message || 'Invitation could not be created.');
-      // The database rechecks delegation under row locks. A failed grant leaves the new account without access.
-      const { error: grantError } = await db.rpc('manage_staff_access', {
-        actor: user.id,
-        target: data.user.id,
-        new_permissions: access.permissions,
-        new_kinds: access.staff_kinds,
-        enabled: true,
-      });
-      if (grantError)
-        throw new Error(
-          'Invitation sent, but permissions were not saved. Open this account and save its access.',
-        );
-      return Response.json({ ok: true }, { headers });
+      return Response.json(
+        { error: 'New accounts require an account request. Review it in Pending requests.' },
+        { status: 403, headers },
+      );
     }
     if (typeof body.user_id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.user_id))
       throw new Error('Choose a staff account.');
@@ -132,15 +158,13 @@ Deno.serve(async (req) => {
         redirectTo: setup,
       });
       if (sendError) throw sendError;
-      await db
-        .from('audit_log')
-        .insert({
-          actor_id: user.id,
-          actor_name: actor.display_name || 'Staff',
-          table_name: 'profiles',
-          record_id: target.id,
-          action: 'SEND_SETUP',
-        });
+      await db.from('audit_log').insert({
+        actor_id: user.id,
+        actor_name: actor.display_name || 'Staff',
+        table_name: 'profiles',
+        record_id: target.id,
+        action: 'SEND_SETUP',
+      });
       return Response.json({ ok: true }, { headers });
     }
     const args: Record<string, unknown> = { actor: user.id, target: target.id };

@@ -58,7 +58,15 @@ External resources use clearly labelled NHS, GOV.UK and National Careers Service
 
 ## Page consistency review
 
-Inner pages now use a plain pearl or navy canvas, with one heading scale, restrained gold selection states and consistent borders. The photographic background remains on Home. Main content follows a short introduction, direct choices, selected details and optional related content. Content surfaces are opaque; text and controls no longer compete with a full-page photograph.
+Inner pages use a pearl or navy canvas, with one heading scale, restrained gold selection states and consistent borders. The photographic background remains on Home. Main content follows a short introduction, direct choices, selected details and optional related content. Text and controls sit on high-opacity surfaces; the glass preference adds a small amount of transparency without placing reading text over a full-page photograph.
+
+### Fajr-inspired page family
+
+`styles/journey-design.css` carries the Fajr page's deep teal, warm gold and serif heading style into public service and learning pages. Use `jic-journey` on the page root, `jic-journey-hero` on the existing introduction, `jic-journey-panel` on a bounded tool or selected content section, and `jic-journey-switch` on a compact choice row. Introductions remain short, with practical actions above secondary information. These classes do not change account permissions, published content, enquiry forms or payment behaviour.
+
+Community Hub keeps search and urgent service links before its filtered directory. Nikah puts booking choices together and keeps venue groups inside one panel. Funeral support keeps calling and arrangements first; a facility without a published photograph uses its compact icon and description instead of an empty image area. Ramadan keeps its live countdown, prayer timetable, meal information and reading tools, with closer spacing and shared surfaces.
+
+Glass panels use at least 91% of the semantic surface colour. The solid appearance preference, reduced transparency and increased contrast restore opaque surfaces and remove blur. Decorative hero lines are non-interactive. Narrow layouts preserve 44px controls and readable type; the content, filters and existing deep links keep their original meaning.
 
 Support, family and careers pages use compact topic buttons followed by one selected description and a Guide me action. Temporary choices and answers remain in component memory and reset on departure. Youth and Madrassah destinations use short cards; extra Madrassah background is expandable. Programme notices are compact rows with the original full poster viewer. Giving groups the amount selection and bank information without a duplicate hero action; single-option Ramadan pages avoid linking to themselves. Reading controls are expandable, and prayer overlays start hidden on inner pages outside the main timetable views.
 

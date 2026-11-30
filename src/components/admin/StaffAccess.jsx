@@ -1,44 +1,53 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Search, UserPlus } from 'lucide-react';
+import { RefreshCw, Search, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { useRegisterAdminSave } from '@/context/AdminSaveContext';
 import { supabase } from '@/lib/supabaseClient';
 import AccessChecklist from '@/features/access/AccessChecklist';
 import DeleteAccount from '@/features/access/DeleteAccount';
 import AccountRoster from '@/features/access/AccountRoster';
+import AccountRequests from '@/features/access/AccountRequests';
+import '@/features/access/account-requests.css';
 import { collectPages } from '@/lib/formDownloads';
 import { canManageAccount, PERMISSIONS } from '../../../supabase/functions/_shared/access.js';
 
-const emptyAccess = () => ({ permissions: [], staff_kinds: [] });
 export default function StaffAccess() {
   const { user, profile, can, isOwner } = useAuth();
   const allowed = can('users');
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
-  const [access, setAccess] = useState(emptyAccess);
-  const [inviteOpen, setInviteOpen] = useState(false);
   const [pending, setPending] = useState({});
   const [requests, setRequests] = useState([]);
   const [requestDrafts, setRequestDrafts] = useState({});
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState('');
-  const [tab, setTab] = useState('accounts');
+  const [tab, setTab] = useState('requests');
+  const [requestError, setRequestError] = useState(false);
+  const [requestsTotal, setRequestsTotal] = useState(null);
+  const [requestOffset, setRequestOffset] = useState(0);
+  const [requestsHasMore, setRequestsHasMore] = useState(false);
+  const [accountsError, setAccountsError] = useState(false);
   const [query, setQuery] = useState('');
   const [accountFilter, setAccountFilter] = useState('all');
   const inFlight = useRef(false);
   const load = useCallback(async () => {
-    const data = await collectPages(async (offset, size) => {
-      const result = await supabase
-        .from('profiles')
-        .select('id,display_name,is_owner,is_active,permissions,staff_kinds')
-        .order('id')
-        .range(offset, offset + size - 1);
-      if (result.error) throw result.error;
-      return result.data || [];
-    });
-    setRows(data);
+    setAccountsError(false);
+    try {
+      const data = await collectPages(async (offset, size) => {
+        const result = await supabase
+          .from('profiles')
+          .select('id,display_name,is_owner,is_active,permissions,staff_kinds')
+          .order('id')
+          .range(offset, offset + size - 1);
+        if (result.error) throw result.error;
+        return result.data || [];
+      });
+      setRows(data);
+    } catch (error) {
+      setAccountsError(true);
+      throw error;
+    }
   }, []);
   const invoke = useCallback(async (body) => {
     const { data, error } = await supabase.functions.invoke('manage-user', { body });
@@ -52,20 +61,27 @@ export default function StaffAccess() {
     if (!data?.ok) throw new Error(data?.error || 'The request could not be completed.');
     return data;
   }, []);
-  const loadRequests = useCallback(async () => {
-    const result = await invoke({ action: 'list_access_requests' });
-    setRequests(result.requests || []);
-  }, [invoke]);
+  const loadRequests = useCallback(
+    async (offset = 0) => {
+      setRequestError(false);
+      try {
+        const result = await invoke({ action: 'list_access_requests', offset, limit: 25 });
+        const next = Array.isArray(result.requests) ? result.requests : [];
+        setRequests(next);
+        setRequestsTotal(Number.isSafeInteger(result.count) ? result.count : null);
+        setRequestOffset(offset);
+        setRequestsHasMore(result.has_more === true);
+      } catch (error) {
+        setRequestError(true);
+        throw error;
+      }
+    },
+    [invoke],
+  );
   useEffect(() => {
     if (!allowed) return;
-    Promise.all([load(), loadRequests()])
-      .catch(() =>
-        setNotice({
-          error: true,
-          text: 'People or access requests could not be loaded. Please refresh.',
-        }),
-      )
-      .finally(() => setLoading(false));
+    setLoading(true);
+    Promise.allSettled([load(), loadRequests()]).finally(() => setLoading(false));
   }, [allowed, load, loadRequests]);
   const run = useCallback(async (action, work, rethrow = false) => {
     if (inFlight.current) {
@@ -114,30 +130,51 @@ export default function StaffAccess() {
   const approveRequest = async (request) => {
     const draft = requestDrafts[request.id] || { permissions: [], staff_kinds: [] };
     await run(`approve-${request.id}`, async () => {
-      await invoke({ action: 'approve_access_request', request_id: request.id, ...draft });
-      setNotice({ text: 'Request approved. Access has been updated.' });
-      await Promise.all([load(), loadRequests()]);
+      let result;
+      try {
+        result = await invoke({
+          action: 'approve_access_request',
+          request_id: request.id,
+          // Retries use the server's recorded approval, never an unsaved local draft.
+          ...(request.status === 'approving' ? {} : draft),
+        });
+      } catch (error) {
+        // An invitation may have started before a network error. Reload the processing
+        // state so it cannot be mistaken for a fresh request that can still be declined.
+        await Promise.allSettled([loadRequests(requestOffset)]);
+        throw error;
+      }
+      setRequests((current) => current.filter((item) => item.id !== request.id));
+      setRequestDrafts((current) => {
+        const next = { ...current };
+        delete next[request.id];
+        return next;
+      });
+      setNotice({
+        text:
+          result.created === true
+            ? 'Account created and invitation sent. The selected access is ready for them.'
+            : result.created === false
+              ? 'Request approved. Selected permissions were added to the existing account.'
+              : 'Request approved. New accounts receive an invitation; existing account access is updated.',
+      });
+      await Promise.allSettled([
+        load(),
+        loadRequests(requests.length === 1 ? Math.max(0, requestOffset - 25) : requestOffset),
+      ]);
     });
   };
   const rejectRequest = async (request) => {
     await run(`reject-${request.id}`, async () => {
-      await invoke({ action: 'reject_access_request', request_id: request.id });
+      try {
+        await invoke({ action: 'reject_access_request', request_id: request.id });
+      } catch (error) {
+        await Promise.allSettled([loadRequests(requestOffset)]);
+        throw error;
+      }
       setRequests((current) => current.filter((item) => item.id !== request.id));
-      setNotice({ text: 'Request declined.' });
-    });
-  };
-  const invite = (event) => {
-    event.preventDefault();
-    run('invite', async () => {
-      await invoke({ action: 'invite', email: email.trim(), display_name: name.trim(), ...access });
-      setEmail('');
-      setName('');
-      setAccess(emptyAccess());
-      setInviteOpen(false);
-      setNotice({
-        text: 'Invitation sent. The recipient can set their password using the email link.',
-      });
-      await load();
+      setNotice({ text: 'Request declined. No account or access was created.' });
+      await loadRequests(requests.length === 1 ? Math.max(0, requestOffset - 25) : requestOffset);
     });
   };
   const shownRows = rows.filter(
@@ -147,8 +184,8 @@ export default function StaffAccess() {
         .toLowerCase()
         .includes(query.trim().toLowerCase()) &&
       (accountFilter === 'all' ||
-        (accountFilter === 'staff' && (row.is_owner || row.permissions.length > 0)) ||
-        (accountFilter === 'members' && !row.is_owner && !row.permissions.length) ||
+        (accountFilter === 'staff' && (row.is_owner || (row.permissions || []).length > 0)) ||
+        (accountFilter === 'members' && !row.is_owner && !(row.permissions || []).length) ||
         (accountFilter === 'disabled' && !row.is_active)),
   );
   const openAccess = (id) => {
@@ -158,8 +195,21 @@ export default function StaffAccess() {
   };
   return (
     <div className="admin-staff-access">
-      <h2>Accounts & members</h2>
-      <p>Keep member details, staff access and account requests organised in one place.</p>
+      <header className="account-manager-heading">
+        <div className="account-manager-title">
+          <span className="account-manager-icon">
+            <Users size={24} aria-hidden="true" />
+          </span>
+          <div>
+            <p className="admin-eyebrow">PEOPLE & ACCESS</p>
+            <h2>Accounts</h2>
+            <p>Review sign-ups, create accounts and choose what each person can access.</p>
+          </div>
+        </div>
+        <Link className="admin-button" to="/account/request">
+          Open sign-up page
+        </Link>
+      </header>
       {notice && (
         <p
           className={notice.error ? 'admin-error' : 'admin-success'}
@@ -171,79 +221,24 @@ export default function StaffAccess() {
       <div className="admin-heading admin-staff-list-heading">
         <div>
           <h3>
-            {rows.length} accounts · {requests.length} access requests
+            {loading
+              ? 'Loading accounts…'
+              : accountsError
+                ? 'Account total unavailable'
+                : `${rows.length} accounts`}
           </h3>
-          <p>
-            Members create an account through the public sign-in page. Staff invitations are managed
-            here.
-          </p>
+          <p>New accounts start with a sign-up request. Review it before creating the account.</p>
         </div>
-        <button
-          type="button"
-          className="admin-button primary"
-          aria-expanded={inviteOpen}
-          onClick={() => setInviteOpen((value) => !value)}
-        >
-          <UserPlus size={18} />
-          {inviteOpen ? 'Close invitation' : 'Invite a person'}
-        </button>
       </div>
-      {inviteOpen && (
-        <form onSubmit={invite} className="admin-panel admin-staff-invite-inline">
-          <fieldset disabled={Boolean(busy)}>
-            <div className="admin-access-grid">
-              <label>
-                Name
-                <input
-                  autoComplete="name"
-                  maxLength={120}
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                />
-              </label>
-              <label>
-                Email
-                <input
-                  required
-                  type="email"
-                  autoComplete="email"
-                  maxLength={254}
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                />
-              </label>
-            </div>
-            <details className="admin-staff-invite-access" open>
-              <summary>Role & access</summary>
-              <AccessChecklist actor={profile} value={access} onChange={setAccess} />
-            </details>
-            <div className="admin-actions">
-              <button className="admin-button primary">
-                <UserPlus size={18} />
-                {busy === 'invite' ? 'Sending…' : 'Send invitation'}
-              </button>
-              <button
-                type="button"
-                className="admin-button"
-                onClick={() => {
-                  setInviteOpen(false);
-                  setEmail('');
-                  setName('');
-                  setAccess(emptyAccess());
-                }}
-              >
-                Cancel
-              </button>
-            </div>
-          </fieldset>
-        </form>
-      )}
 
       <div className="account-admin-tabs" role="group" aria-label="Accounts and members areas">
         {[
+          [
+            'requests',
+            `Pending requests${loading || requestError ? '' : ` (${requestsTotal ?? requests.length})`}`,
+          ],
           ['accounts', 'Accounts & members'],
           ['access', 'Access & permissions'],
-          ['requests', `Requests (${requests.length})`],
           ...(isOwner ? [['data', 'Import & export']] : []),
         ].map(([id, label]) => (
           <button
@@ -304,21 +299,39 @@ export default function StaffAccess() {
         </section>
       )}
       {tab === 'requests' && (
-        <>
-          <AccessRequests
-            requests={requests}
-            drafts={requestDrafts}
-            setDrafts={setRequestDrafts}
-            busy={busy}
-            actor={profile}
-            onApprove={approveRequest}
-            onReject={rejectRequest}
-          />
-          {!requests.length && <p>No account access requests are waiting.</p>}
-        </>
+        <AccountRequests
+          requests={requests}
+          drafts={requestDrafts}
+          setDrafts={setRequestDrafts}
+          busy={busy}
+          loading={loading}
+          loadError={requestError}
+          total={requestsTotal}
+          offset={requestOffset}
+          hasMore={requestsHasMore}
+          actor={profile}
+          onPage={(offset) => run('requests', () => loadRequests(offset))}
+          onRefresh={() => run('requests', () => loadRequests(requestOffset))}
+          onApprove={approveRequest}
+          onReject={rejectRequest}
+        />
       )}
       {tab === 'access' && (
         <>
+          {accountsError && (
+            <p role="alert" className="admin-error">
+              Accounts could not be loaded.{' '}
+              <button
+                type="button"
+                className="admin-button"
+                disabled={Boolean(busy)}
+                onClick={() => run('accounts', load)}
+              >
+                <RefreshCw size={16} aria-hidden="true" />
+                Try again
+              </button>
+            </p>
+          )}
           <div className="account-access-intro">
             <h3>Access & permissions</h3>
             <p>
@@ -486,59 +499,5 @@ export default function StaffAccess() {
         </>
       )}
     </div>
-  );
-}
-
-function AccessRequests({ requests, drafts, setDrafts, busy, actor, onApprove, onReject }) {
-  if (!requests.length) return null;
-  return (
-    <section className="admin-access-requests" aria-labelledby="access-requests-title">
-      <div className="admin-heading">
-        <div>
-          <span className="admin-eyebrow">PENDING</span>
-          <h3 id="access-requests-title">Account requests</h3>
-        </div>
-        <span className="admin-hint">{requests.length} waiting</span>
-      </div>
-      {requests.map((request) => {
-        const value = drafts[request.id] || { permissions: [], staff_kinds: [] };
-        return (
-          <article className="admin-panel admin-access-request" key={request.id}>
-            <div>
-              <h4>{request.display_name}</h4>
-              <p>
-                {request.email} · {request.requested_role.replace('_', ' ')}
-              </p>
-              {request.requested_features?.length > 0 && (
-                <p className="admin-hint">Asked for: {request.requested_features.join(', ')}</p>
-              )}
-              {request.message && <p>{request.message}</p>}
-            </div>
-            <AccessChecklist
-              actor={actor}
-              value={value}
-              onChange={(next) => setDrafts((current) => ({ ...current, [request.id]: next }))}
-              disabled={Boolean(busy)}
-            />
-            <div className="admin-actions">
-              <button
-                className="admin-button primary"
-                disabled={Boolean(busy)}
-                onClick={() => onApprove(request)}
-              >
-                Approve access
-              </button>
-              <button
-                className="admin-button"
-                disabled={Boolean(busy)}
-                onClick={() => onReject(request)}
-              >
-                Decline
-              </button>
-            </div>
-          </article>
-        );
-      })}
-    </section>
   );
 }

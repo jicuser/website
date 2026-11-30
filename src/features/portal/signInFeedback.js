@@ -20,18 +20,11 @@ export function isEmailRateLimit(error) {
   );
 }
 
-/** Keep account creation explicit and send only the member's chosen display name. */
-export function portalEmailOptions(mode, email, name, origin, destination = '') {
-  if (!['email', 'create'].includes(mode)) throw new Error('Choose an email sign-in method.');
-  const options = magicLinkOptions(email, origin, destination);
-  if (mode === 'create') {
-    const displayName = String(name || '').trim();
-    if (displayName.length < 2 || displayName.length > 120)
-      throw new Error('Enter your name using 2–120 characters.');
-    options.options.shouldCreateUser = true;
-    options.options.data = { display_name: displayName };
-  }
-  return options;
+/** Email sign-in can only open an existing account. Creation requires admin approval. */
+export function portalEmailOptions(mode, email, _name, origin, destination = '') {
+  if (mode !== 'email')
+    throw new Error('Request an account so the JIC team can review your access.');
+  return magicLinkOptions(email, origin, destination);
 }
 
 /** Never repeat provider messages that could disclose whether an account exists. */

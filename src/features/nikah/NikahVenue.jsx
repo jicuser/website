@@ -96,11 +96,11 @@ export default function NikahVenue({ venue, selectedGroup, onGroupChange, headin
   const group = available.some(([id]) => id === requested) ? requested : available[0]?.[0];
   if (!available.length) return null;
   return (
-    <section id="facilities" className="nikah-venue" aria-labelledby="nikah-venue-title">
+    <section id="facilities" className="nikah-venue jic-journey-panel" aria-labelledby="nikah-venue-title">
       <div className="nikah-venue-header">
         <h2 id="nikah-venue-title" ref={headingRef} tabIndex={-1}>At the masjid</h2>
         <p>Explore our spaces and facilities for your Nikah.</p>
-        <div className="nikah-venue-switch" role="group" aria-label="Explore the venue">
+        <div className="nikah-venue-switch jic-journey-switch" role="group" aria-label="Explore the venue">
           {available.map(([id, label, Icon]) => (
             <button
               key={id}

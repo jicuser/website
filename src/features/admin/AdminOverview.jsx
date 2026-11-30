@@ -33,6 +33,19 @@ export default function AdminOverview({ onChoose, icons }) {
   const tasks = findAdminTasks(ADMIN_SECTIONS, auth.can);
   const filtered = findAdminTasks(tasks, auth.can, search);
   const cards = [
+    ...(auth.can('users')
+      ? [
+          {
+            id: 'users',
+            title: 'Account requests to review',
+            detail: 'Sign-ups waiting for account creation and access',
+            empty: 'No account requests waiting.',
+            action: 'Review accounts',
+            value: result.data.accounts?.value,
+            failed: result.data.accounts?.error,
+          },
+        ]
+      : []),
     ...(auth.can('forms')
       ? [
           {

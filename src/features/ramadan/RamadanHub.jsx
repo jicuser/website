@@ -31,6 +31,7 @@ import {
 } from './programme';
 import useRamadanTimetable from './useRamadanTimetable';
 import '@/styles/ramadan-hub.css';
+import '@/styles/journey-design.css';
 
 const QuranReadingPlan = lazy(() => import('@/components/worship/ConnectedQuranPlan'));
 const sponsorshipIcons = { iftar: Moon, suhoor: Sun, daily: Heart };
@@ -95,14 +96,14 @@ export default function RamadanHub({ state }) {
     }
   }
   return (
-    <div className="ramadan-hub">
+    <div className="ramadan-hub jic-journey">
       <PageMetadata
         title="Ramadan at JIC"
         description="Ramadan prayer times, Iftar arrangements, a daily Qur’an reading plan and ways to give at Jamatia Islamic Centre."
       />
-      <section className="ramadan-hub-hero">
+      <section className="ramadan-hub-hero jic-journey-hero">
         <div className="ramadan-hub-hero-copy">
-          <p className="ramadan-hub-eyebrow">
+          <p className="ramadan-hub-eyebrow jic-journey-kicker">
             <Moon size={16} aria-hidden="true" />
             Ramadan at Jamatia Islamic Centre
           </p>
@@ -168,7 +169,7 @@ export default function RamadanHub({ state }) {
           )}
         </div>
       </section>
-      <nav className="ramadan-hub-nav" aria-label="Ramadan page">
+      <nav className="ramadan-hub-nav jic-journey-switch" aria-label="Ramadan page">
         <a href="#ramadan-times">
           <Clock3 size={17} />
           Timetable
@@ -206,7 +207,7 @@ export default function RamadanHub({ state }) {
         </p>
       )}
       {programme.announcement && (
-        <aside className="ramadan-hub-announcement">
+        <aside className="ramadan-hub-announcement jic-journey-panel">
           <CalendarDays size={21} aria-hidden="true" />
           <p>{programme.announcement}</p>
         </aside>
@@ -268,7 +269,7 @@ export default function RamadanHub({ state }) {
             ['Iftar', 'Maghrib begins', selected?.maghrib_begins, Moon],
             ['Isha jamaah', 'Congregation', selected?.isha_jamah, Moon],
           ].map(([title, subtitle, time, Icon]) => (
-            <article key={title}>
+            <article key={title} className={title === 'Iftar' ? undefined : 'jic-journey-panel'}>
               <Icon size={20} aria-hidden="true" />
               <span>{title}</span>
               <strong>{displayTime(time)}</strong>
@@ -291,7 +292,7 @@ export default function RamadanHub({ state }) {
           </p>
         )}
         {!timetable.rows.length ? (
-          <div className="ramadan-hub-empty">
+          <div className="ramadan-hub-empty jic-journey-panel">
             <CalendarDays size={26} aria-hidden="true" />
             <div>
               <h3>
@@ -307,7 +308,7 @@ export default function RamadanHub({ state }) {
             </Link>
           </div>
         ) : (
-          <details className="ramadan-full-timetable">
+          <details className="ramadan-full-timetable jic-journey-panel">
             <summary>
               View the full Ramadan timetable <CalendarDays size={18} />
             </summary>
@@ -384,7 +385,7 @@ export default function RamadanHub({ state }) {
         id="ramadan-iftar"
         aria-label="Iftar and Taraweeh"
       >
-        <article className="ramadan-visit-card">
+        <article className="ramadan-visit-card jic-journey-panel">
           <p className="ramadan-hub-eyebrow">
             <MapPin size={17} />
             Come together
@@ -453,7 +454,7 @@ export default function RamadanHub({ state }) {
           {choices.map(([kind, title]) => {
             const Icon = sponsorshipIcons[kind];
             return (
-              <Link className="ramadan-giving-card" to={RAMADAN_PATHS[kind]} key={kind}>
+              <Link className="ramadan-giving-card jic-journey-panel" to={RAMADAN_PATHS[kind]} key={kind}>
                 <Icon size={23} />
                 <h3>{title}</h3>
                 <p>

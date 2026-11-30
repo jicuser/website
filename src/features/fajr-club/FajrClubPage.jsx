@@ -465,7 +465,7 @@ export default function FajrClubPage() {
               </a>
               {!accountLoading && config.showJourney && (
                 <Link to="/portal?view=fajr">
-                  {user ? 'My JIC & family journeys' : 'Create an account or sign in'}
+                  {user ? 'My JIC & family journeys' : 'Request an account or sign in'}
                   <ArrowRight size={15} aria-hidden="true" />
                 </Link>
               )}
@@ -543,10 +543,10 @@ export default function FajrClubPage() {
             <p>
               {user
                 ? 'Your journey is linked to your JIC account. Manage your own progress and linked family profiles in My JIC.'
-                : 'Trying the journey here? Steps stay on this browser. Create a JIC account for a separate, private journey you can return to on another device.'}
+                : 'Trying the journey here? Steps stay on this browser. Request a JIC account for a separate, private journey you can return to on another device after approval.'}
             </p>
             <Link to="/portal?view=fajr" className="fajr-text-button">
-              {user ? 'Open My JIC' : 'Create account / sign in'}
+              {user ? 'Open My JIC' : 'Request account / sign in'}
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>

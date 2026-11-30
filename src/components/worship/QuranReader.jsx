@@ -36,6 +36,8 @@ import useMemberJourney from '@/features/portal/useMemberJourney';
 import ReadingControls from './ReadingControls';
 import '@/styles/worship-readers.css';
 import '@/styles/quran-reader.css';
+import '@/styles/journey-design.css';
+import '@/styles/journey-learning.css';
 
 export default function QuranReader() {
   const auth = useAuth();
@@ -338,16 +340,16 @@ export default function QuranReader() {
 
   return (
     <section
-      className="worship-reading jic-quran-reading"
+      className="worship-reading jic-quran-reading jic-journey"
       style={{ '--worship-arabic-size': `${preferences.fontSize}px` }}
     >
-      <header className="jic-guide-heading jic-quran-heading">
+      <header className="jic-guide-heading jic-quran-heading jic-journey-hero">
         <Link to="/worship" className="worship-back-link">
           <ChevronLeft size={15} aria-hidden="true" /> Read &amp; Learn
         </Link>
         <div className="jic-quran-title-row">
           <div>
-            <p className="jic-quran-eyebrow">Read. Reflect. Return.</p>
+            <p className="jic-quran-eyebrow jic-journey-kicker">Read. Reflect. Return.</p>
             <h1>Read Qur’an</h1>
           </div>
           <span className="jic-quran-title-icon">
@@ -356,7 +358,7 @@ export default function QuranReader() {
         </div>
         <p>A clear space for your daily reading. Uthmani Arabic with English translation.</p>
       </header>
-      <div className="worship-reader jic-quran-reader">
+      <div className="worship-reader jic-quran-reader jic-journey-panel">
         <div className="worship-quran-navigation">
           <label className="jic-quran-search">
             Search surahs

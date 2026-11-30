@@ -1,5 +1,10 @@
 project_id = "jic-website"
 
+[auth]
+# Requests are reviewed in Admin; only the protected invitation flow creates users.
+# Apply the same setting in hosted Auth configuration; frontend deployment does not apply it.
+enable_signup = false
+
 [functions.salah-reminders]
 # Scheduler uses its dedicated Vault proof; visitor writes use a private device
 # capability. Public configuration contains only readiness and the VAPID public key.

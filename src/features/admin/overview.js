@@ -70,5 +70,17 @@ export async function loadAdminOverview(client, { can, certificatesEnabled, sign
     });
   if (certificatesEnabled && can('certificates'))
     add('certificates', () => count('certificate_requests', [['status', 'pending']]));
+  if (can('users'))
+    add('accounts', async () => {
+      const result = await client.functions.invoke('manage-user', {
+        body: { action: 'list_access_requests', offset: 0, limit: 1 },
+        signal,
+      });
+      if (result.error || result.data?.ok !== true) throw new Error('Account requests unavailable');
+      const pending = result.data.count;
+      if (!Number.isSafeInteger(pending) || pending < 0)
+        throw new Error('Account request total unavailable');
+      return pending;
+    });
   return Object.fromEntries(await Promise.all(jobs));
 }

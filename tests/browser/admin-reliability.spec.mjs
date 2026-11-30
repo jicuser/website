@@ -29,7 +29,7 @@ test('admin overview searches available tasks and mobile switching opens the cho
     page.locator('.admin-tool-list').getByRole('button', { name: 'Prayer times', exact: true }),
   ).toBeVisible();
   await expect(
-    page.locator('.admin-tool-list').getByRole('button', { name: 'People & access', exact: true }),
+    page.locator('.admin-tool-list').getByRole('button', { name: 'Accounts', exact: true }),
   ).toHaveCount(0);
   await page.getByRole('searchbox', { name: 'Find an admin task' }).fill('');
   await page.screenshot({ path: testInfo.outputPath('admin-overview-mobile.png'), fullPage: true });
@@ -919,36 +919,40 @@ test('phone account menu survives a null-focus blur and light mode persists', as
   await expect(page.locator('.admin-console')).toHaveCSS('background-color', 'rgb(240, 237, 228)');
 });
 
-test('adding a volunteer previews exact access and sends only selected permissions', async ({
+test('accounts start with requests while an existing volunteer can receive exact selected access', async ({
   page,
 }, testInfo) => {
   const evidence = await openAdmin(page, { section: 'users' });
-  await page.getByRole('button', { name: 'Invite a person', exact: true }).click();
-  const form = page.locator('.admin-staff-invite-inline');
-  await form.getByLabel('Name', { exact: true }).fill('Example volunteer');
-  await form.getByLabel('Email', { exact: true }).fill('volunteer@example.invalid');
-  await expect(form.locator('.admin-access-preview')).toContainText('Portal only');
-  await form.getByRole('checkbox', { name: 'Volunteer', exact: true }).check();
-  await expect(form.locator('.admin-access-preview')).toContainText('Portal only');
-  await form
+  await expect(page.getByRole('button', { name: 'Invite a person', exact: true })).toHaveCount(0);
+  await expect(page.locator('.admin-staff-invite-inline')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Open sign-up page', exact: true })).toHaveAttribute(
+    'href',
+    '/account/request',
+  );
+  await page.getByRole('button', { name: 'Access & permissions', exact: true }).click();
+  const account = page.locator('.admin-staff-access details').filter({ hasText: 'Test staff' });
+  await account.locator(':scope > summary').click();
+  await expect(account.locator('.admin-access-preview')).toContainText('Portal only');
+  await account.getByRole('checkbox', { name: 'Volunteer', exact: true }).check();
+  await expect(account.locator('.admin-access-preview')).toContainText('Portal only');
+  await account
     .locator('.admin-permission-group > summary')
     .filter({ hasText: 'Prayer & screens' })
     .click();
-  await form.getByRole('checkbox', { name: 'TV scenes and device inputs', exact: true }).check();
-  await expect(form.locator('.admin-access-preview')).toHaveText(
+  await account.getByRole('checkbox', { name: 'TV scenes and device inputs', exact: true }).check();
+  await expect(account.locator('.admin-access-preview')).toHaveText(
     'Staff areas: Prayer & display guide, TV screens.',
   );
   await page.screenshot({
-    path: testInfo.outputPath('invite-volunteer-access.png'),
+    path: testInfo.outputPath('existing-volunteer-access.png'),
     fullPage: true,
   });
-  await form.getByRole('button', { name: 'Send invitation', exact: true }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Invitation sent' })).toBeVisible();
+  await account.getByRole('button', { name: 'Save permissions', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Permissions saved.' })).toBeVisible();
   expect(evidence.writes).toEqual([
     {
-      action: 'invite',
-      email: 'volunteer@example.invalid',
-      display_name: 'Example volunteer',
+      action: 'set_permissions',
+      user_id: member.id,
       permissions: ['tv'],
       staff_kinds: ['volunteer'],
     },
@@ -1021,7 +1025,7 @@ for (const [role, actor, tool] of [
         exact: true,
       }),
     ).toHaveCount(role === 'TV volunteer' ? 1 : 0);
-    await expect(page.getByRole('button', { name: 'People & access', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Accounts', exact: true })).toHaveCount(0);
     await page.screenshot({
       path: testInfo.outputPath(`staff-home-${role.replaceAll(' ', '-')}.png`),
       fullPage: true,

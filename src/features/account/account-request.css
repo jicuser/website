@@ -1,0 +1,211 @@
+.account-request-form {
+  min-width: 0;
+}
+.account-request-form .account-request-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0;
+  margin: 18px 0 24px;
+  list-style: none;
+}
+.account-request-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  min-width: 0;
+  border: 1px solid hsl(var(--border) / 0.65);
+  border-radius: 12px;
+  background: hsl(var(--card) / 0.58);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.account-request-steps svg {
+  flex: 0 0 auto;
+  color: hsl(var(--primary));
+}
+.account-request-form fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.account-request-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.account-request-form .workspace-field,
+.account-request-form input,
+.account-request-form select,
+.account-request-form textarea {
+  font-size: 1rem;
+}
+.account-request-form .account-request-options {
+  padding: 0 16px 14px;
+  border: 1px solid hsl(var(--border) / 0.7);
+  background: hsl(var(--card) / 0.35);
+  border-radius: 12px;
+}
+.account-request-options summary {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  cursor: pointer;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.account-request-options summary::after {
+  content: '+';
+  font-size: 1.25rem;
+}
+.account-request-options[open] summary::after {
+  content: '−';
+}
+.account-request-options summary span {
+  font-size: 0.875rem;
+  font-weight: 400;
+  margin-left: auto;
+  color: hsl(var(--muted-foreground));
+}
+.account-request-options:not([open]) {
+  padding-bottom: 0;
+}
+.account-request-options summary::-webkit-details-marker {
+  display: none;
+}
+.account-request-options summary:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+.account-request-options legend {
+  font-size: 0.875rem;
+  margin: 8px 0;
+}
+.account-request-features {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.account-request-features .workspace-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px;
+  font-size: 0.875rem;
+  border-radius: 8px;
+  background: hsl(var(--card) / 0.45);
+}
+.account-request-form .workspace-check input {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  accent-color: #28605e;
+}
+.account-request-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.6;
+  font-size: 0.875rem;
+}
+.account-request-consent input {
+  margin-top: 3px;
+}
+.account-request-form .account-request-submit {
+  width: 100%;
+  background: #e7c38a;
+  color: #123843;
+  border-color: #e7c38a;
+  font-size: 1rem;
+  font-weight: 700;
+  min-height: 48px;
+}
+.account-request-boundary {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  line-height: 1.6;
+  font-size: 0.875rem;
+}
+.account-request-boundary svg {
+  margin-top: 3px;
+  flex: 0 0 auto;
+}
+.account-request-error {
+  color: hsl(var(--destructive));
+  line-height: 1.6;
+}
+.account-request-receipt {
+  padding: 24px 0;
+  line-height: 1.7;
+}
+.account-request-receipt-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 14px;
+  border-radius: 18px;
+  background: #1c514a;
+  color: #f3d9ac;
+}
+.account-request-receipt h3 {
+  margin: 0 0 12px;
+}
+.account-request-receipt .workspace-button {
+  display: inline-flex;
+  margin-top: 18px;
+  text-decoration: none;
+}
+.account-request-page .workspace-request-layout {
+  max-width: 850px;
+}
+.account-request-page .account-request-panel {
+  background:
+    linear-gradient(130deg, hsl(var(--primary) / 0.06), transparent 65%), hsl(var(--card) / 0.84);
+  box-shadow: 0 16px 48px #0c303a0b;
+  backdrop-filter: blur(18px);
+}
+.account-request-page .workspace-header {
+  margin-bottom: 20px;
+}
+.account-request-page .workspace-header h1 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.12;
+  margin: 10px 0 14px;
+}
+.account-request-page .workspace-header .workspace-kicker {
+  font-size: 0.875rem;
+}
+.account-request-page .workspace-header .workspace-lead {
+  font-size: 1rem;
+}
+@media (max-width: 540px) {
+  .account-request-fields,
+  .account-request-features {
+    grid-template-columns: 1fr;
+  }
+  .account-request-steps li {
+    flex-direction: column;
+    text-align: center;
+    padding: 10px 5px;
+    gap: 7px;
+  }
+  .account-request-options summary {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .account-request-page .account-request-panel {
+    backdrop-filter: none;
+    background: hsl(var(--card));
+  }
+}

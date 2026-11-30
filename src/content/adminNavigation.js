@@ -263,13 +263,21 @@ export const ADMIN_SECTIONS = [
   },
   {
     id: 'users',
-    name: 'People & access',
+    name: 'Accounts',
     permission: 'users',
     group: 'People & accounts',
-    description: 'Manage member accounts, requests, profile imports and staff access.',
+    description:
+      'Review pending sign-ups, create accounts and assign access. Manage member details and imports.',
     keywords: [
       'users',
       'accounts',
+      'pending',
+      'request',
+      'requests',
+      'sign up',
+      'signup',
+      'approve',
+      'creation',
       'permissions',
       'members',
       'family',

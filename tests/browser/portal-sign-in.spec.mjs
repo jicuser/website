@@ -216,7 +216,7 @@ for (const width of [320, 390]) {
     expect((await help.boundingBox()).y).toBeGreaterThan(bounds.y + bounds.height);
     const createChoice = signIn
       .getByRole('group', { name: 'Account options', exact: true })
-      .getByRole('button', { name: 'Create account', exact: true });
+      .getByRole('button', { name: 'Request account', exact: true });
     await expect(createChoice).toBeVisible();
     expect((await createChoice.boundingBox()).y).toBeLessThan(
       (await signIn.getByLabel('Email address', { exact: true }).boundingBox()).y,
@@ -249,9 +249,9 @@ for (const width of [320, 390]) {
         document.documentElement.dataset.theme = mode;
         document.documentElement.classList.toggle('dark', mode === 'dark');
       }, theme);
-      await page.getByRole('button', { name: 'Create account', exact: true }).click();
+      await page.getByRole('button', { name: 'Request account', exact: true }).click();
       await expect(
-        page.getByRole('heading', { name: 'Create your JIC account', exact: true }),
+        page.getByRole('heading', { name: 'Request a JIC account', exact: true }),
       ).toBeVisible();
       await expect(page.getByLabel('Your name', { exact: true })).toBeVisible();
       await expect(page.locator('input[name="password"]')).toHaveCount(0);
@@ -265,51 +265,57 @@ for (const width of [320, 390]) {
   });
 }
 
-test('explicit signup preserves entered details after failure and waits for email verification', async ({
+test('account requests preserve details after failure and never create an Auth user', async ({
   page,
 }) => {
   const attempts = [];
+  const authWrites = [];
   await page.addInitScript(() => sessionStorage.setItem('jic-salawat-shown', '1'));
   await page.route('**/preview-api/**', async (route) => {
-    const url = new URL(route.request().url());
-    if (url.pathname.endsWith('/auth/v1/otp')) {
-      attempts.push({
-        body: route.request().postDataJSON(),
-        redirect: url.searchParams.get('redirect_to'),
-      });
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.pathname.includes('/auth/v1/') && request.method() !== 'GET')
+      authWrites.push(url.pathname);
+    if (url.pathname.endsWith('/functions/v1/request-access')) {
+      attempts.push(request.postDataJSON());
       await route.fulfill({
         status: attempts.length === 1 ? 503 : 200,
         contentType: 'application/json',
-        body: attempts.length === 1 ? '{"message":"Temporary service failure"}' : '{}',
+        body: attempts.length === 1 ? '{"error":"Request could not be saved"}' : '{"ok":true}',
       });
       return;
     }
     await route.fulfill({
       contentType: 'application/json',
-      body: url.pathname.endsWith('/auth/v1/settings') ? '{"external":{"google":false}}' : '[]',
+      body: url.pathname.endsWith('/auth/v1/settings')
+        ? '{"external":{"google":false},"disable_signup":true}'
+        : '[]',
     });
   });
   await page.goto('/portal?mode=create');
-  const form = page.getByRole('form', { name: 'Create a JIC account', exact: true });
+  const form = page.getByRole('form', { name: 'Request a JIC account', exact: true });
   await expect(form).toBeVisible();
   await form.getByLabel('Your name', { exact: true }).fill('New member');
   await form.getByLabel('Email address', { exact: true }).fill('new@example.test');
-  await form.getByRole('button', { name: 'Email my account link', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('account service is temporarily unavailable');
-  await expect(page.getByRole('status').filter({ hasText: 'Check your email' })).toHaveCount(0);
+  await form.getByRole('checkbox', { name: /I agree that JIC/ }).check();
+  await form.getByRole('button', { name: 'Send account request', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('request could not be saved');
   await expect(form.getByLabel('Your name', { exact: true })).toHaveValue('New member');
   await expect(form.getByLabel('Email address', { exact: true })).toHaveValue('new@example.test');
-  await form.getByRole('button', { name: 'Email my account link', exact: true }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Check your email' })).toContainText(
-    'verify your address',
-  );
+  await form.getByRole('button', { name: 'Send account request', exact: true }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Your request is with the JIC team' }),
+  ).toBeVisible();
   await expect(page.getByRole('main', { name: 'My JIC member home', exact: true })).toHaveCount(0);
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect(attempts).toHaveLength(2);
   for (const attempt of attempts) {
-    expect(attempt.body.create_user).toBe(true);
-    expect(attempt.body.data).toEqual({ display_name: 'New member' });
-    expect(attempt.redirect).toBe('http://127.0.0.1:4319/portal');
+    expect(attempt.display_name).toBe('New member');
+    expect(attempt.requested_role).toBe('member');
+    expect(attempt.email).toBe('new@example.test');
+    expect(attempt.consent).toBe(true);
+    expect(attempt.permissions).toBeUndefined();
+    expect(attempt.is_owner).toBeUndefined();
   }
-  await expect(form.getByRole('button', { name: /Request another link in/ })).toBeDisabled();
+  expect(authWrites).toEqual([]);
 });

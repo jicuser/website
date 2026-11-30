@@ -9,6 +9,11 @@ const normalise = (value) =>
 /** Common staff requests route to the existing permission-checked editor, not a write action. */
 const ACTION_INTENTS = [
   {
+    id: 'users',
+    pattern:
+      /\b(account|accounts|sign up|signup|registration)\b.*\b(request|requests|pending|approve|approval|create)\b|\b(request|requests|pending|approve|approval|create)\b.*\b(account|accounts|sign up|signup)\b/,
+  },
+  {
     id: 'team',
     pattern:
       /\b(founder|founders|committee|trustee|trustees|biography|team profile|staff profile)\b/,
@@ -60,7 +65,7 @@ export function findAdminTasks(sections, can, search = '') {
   const cleaned = normalise(search);
   const words = cleaned.split(/\s+/).filter(Boolean);
   const isAction =
-    /\b(add|create|make|change|edit|update|set|manage|remove|delete|show|publish|assign|open|find|new|download|print|import|export)\b/.test(
+    /\b(add|create|make|change|edit|update|set|manage|remove|delete|show|publish|assign|open|find|new|download|print|import|export|approve|review|pending|invite)\b/.test(
       cleaned,
     );
   const intent = ACTION_INTENTS.find(
