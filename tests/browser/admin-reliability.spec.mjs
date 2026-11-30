@@ -766,10 +766,18 @@ test('one Forms workspace includes Contact Us with accurate totals and keeps exi
     ],
   });
   const attention = page.locator('.admin-attention-grid > button');
-  await expect(attention).toHaveCount(1);
-  await expect(attention.locator('strong')).toHaveText('12');
-  await expect(attention).toHaveAccessibleName('Open forms: 12 form responses to review');
-  await attention.click();
+  // The account queue remains visible at a real zero; Forms has one combined total.
+  await expect(attention).toHaveCount(2);
+  await expect(attention.locator('strong')).toHaveText(['0', '12']);
+  await expect(attention.first()).toHaveAccessibleName(
+    'Review accounts: 0 account requests to review',
+  );
+  const formsAttention = attention.filter({
+    has: page.getByText('Form responses to review', { exact: true }),
+  });
+  await expect(formsAttention).toHaveCount(1);
+  await expect(formsAttention).toHaveAccessibleName('Open forms: 12 form responses to review');
+  await formsAttention.click();
   const contact = page.locator('.content-form-card').filter({ hasText: 'Contact Us' });
   await expect(contact).toContainText('9 waiting');
   await expect(
