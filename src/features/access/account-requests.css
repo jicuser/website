@@ -411,6 +411,134 @@
   font-size: 0.875rem;
   line-height: 1.7;
 }
+.account-request-scopes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+.account-request-scopes .admin-button[aria-pressed='true'] {
+  color: var(--jic-text);
+  border-color: var(--jic-gold-strong);
+  background: color-mix(in srgb, var(--jic-gold-strong) 12%, var(--jic-surface));
+}
+.account-request-delivery-options {
+  min-width: 0;
+  margin: 18px 0;
+  padding: 15px;
+  border: 1px solid var(--jic-border);
+  border-radius: 11px;
+}
+.account-request-delivery-options legend {
+  padding-inline: 5px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.account-request-delivery-options label {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  gap: 11px;
+  padding-block: 9px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.account-request-delivery-options label > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* The admin text-field rule also matches radios. Keep the native control small
+   while the full label remains the tap target; overflow shifts mobile hit testing. */
+.admin-console .account-request-review .account-request-delivery-options input[type='radio'] {
+  width: 18px;
+  max-width: 18px;
+  height: 18px;
+  min-height: 18px;
+  padding: 0;
+  margin: 3px 0 0;
+  border: 0;
+  accent-color: var(--jic-gold-strong);
+}
+.account-request-delivery-options strong,
+.account-request-delivery-options small {
+  display: block;
+  line-height: 1.6;
+}
+.account-request-delivery-options strong {
+  font-size: 0.9rem;
+}
+.account-request-delivery-options small {
+  color: var(--jic-text-secondary);
+  font-size: 0.8rem;
+}
+.account-setup-result {
+  padding: 24px;
+  border: 1px solid var(--jic-gold-strong);
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      ellipse at top right,
+      color-mix(in srgb, var(--jic-gold-strong) 12%, transparent),
+      transparent 70%
+    ),
+    var(--jic-surface);
+}
+.account-setup-result-icon {
+  color: var(--jic-gold-strong);
+  margin-bottom: 12px;
+}
+.account-setup-result h4 {
+  margin: 0 0 16px;
+  font-size: 1.3rem;
+  line-height: 1.4;
+}
+.account-setup-result p {
+  color: var(--jic-text-secondary);
+  line-height: 1.65;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+.account-setup-recipient strong,
+.account-setup-recipient span {
+  display: block;
+}
+.account-setup-recipient strong {
+  color: var(--jic-text);
+}
+.account-setup-result .admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-block: 20px 12px;
+}
+.account-setup-result .admin-button {
+  min-height: 44px;
+  white-space: normal;
+}
+.account-setup-link-field {
+  display: block;
+  margin-block: 18px;
+  font-size: 0.875rem;
+}
+.account-setup-link-field textarea {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px;
+  color: var(--jic-text);
+  background: var(--jic-surface);
+  border: 1px solid var(--jic-border);
+  border-radius: 8px;
+  resize: vertical;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.account-setup-result .account-setup-recovery-note {
+  padding-top: 17px;
+  margin-top: 20px;
+  border-top: 1px solid var(--jic-border);
+  font-size: 0.875rem;
+}
 .account-request-review .admin-actions {
   flex-wrap: wrap;
   gap: 9px;
@@ -440,7 +568,7 @@
   gap: 10px;
   margin-top: 14px;
 }
-.account-requests-workspace :is(button, input, summary):focus-visible {
+.account-requests-workspace :is(button, input, textarea, summary):focus-visible {
   outline: 3px solid var(--jic-gold-strong);
   outline-offset: 3px;
 }

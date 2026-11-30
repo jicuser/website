@@ -15,8 +15,8 @@ export default function AccountRequestPage() {
             <p className="workspace-kicker">Your place at JIC</p>
             <h1>Request a JIC account</h1>
             <p className="workspace-lead">
-              Tell us what you need. Our team will review your request, choose your access and
-              invite you to finish setting up.
+              Tell us what you need. If your request is approved, an admin will create your account
+              and choose the access you need.
             </p>
           </div>
           <Link to="/portal">Already have an account? Sign in</Link>

@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {
   accountRequestDate,
   accountRequestFeatures,
+  accountRequestLinkState,
   accountRequestRole,
   accountRequestSetup,
   matchesAccountRequest,
+  privateAccountSetupResult,
 } from '../src/features/access/accountRequests.js';
 import { loadAdminOverview } from '../src/features/admin/overview.js';
 import { findAdminTasks } from '../src/features/admin/taskNavigation.js';
@@ -71,6 +73,103 @@ test('approved requests keep recorded access locked and only offer retry after t
       staff_kinds: [],
     },
   );
+});
+
+test('setup-link recovery is offered only for server-approved eligible accounts after the lease', () => {
+  const now = Date.parse('2026-11-30T09:00:00Z');
+  assert.equal(accountRequestLinkState({ status: 'approved' }, now), null);
+  assert.equal(
+    accountRequestLinkState({ can_issue_setup_link: false, processing_until: null }, now),
+    null,
+  );
+  assert.deepEqual(
+    accountRequestLinkState({ can_issue_setup_link: true, processing_until: null }, now),
+    {
+      canGenerate: true,
+      processingUntil: null,
+    },
+  );
+  assert.equal(
+    accountRequestLinkState(
+      { can_issue_setup_link: true, processing_until: '2026-11-30T09:02:00Z' },
+      now,
+    ).canGenerate,
+    false,
+  );
+  assert.equal(
+    accountRequestLinkState(
+      { can_issue_setup_link: true, processing_until: '2026-11-30T09:00:00Z' },
+      now,
+    ).canGenerate,
+    true,
+  );
+  assert.equal(
+    accountRequestLinkState({ can_issue_setup_link: true, processing_until: 'invalid' }, now)
+      .canGenerate,
+    false,
+  );
+});
+
+test('private setup results never expose a credential for an existing account or a different person', () => {
+  const request = { display_name: 'Amina Yusuf', email: 'amina@example.test' };
+  const result = {
+    ok: true,
+    created: true,
+    delivery: 'manual_link',
+    setup_link: 'https://jicmasjid.org/admin/setup#invite_token=private-test-token',
+    recipient: { name: 'Amina Yusuf', email: 'AMINA@example.test' },
+  };
+  assert.deepEqual(privateAccountSetupResult(result, request), {
+    url: result.setup_link,
+    recipient: { name: 'Amina Yusuf', email: 'amina@example.test' },
+  });
+  assert.equal(privateAccountSetupResult({ ...result, created: false }, request), null);
+  assert.equal(
+    privateAccountSetupResult(
+      { ...result, already_activated: true, setup_link: undefined },
+      request,
+    ),
+    null,
+  );
+  assert.equal(privateAccountSetupResult({ ...result, delivery: 'email' }, request), null);
+  for (const invalid of [
+    { ...result, recipient: { name: 'Someone else', email: 'someone@example.test' } },
+    { ...result, setup_link: 'javascript:private-test-token' },
+    { ...result, setup_link: 'http://auth.example.test/private-test-token' },
+    { ...result, setup_link: 'https://private-test-token@auth.example.test/' },
+    {
+      ...result,
+      setup_link: 'https://auth.example.test/auth/v1/verify?token=private-test-token&type=invite',
+    },
+    { ...result, setup_link: 'https://jicmasjid.org/portal#invite_token=private-test-token' },
+    {
+      ...result,
+      setup_link: 'https://jicmasjid.org/admin/setup?mode=change#invite_token=private-test-token',
+    },
+    {
+      ...result,
+      setup_link: 'https://jicmasjid.org/admin/setup#invite_token=private-test-token&type=invite',
+    },
+    {
+      ...result,
+      setup_link:
+        'https://jicmasjid.org/admin/setup#invite_token=private-test-token&invite_token=another-private-test-token',
+    },
+    { ...result, setup_link: 'https://jicmasjid.org/admin/setup#invite_token=short' },
+    { ...result, setup_link: '' },
+  ]) {
+    assert.throws(
+      () => privateAccountSetupResult(invalid, request),
+      (error) => {
+        assert.equal(
+          error.message,
+          'The setup link could not be displayed. Open Needs setup to try again.',
+        );
+        assert.equal(error.message.includes('private-test-token'), false);
+        return true;
+      },
+    );
+  }
 });
 
 test('only an authorised account manager reads the pending count through the protected action', async () => {

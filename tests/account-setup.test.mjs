@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { passwordError } from '../src/lib/accountSetup.js';
+import { passwordError, readSetupInvitation } from '../src/lib/accountSetup.js';
 import { accountSetupUrl } from '../supabase/functions/manage-user/site-url.mjs';
 
 test('invitation and recovery destination is the JIC setup page', () => {
@@ -26,4 +26,24 @@ test('setup requires a long matching password and preserves spaces', () => {
   assert.match(passwordError('a long passphrase', 'different passphrase'), /do not match/);
   assert.equal(passwordError('a long passphrase ', 'a long passphrase '), '');
   assert.match(passwordError('a long passphrase ', 'a long passphrase'), /do not match/);
+});
+
+test('manual invitation captures only a single native token hash', () => {
+  const token = 'native_invite_hash_0123456789';
+  assert.deepEqual(readSetupInvitation(`#invite_token=${token}`), { present: true, token });
+  for (const hash of ['', '#access_token=native-session&type=invite', '#error=expired'])
+    assert.deepEqual(readSetupInvitation(hash), { present: false, token: '' });
+});
+
+test('malformed manual invitations stay distinct from an existing browser session', () => {
+  for (const hash of [
+    '#invite_token',
+    '#invite_token=short',
+    '#invite_token=abc%20defghijklmnop',
+    '#invite_token=one_valid_token_123&invite_token=second_valid_token_123',
+    '#invite_token=one_valid_token_123&access_token=another-session',
+    '#invite_token=one_valid_token_123&error=expired',
+    `#invite_token=${'x'.repeat(2049)}`,
+  ])
+    assert.deepEqual(readSetupInvitation(hash), { present: true, token: '' });
 });

@@ -1,3 +1,5 @@
+import { readSetupInvitation } from '../../lib/accountSetup.js';
+
 const roles = {
   member: 'Member',
   parent_guardian: 'Parent or guardian',
@@ -84,6 +86,58 @@ export function accountRequestSetup(request, now = Date.now()) {
         ? request.requested_permissions
         : [],
       staff_kinds: Array.isArray(request.approved_staff_kinds) ? request.approved_staff_kinds : [],
+    },
+  };
+}
+
+export function accountRequestLinkState(request, now = Date.now()) {
+  if (request?.can_issue_setup_link !== true) return null;
+  const until =
+    typeof request.processing_until === 'string' && request.processing_until.trim()
+      ? Date.parse(request.processing_until)
+      : Number.NaN;
+  const validLease = Number.isFinite(until);
+  return {
+    canGenerate: request.processing_until === null || (validLease && until <= now),
+    processingUntil: validLease ? until : null,
+  };
+}
+
+/** Reject credential responses for pre-existing accounts or a different recipient. */
+export function privateAccountSetupResult(result, request) {
+  if (result?.already_activated === true) return null;
+  if (result?.created !== true || result?.delivery !== 'manual_link') return null;
+  if (typeof result.setup_link !== 'string' || !result.setup_link)
+    throw new Error('The setup link could not be displayed. Open Needs setup to try again.');
+  const recipientEmail = String(result.recipient?.email || '')
+    .trim()
+    .toLowerCase();
+  const expectedEmail = String(request?.email || '')
+    .trim()
+    .toLowerCase();
+  let url;
+  try {
+    url = new URL(result.setup_link);
+  } catch {
+    throw new Error('The setup link could not be displayed. Open Needs setup to try again.');
+  }
+  if (
+    !recipientEmail ||
+    recipientEmail !== expectedEmail ||
+    url.protocol !== 'https:' ||
+    url.username ||
+    url.password ||
+    url.pathname !== '/admin/setup' ||
+    url.search ||
+    !readSetupInvitation(url.hash).token
+  ) {
+    throw new Error('The setup link could not be displayed. Open Needs setup to try again.');
+  }
+  return {
+    url: url.href,
+    recipient: {
+      name: String(result.recipient?.name || request?.display_name || recipientEmail),
+      email: recipientEmail,
     },
   };
 }

@@ -944,7 +944,7 @@ test('accounts start with requests while an existing volunteer can receive exact
   const evidence = await openAdmin(page, { section: 'users' });
   await expect(page.getByRole('button', { name: 'Invite a person', exact: true })).toHaveCount(0);
   await expect(page.locator('.admin-staff-invite-inline')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Open sign-up page', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'Open request form', exact: true })).toHaveAttribute(
     'href',
     '/account/request',
   );

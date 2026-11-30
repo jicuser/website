@@ -435,6 +435,10 @@ test('the daily reminder follows home scrolling and yields to the Salah workspac
     .getByRole('banner')
     .getByRole('link', { name: 'Jamatia Islamic Centre home', exact: true })
     .click();
+  // Navigation may keep the previous route mounted while React completes the transition.
+  // Check immediate appearance after the home reminder exists, not during route loading.
+  await expect(page).toHaveURL('/');
+  await expect(reminder).toBeAttached();
   await expect(reminder).toHaveCSS('opacity', '1', { timeout: 100 });
 });
 

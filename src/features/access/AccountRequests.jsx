@@ -5,20 +5,24 @@ import {
   ChevronLeft,
   ChevronRight,
   Inbox,
+  Link2,
   RefreshCw,
   Search,
   ShieldCheck,
   UserPlus,
 } from 'lucide-react';
 import AccessChecklist from './AccessChecklist';
+import AccountSetupLink from './AccountSetupLink';
 import { PERMISSIONS, STAFF_KINDS } from '../../../supabase/functions/_shared/access.js';
 import {
   accountRequestDate,
   accountRequestFeatures,
+  accountRequestLinkState,
   accountRequestRole,
   accountRequestSetup,
   matchesAccountRequest,
-} from './accountRequests';
+  privateAccountSetupResult,
+} from './accountRequests.js';
 
 const EMPTY_ACCESS = { permissions: [], staff_kinds: [] };
 
@@ -33,23 +37,44 @@ export default function AccountRequests({
   offset,
   hasMore,
   actor,
+  scope = 'pending',
+  onScope,
   onPage,
   onRefresh,
   onApprove,
   onReject,
+  onGenerateSetupLink,
 }) {
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [confirmDecline, setConfirmDecline] = useState(false);
   const [now, setNow] = useState(Date.now);
+  const [deliveries, setDeliveries] = useState({});
+  const [privateSetup, setPrivateSetup] = useState(null);
+  const [setupError, setSetupError] = useState('');
+  const [setupNotice, setSetupNotice] = useState('');
+  const mounted = useRef(false);
+  const operation = useRef(0);
   const heading = useRef(null);
   const queueHeading = useRef(null);
   const returnFocus = useRef(null);
   const previousSelection = useRef(null);
   const selected = requests.find((request) => request.id === selectedId);
+  const needsSetup = scope === 'needs_setup';
   const visible = requests.filter((request) => matchesAccountRequest(request, search));
   const setup = accountRequestSetup(selected, now);
-  const value = setup?.access || (selected ? drafts[selected.id] || EMPTY_ACCESS : EMPTY_ACCESS);
+  const linkState = accountRequestLinkState(selected, now);
+  const value =
+    setup?.access ||
+    (needsSetup && selected
+      ? {
+          permissions: selected.requested_permissions || [],
+          staff_kinds: selected.approved_staff_kinds || [],
+        }
+      : selected
+        ? drafts[selected.id] || EMPTY_ACCESS
+        : EMPTY_ACCESS);
+  const delivery = selected ? deliveries[selected.id] || 'manual_link' : 'manual_link';
   const labels = PERMISSIONS.filter(([id]) => value.permissions.includes(id)).map(
     ([, label]) => label,
   );
@@ -57,9 +82,18 @@ export default function AccountRequests({
     ([, label]) => label,
   );
   const requestedFeatures = accountRequestFeatures(selected?.requested_features);
+  const processingUntil = setup?.processingUntil ?? linkState?.processingUntil;
 
   useEffect(() => {
-    const until = setup?.processingUntil;
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      operation.current += 1;
+    };
+  }, []);
+
+  useEffect(() => {
+    const until = processingUntil;
     if (until == null || until <= now) return;
     const currentTime = Date.now();
     if (until <= currentTime) {
@@ -71,10 +105,11 @@ export default function AccountRequests({
       Math.min(until - currentTime + 50, 2_147_483_647),
     );
     return () => clearTimeout(timer);
-  }, [setup?.processingUntil, now]);
+  }, [processingUntil, now]);
 
   useEffect(() => {
     setConfirmDecline(false);
+    if (privateSetup) return;
     if (selectedId && selected) heading.current?.focus({ preventScroll: true });
     else if (selectedId) {
       setSelectedId(null);
@@ -85,9 +120,29 @@ export default function AccountRequests({
       else queueHeading.current?.focus({ preventScroll: true });
     }
     previousSelection.current = selectedId;
-  }, [selectedId, selected]);
+  }, [selectedId, selected, privateSetup]);
+
+  const clearSetup = () => {
+    operation.current += 1;
+    setPrivateSetup(null);
+    setSetupError('');
+    setSetupNotice('');
+  };
+
+  const finishSetup = async (request, action) => {
+    clearSetup();
+    const currentOperation = operation.current;
+    const result = await action();
+    if (!mounted.current || operation.current !== currentOperation || !result) return;
+    try {
+      setPrivateSetup(privateAccountSetupResult(result, request));
+    } catch (error) {
+      setSetupError(error.message);
+    }
+  };
 
   const closeReview = () => {
+    clearSetup();
     setSelectedId(null);
     setConfirmDecline(false);
   };
@@ -101,21 +156,65 @@ export default function AccountRequests({
       <div className="account-requests-heading">
         <div>
           <h3 id="account-requests-title" ref={queueHeading} tabIndex={-1}>
-            Pending requests
+            {needsSetup ? 'Accounts needing setup' : 'Pending requests'}
           </h3>
-          <p>Review requests, choose access and finish account setup in one place.</p>
+          <p>
+            {needsSetup
+              ? 'Approved new accounts that have not completed their first sign-in.'
+              : 'Review requests, choose access and finish account setup in one place.'}
+          </p>
         </div>
         <button
           type="button"
           className="admin-button"
-          onClick={onRefresh}
+          onClick={() => {
+            clearSetup();
+            onRefresh();
+          }}
           disabled={Boolean(busy) || loading}
         >
           <RefreshCw size={16} aria-hidden="true" />
           Refresh
         </button>
       </div>
-      {loadError ? (
+      <div className="account-request-scopes" role="group" aria-label="Account request queues">
+        {[
+          ['pending', 'Awaiting review'],
+          ['needs_setup', 'Needs setup'],
+        ].map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            className="admin-button"
+            aria-pressed={scope === id}
+            disabled={Boolean(busy) || loading}
+            onClick={() => {
+              clearSetup();
+              if (scope !== id) onScope(id);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {setupError && (
+        <p className="admin-error" role="alert">
+          {setupError}
+        </p>
+      )}
+      {setupNotice && <p role="status">{setupNotice}</p>}
+      {privateSetup ? (
+        <AccountSetupLink
+          setup={privateSetup}
+          onDismiss={clearSetup}
+          onIdle={() => {
+            clearSetup();
+            setSetupNotice(
+              'The setup link was hidden after five idle minutes. This only clears it from this view. Open Needs setup if you need another link.',
+            );
+          }}
+        />
+      ) : loadError ? (
         <div className="account-request-empty" role="alert">
           <Inbox size={28} aria-hidden="true" />
           <h4>Requests could not be loaded</h4>
@@ -126,8 +225,12 @@ export default function AccountRequests({
       ) : requests.length === 0 ? (
         <div className="account-request-empty" role="status">
           <CheckCircle2 size={30} aria-hidden="true" />
-          <h4>No requests waiting</h4>
-          <p>New sign-up requests will appear here for review before an account is created.</p>
+          <h4>{needsSetup ? 'No accounts need setup' : 'No requests waiting'}</h4>
+          <p>
+            {needsSetup
+              ? 'New accounts awaiting their first sign-in will appear here after approval.'
+              : 'New account requests will appear here for review before an account is created.'}
+          </p>
           {offset > 0 && (
             <button
               type="button"
@@ -144,7 +247,9 @@ export default function AccountRequests({
           <div className="account-request-queue">
             <label className="account-roster-search">
               <Search size={17} aria-hidden="true" />
-              <span className="sr-only">Find a pending request</span>
+              <span className="sr-only">
+                {needsSetup ? 'Find an account needing setup' : 'Find a pending request'}
+              </span>
               <input
                 type="search"
                 value={search}
@@ -157,17 +262,21 @@ export default function AccountRequests({
                 ? `${visible.length} matching requests on this page`
                 : total == null
                   ? `${requests.length} requests shown · oldest first`
-                  : `${offset + 1}–${offset + requests.length} of ${total} pending · oldest first`}
+                  : `${offset + 1}–${offset + requests.length} of ${total} ${needsSetup ? 'needing setup' : 'pending'} · oldest first`}
             </p>
-            <ul className="account-request-list" aria-label="Pending account requests">
+            <ul
+              className="account-request-list"
+              aria-label={needsSetup ? 'Accounts needing setup' : 'Pending account requests'}
+            >
               {visible.map((request) => (
                 <li key={request.id}>
                   <button
                     type="button"
                     aria-pressed={selectedId === request.id}
-                    aria-label={`Review request from ${request.display_name}`}
+                    aria-label={`${needsSetup ? 'Manage setup for' : 'Review request from'} ${request.display_name}`}
                     disabled={Boolean(busy)}
                     onClick={(event) => {
+                      clearSetup();
                       returnFocus.current = event.currentTarget;
                       setSelectedId(request.id);
                     }}
@@ -182,9 +291,11 @@ export default function AccountRequests({
                       <strong>{request.display_name}</strong>
                       <span>{request.email}</span>
                       <small>
-                        {request.status === 'approving'
-                          ? 'Finishing account setup'
-                          : accountRequestRole(request.requested_role)}{' '}
+                        {needsSetup
+                          ? 'Awaiting first sign-in'
+                          : request.status === 'approving'
+                            ? 'Finishing account setup'
+                            : accountRequestRole(request.requested_role)}{' '}
                         · {accountRequestDate(request.created_at)}
                       </small>
                     </span>
@@ -245,7 +356,11 @@ export default function AccountRequests({
                   All requests
                 </button>
                 <span className="account-request-state">
-                  {setup ? 'Finishing account setup' : 'Awaiting your decision'}
+                  {needsSetup
+                    ? 'Awaiting first sign-in'
+                    : setup
+                      ? 'Finishing account setup'
+                      : 'Awaiting your decision'}
                 </span>
               </header>
               <h4 id="account-request-review-title" ref={heading} tabIndex={-1}>
@@ -289,11 +404,13 @@ export default function AccountRequests({
               <div className="account-request-grant-summary">
                 <ShieldCheck size={20} aria-hidden="true" />
                 <div>
-                  <h5>{setup ? 'Approved access' : 'Access added by this approval'}</h5>
+                  <h5>
+                    {setup || needsSetup ? 'Approved access' : 'Access added by this approval'}
+                  </h5>
                   <p>
                     {labels.length
                       ? `${labels.length} selected staff ${labels.length === 1 ? 'permission' : 'permissions'}. Existing access is kept.`
-                      : setup
+                      : setup || needsSetup
                         ? 'No extra staff tools approved. Existing access is kept.'
                         : 'Personal access for a new account. No extra staff tools selected.'}
                   </p>
@@ -310,7 +427,13 @@ export default function AccountRequests({
                   ))}
                 </ul>
               )}
-              {setup ? (
+              {needsSetup ? (
+                <p className="account-request-delivery">
+                  This account was created from an approved request. A new setup link is available
+                  only while it has not completed its first sign-in. Existing accounts use their
+                  usual sign-in or password reset.
+                </p>
+              ) : setup ? (
                 <p className="account-request-delivery">
                   Access is locked to the reviewed choices while setup finishes. You can manage
                   permissions from the account once setup is complete.
@@ -335,24 +458,77 @@ export default function AccountRequests({
                   />
                 </details>
               )}
+              {!setup && !needsSetup && selected.account_exists !== true && (
+                <fieldset className="account-request-delivery-options" disabled={Boolean(busy)}>
+                  <legend>How should they finish setup?</legend>
+                  <label>
+                    <input
+                      type="radio"
+                      name={`delivery-${selected.id}`}
+                      value="manual_link"
+                      checked={delivery === 'manual_link'}
+                      onChange={() =>
+                        setDeliveries((current) => ({ ...current, [selected.id]: 'manual_link' }))
+                      }
+                    />
+                    <span>
+                      <strong>One-time setup link</strong>
+                      <small>Copy a private link to share directly.</small>
+                    </span>
+                  </label>
+                  <label>
+                    <input
+                      type="radio"
+                      name={`delivery-${selected.id}`}
+                      value="email"
+                      checked={delivery === 'email'}
+                      onChange={() =>
+                        setDeliveries((current) => ({ ...current, [selected.id]: 'email' }))
+                      }
+                    />
+                    <span>
+                      <strong>Email invitation</strong>
+                      <small>Request an invitation through the email service.</small>
+                    </span>
+                  </label>
+                </fieldset>
+              )}
               <p className="account-request-delivery">
-                {setup
-                  ? setup.canResume
-                    ? 'This request is approved, but setup is not complete. Resume using the approved access. The account will be checked before continuing.'
-                    : 'This request is approved and account setup is in progress. Refresh to see the latest status. You can resume if this attempt does not finish.'
-                  : selected.account_exists === true
-                    ? 'Approval adds the selected permissions to this existing account. Use Access & permissions to remove existing access.'
-                    : selected.account_exists === false
-                      ? 'Approval creates the account and emails an invitation to this address. They must open the email to complete setup.'
-                      : 'Approval creates an account and sends an invitation if one is needed. For existing accounts, selected permissions are added to current access.'}
+                {needsSetup
+                  ? linkState?.canGenerate
+                    ? 'Create another one-time link for this same account if the previous link expired or was lost.'
+                    : 'Setup is being checked or is no longer available. Refresh before trying again.'
+                  : setup
+                    ? setup.canResume
+                      ? 'This request is approved, but setup is not complete. Resume using the approved access. The account will be checked before continuing.'
+                      : 'This request is approved and account setup is in progress. Refresh to see the latest status. You can resume if this attempt does not finish.'
+                    : selected.account_exists === true
+                      ? 'Approval adds the selected permissions to this existing account. Use Access & permissions to remove existing access.'
+                      : delivery === 'manual_link'
+                        ? 'Approval creates a new account and provides a private setup link. If this person already has an account, their selected access is added without creating a sign-in link.'
+                        : 'Approval creates a new account and requests an invitation email. Existing accounts keep their usual sign-in and receive the selected extra access.'}
               </p>
-              {setup ? (
+              {needsSetup ? (
+                <div className="admin-actions account-request-decisions">
+                  <button
+                    type="button"
+                    className="admin-button primary"
+                    disabled={Boolean(busy) || !linkState?.canGenerate}
+                    onClick={() => finishSetup(selected, () => onGenerateSetupLink(selected))}
+                  >
+                    <Link2 size={17} aria-hidden="true" />
+                    {busy === `setup-link-${selected.id}`
+                      ? 'Preparing setup link…'
+                      : 'Create another setup link'}
+                  </button>
+                </div>
+              ) : setup ? (
                 <div className="admin-actions account-request-decisions">
                   <button
                     type="button"
                     className="admin-button primary"
                     disabled={Boolean(busy) || !setup.canResume}
-                    onClick={() => onApprove(selected)}
+                    onClick={() => finishSetup(selected, () => onApprove(selected))}
                   >
                     <RefreshCw size={17} aria-hidden="true" />
                     {busy === `approve-${selected.id}`
@@ -402,16 +578,16 @@ export default function AccountRequests({
                     type="button"
                     className="admin-button primary"
                     disabled={Boolean(busy)}
-                    onClick={() => onApprove(selected)}
+                    onClick={() => finishSetup(selected, () => onApprove(selected, delivery))}
                   >
                     <UserPlus size={17} aria-hidden="true" />
                     {busy === `approve-${selected.id}`
                       ? 'Approving…'
                       : selected.account_exists === true
                         ? 'Approve access'
-                        : selected.account_exists === false
-                          ? 'Create account & send invitation'
-                          : 'Approve request'}
+                        : delivery === 'manual_link'
+                          ? 'Create account & one-time link'
+                          : 'Approve & request email invitation'}
                   </button>
                   <button
                     type="button"
@@ -427,10 +603,13 @@ export default function AccountRequests({
           ) : (
             <div className="account-request-start">
               <ShieldCheck size={34} aria-hidden="true" />
-              <h4>Choose a request to review</h4>
+              <h4>
+                {needsSetup ? 'Choose an account to finish setup' : 'Choose a request to review'}
+              </h4>
               <p>
-                See what they need and select their access in one place. Each request starts with no
-                staff permissions selected.
+                {needsSetup
+                  ? 'Recover a lost or expired setup link for an approved new account. This does not create another account.'
+                  : 'See what they need and select their access in one place. Each request starts with no staff permissions selected.'}
               </p>
             </div>
           )}

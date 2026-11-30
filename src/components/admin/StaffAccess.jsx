@@ -25,6 +25,8 @@ export default function StaffAccess() {
   const [tab, setTab] = useState('requests');
   const [requestError, setRequestError] = useState(false);
   const [requestsTotal, setRequestsTotal] = useState(null);
+  const [pendingRequestsTotal, setPendingRequestsTotal] = useState(null);
+  const [requestScope, setRequestScope] = useState('pending');
   const [requestOffset, setRequestOffset] = useState(0);
   const [requestsHasMore, setRequestsHasMore] = useState(false);
   const [accountsError, setAccountsError] = useState(false);
@@ -62,13 +64,21 @@ export default function StaffAccess() {
     return data;
   }, []);
   const loadRequests = useCallback(
-    async (offset = 0) => {
+    async (offset = 0, scope = 'pending') => {
       setRequestError(false);
+      setRequestScope(scope);
       try {
-        const result = await invoke({ action: 'list_access_requests', offset, limit: 25 });
+        const result = await invoke({
+          action: 'list_access_requests',
+          offset,
+          limit: 25,
+          ...(scope === 'needs_setup' ? { scope } : {}),
+        });
         const next = Array.isArray(result.requests) ? result.requests : [];
         setRequests(next);
         setRequestsTotal(Number.isSafeInteger(result.count) ? result.count : null);
+        if (scope === 'pending')
+          setPendingRequestsTotal(Number.isSafeInteger(result.count) ? result.count : null);
         setRequestOffset(offset);
         setRequestsHasMore(result.has_more === true);
       } catch (error) {
@@ -92,7 +102,7 @@ export default function StaffAccess() {
     setBusy(action);
     setNotice(null);
     try {
-      await work();
+      return await work();
     } catch (error) {
       setNotice({ error: true, text: error.message });
       if (rethrow) throw error;
@@ -127,21 +137,21 @@ export default function StaffAccess() {
   );
   useRegisterAdminSave(save, Object.keys(pending).length > 0, 'Save permissions', Boolean(busy));
   if (!allowed) return <p>You need people-management permission to open this section.</p>;
-  const approveRequest = async (request) => {
+  const approveRequest = async (request, delivery = 'manual_link') => {
     const draft = requestDrafts[request.id] || { permissions: [], staff_kinds: [] };
-    await run(`approve-${request.id}`, async () => {
+    return run(`approve-${request.id}`, async () => {
       let result;
       try {
         result = await invoke({
           action: 'approve_access_request',
           request_id: request.id,
           // Retries use the server's recorded approval, never an unsaved local draft.
-          ...(request.status === 'approving' ? {} : draft),
+          ...(request.status === 'approving' ? {} : { ...draft, delivery }),
         });
       } catch (error) {
         // An invitation may have started before a network error. Reload the processing
         // state so it cannot be mistaken for a fresh request that can still be declined.
-        await Promise.allSettled([loadRequests(requestOffset)]);
+        await Promise.allSettled([loadRequests(requestOffset, requestScope)]);
         throw error;
       }
       setRequests((current) => current.filter((item) => item.id !== request.id));
@@ -152,29 +162,57 @@ export default function StaffAccess() {
       });
       setNotice({
         text:
-          result.created === true
-            ? 'Account created and invitation sent. The selected access is ready for them.'
-            : result.created === false
-              ? 'Request approved. Selected permissions were added to the existing account.'
-              : 'Request approved. New accounts receive an invitation; existing account access is updated.',
+          result.already_activated === true
+            ? 'The account is already active. Approved access has been applied; no setup link is needed.'
+            : result.created === true
+              ? result.delivery === 'manual_link'
+                ? 'Account created. Use the private setup link below or open Needs setup.'
+                : result.invitation_sent === false
+                  ? 'Account created. The invitation email could not be confirmed. Open Needs setup to prepare a link.'
+                  : 'Account created. An invitation email was requested.'
+              : result.created === false
+                ? 'Request approved. Selected permissions were added to the existing account.'
+                : 'Request approved. Refresh Accounts to check the setup status.',
       });
       await Promise.allSettled([
         load(),
-        loadRequests(requests.length === 1 ? Math.max(0, requestOffset - 25) : requestOffset),
+        loadRequests(
+          requests.length === 1 ? Math.max(0, requestOffset - 25) : requestOffset,
+          requestScope,
+        ),
       ]);
+      return result;
     });
   };
+  const generateSetupLink = async (request) =>
+    run(`setup-link-${request.id}`, async () => {
+      let result;
+      try {
+        result = await invoke({ action: 'regenerate_request_setup_link', request_id: request.id });
+      } catch (error) {
+        await Promise.allSettled([loadRequests(requestOffset, requestScope)]);
+        throw error;
+      }
+      setNotice({
+        text: 'Account setup checked. Share a setup link only with its named recipient.',
+      });
+      await Promise.allSettled([loadRequests(requestOffset, requestScope)]);
+      return result;
+    });
   const rejectRequest = async (request) => {
     await run(`reject-${request.id}`, async () => {
       try {
         await invoke({ action: 'reject_access_request', request_id: request.id });
       } catch (error) {
-        await Promise.allSettled([loadRequests(requestOffset)]);
+        await Promise.allSettled([loadRequests(requestOffset, requestScope)]);
         throw error;
       }
       setRequests((current) => current.filter((item) => item.id !== request.id));
       setNotice({ text: 'Request declined. No account or access was created.' });
-      await loadRequests(requests.length === 1 ? Math.max(0, requestOffset - 25) : requestOffset);
+      await loadRequests(
+        requests.length === 1 ? Math.max(0, requestOffset - 25) : requestOffset,
+        requestScope,
+      );
     });
   };
   const shownRows = rows.filter(
@@ -203,11 +241,11 @@ export default function StaffAccess() {
           <div>
             <p className="admin-eyebrow">PEOPLE & ACCESS</p>
             <h2>Accounts</h2>
-            <p>Review sign-ups, create accounts and choose what each person can access.</p>
+            <p>Review account requests, create accounts and choose what each person can access.</p>
           </div>
         </div>
         <Link className="admin-button" to="/account/request">
-          Open sign-up page
+          Open request form
         </Link>
       </header>
       {notice && (
@@ -227,7 +265,7 @@ export default function StaffAccess() {
                 ? 'Account total unavailable'
                 : `${rows.length} accounts`}
           </h3>
-          <p>New accounts start with a sign-up request. Review it before creating the account.</p>
+          <p>New accounts start with an account request. Review it before creating the account.</p>
         </div>
       </div>
 
@@ -235,7 +273,7 @@ export default function StaffAccess() {
         {[
           [
             'requests',
-            `Pending requests${loading || requestError ? '' : ` (${requestsTotal ?? requests.length})`}`,
+            `Pending requests${loading || (requestError && requestScope === 'pending') ? '' : pendingRequestsTotal == null ? '' : ` (${pendingRequestsTotal})`}`,
           ],
           ['accounts', 'Accounts & members'],
           ['access', 'Access & permissions'],
@@ -300,6 +338,7 @@ export default function StaffAccess() {
       )}
       {tab === 'requests' && (
         <AccountRequests
+          key={`${profile?.id || 'unknown'}:${requestScope}`}
           requests={requests}
           drafts={requestDrafts}
           setDrafts={setRequestDrafts}
@@ -310,10 +349,18 @@ export default function StaffAccess() {
           offset={requestOffset}
           hasMore={requestsHasMore}
           actor={profile}
-          onPage={(offset) => run('requests', () => loadRequests(offset))}
-          onRefresh={() => run('requests', () => loadRequests(requestOffset))}
+          scope={requestScope}
+          onScope={(scope) =>
+            run('requests', () => {
+              setRequests([]);
+              return loadRequests(0, scope);
+            })
+          }
+          onPage={(offset) => run('requests', () => loadRequests(offset, requestScope))}
+          onRefresh={() => run('requests', () => loadRequests(requestOffset, requestScope))}
           onApprove={approveRequest}
           onReject={rejectRequest}
+          onGenerateSetupLink={generateSetupLink}
         />
       )}
       {tab === 'access' && (

@@ -30,15 +30,60 @@ Deno.test('account request and approval handlers preserve the request-only bound
   const actor = '10000000-0000-4000-8000-000000000001';
   const target = '10000000-0000-4000-8000-000000000002';
   const requestId = '10000000-0000-4000-8000-000000000003';
+  const nonce = '10000000-0000-4000-8000-000000000004';
+  const email = 'fixture@example.test';
+  const setupUrl = 'https://jicmasjid.org/admin/setup';
+  const secret = 'fixture-one-time-token-12345678';
+  const actionLink = `https://account-fixture.invalid/auth/v1/verify?type=invite&token=${secret}&redirect_to=${encodeURIComponent(setupUrl)}`;
+  const handoffLink = `${setupUrl}#invite_token=${secret}`;
   let status = 'pending',
-    claimDenied = false,
+    delivery = 'email',
     existing = false,
-    rateLimited = false;
-  const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
-    new Response(JSON.stringify(body), {
-      status,
-      headers: { 'Content-Type': 'application/json', ...headers },
-    });
+    owned = false,
+    activated = false;
+  let claimDenied = false,
+    completeDenied = false,
+    rateLimited = false,
+    createUncertain = false,
+    emailFailure = false;
+  let generatedOverride: Record<string, unknown> = {};
+  const nativeUser = () => ({
+    id: target,
+    email,
+    email_confirmed_at: activated ? '2026-11-30T10:00:00Z' : null,
+    last_sign_in_at: activated ? '2026-11-30T10:00:00Z' : null,
+    app_metadata: owned
+      ? { jic_account_request_id: requestId, jic_account_creation_nonce: nonce }
+      : {},
+  });
+  const trustedContext = () => ({
+    request_id: requestId,
+    email,
+    display_name: 'Fixture member',
+    creation_nonce: nonce,
+    delivery,
+    target_id: existing ? target : null,
+    request_owned: existing && owned,
+    setup_eligible: existing && owned && !activated,
+    account_usable: existing,
+    already_activated: existing && owned && activated,
+    status,
+  });
+  const reset = () => {
+    calls.length = 0;
+    status = 'pending';
+    delivery = 'email';
+    existing = false;
+    owned = false;
+    activated = false;
+    claimDenied = false;
+    completeDenied = false;
+    createUncertain = false;
+    emailFailure = false;
+    generatedOverride = {};
+  };
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(String(input));
     const body = typeof init?.body === 'string' ? JSON.parse(init.body) : {};
@@ -48,27 +93,60 @@ Deno.test('account request and approval handlers preserve the request-only bound
     if (url.pathname === '/auth/v1/user') return json({ id: actor });
     if (url.pathname === '/rest/v1/profiles')
       return json({ id: actor, is_active: true, is_owner: true, permissions: [], staff_kinds: [] });
-    if (url.pathname === '/rest/v1/account_access_requests') {
-      const row = {
-        id: requestId,
-        display_name: 'Fixture member',
-        email: 'fixture@example.test',
-        status,
-        requested_permissions: [],
-        approved_staff_kinds: [],
-      };
-      return url.searchParams.has('id')
-        ? json(row)
-        : json([row], 200, { 'Content-Range': '0-0/26' });
+    if (url.pathname === '/rest/v1/account_access_requests')
+      return json({ id: requestId, status, requested_permissions: [], approved_staff_kinds: [] });
+    if (url.pathname === '/rest/v1/rpc/list_account_request_reviews')
+      return json({
+        requests: [{ id: requestId, email, status, delivery, processing_until: null }],
+        count: 26,
+        offset: body.p_offset,
+        limit: body.p_limit,
+        has_more: true,
+        scope: body.p_scope,
+      });
+    if (url.pathname === '/rest/v1/rpc/claim_account_request_activation') {
+      if (claimDenied)
+        return json(
+          { message: 'This account setup is already running. Refresh shortly.', code: 'P0001' },
+          400,
+        );
+      if (status === 'pending') delivery = body.p_delivery;
+      status = 'approving';
+      return json(trustedContext());
     }
-    if (url.pathname === '/rest/v1/rpc/claim_account_request_review')
-      return claimDenied
-        ? json({ message: 'This account setup is already running.', code: 'P0001' }, 400)
-        : json({ email: 'fixture@example.test', display_name: 'Fixture member' });
-    if (url.pathname === '/rest/v1/rpc/account_request_user') return json(existing ? target : null);
+    if (url.pathname === '/rest/v1/rpc/account_request_review_context')
+      return json(trustedContext());
+    if (url.pathname === '/rest/v1/rpc/claim_account_request_setup') return json(trustedContext());
+    if (url.pathname === '/auth/v1/admin/users') {
+      existing = true;
+      owned = true;
+      return createUncertain
+        ? json({ message: `Provider detail ${actionLink}` }, 400)
+        : json(nativeUser());
+    }
+    if (url.pathname === '/auth/v1/admin/generate_link')
+      return json({
+        ...nativeUser(),
+        action_link: actionLink,
+        email_otp: 'never-return-this',
+        hashed_token: secret,
+        verification_type: 'invite',
+        redirect_to: setupUrl,
+        ...generatedOverride,
+      });
     if (url.pathname === '/auth/v1/invite')
-      return json({ id: target, email: 'fixture@example.test' });
-    if (url.pathname === '/rest/v1/rpc/complete_account_request_review') return json(null);
+      return emailFailure
+        ? json({ message: 'Private SMTP provider detail' }, 400)
+        : json(nativeUser());
+    if (
+      url.pathname === '/rest/v1/rpc/complete_account_request_activation' ||
+      url.pathname === '/rest/v1/rpc/complete_account_request_setup'
+    ) {
+      if (completeDenied)
+        return json({ message: `Provider detail ${actionLink}`, code: 'P0001' }, 400);
+      status = 'approved';
+      return json(null);
+    }
     throw new Error(`Unmocked external request: ${url.pathname}`);
   }) as typeof fetch;
   const post = (handler: Handler, body: unknown) =>
@@ -119,85 +197,240 @@ Deno.test('account request and approval handlers preserve the request-only bound
         rateLimited = false;
       },
     );
-    await t.step('private queue is paginated and never selects review tokens', async () => {
-      calls.length = 0;
-      const response = await post(manage, { action: 'list_access_requests', offset: 0, limit: 25 });
-      assert(response.status === 200, await response.clone().text());
-      const result = await response.json();
-      assert(result.count === 26 && result.has_more === true && result.limit === 25);
-      const query = calls.find((call) => call.url.pathname.endsWith('/account_access_requests'))!
-        .url.searchParams;
-      assert(!query.get('select')?.includes('processing_token'));
-      assert(query.get('select')?.includes('processing_until'));
-      assert(query.get('select') !== '*');
-    });
-    await t.step('database claim must succeed before an invitation is attempted', async () => {
-      calls.length = 0;
-      claimDenied = true;
-      const response = await post(manage, {
+    const approve = (extra: Record<string, unknown> = {}) =>
+      post(manage, {
         action: 'approve_access_request',
         request_id: requestId,
         permissions: [],
         staff_kinds: [],
+        ...extra,
       });
+    const hasCall = (suffix: string) => calls.some((call) => call.url.pathname.endsWith(suffix));
+    await t.step(
+      'private queues use the safe paginated RPC, with separate pending/setup scopes',
+      async () => {
+        for (const scope of ['pending', 'needs_setup']) {
+          reset();
+          const response = await post(manage, {
+            action: 'list_access_requests',
+            scope,
+            offset: 25,
+            limit: 25,
+          });
+          assert(response.status === 200, await response.clone().text());
+          const result = await response.json();
+          assert(
+            result.count === 26 && result.has_more && result.limit === 25 && result.scope === scope,
+          );
+          assert(
+            !JSON.stringify(result).includes(nonce) &&
+              !JSON.stringify(result).includes('processing_token'),
+          );
+          const rpc = calls.find((call) =>
+            call.url.pathname.endsWith('/list_account_request_reviews'),
+          )!;
+          assert(
+            rpc.body.p_actor === actor && rpc.body.p_scope === scope && rpc.body.p_offset === 25,
+          );
+        }
+      },
+    );
+    await t.step('claim must succeed before any account or invitation action', async () => {
+      reset();
+      claimDenied = true;
+      const response = await approve({ delivery: 'manual_link' });
       assert(response.status === 400, await response.clone().text());
       assert(
         !calls.some(
           (call) =>
-            call.url.pathname.endsWith('/invite') ||
-            call.url.pathname.endsWith('/complete_account_request_review'),
+            call.url.pathname.startsWith('/auth/v1/admin/') ||
+            call.url.pathname.endsWith('/invite'),
         ),
       );
-      claimDenied = false;
     });
     await t.step(
-      'approved new request claims, invites and completes with the same private token',
+      'manual delivery creates a bound unconfirmed user, generates without email, then finalises',
       async () => {
-        calls.length = 0;
-        const response = await post(manage, {
-          action: 'approve_access_request',
-          request_id: requestId,
-          permissions: [],
-          staff_kinds: [],
+        reset();
+        const response = await approve({
+          delivery: 'manual_link',
+          app_metadata: { is_owner: true },
         });
         assert(response.status === 200, await response.clone().text());
         const result = await response.json();
-        assert(result.created === true && !JSON.stringify(result).includes('token'));
-        const claimIndex = calls.findIndex((call) =>
-          call.url.pathname.endsWith('/claim_account_request_review'),
+        assert(
+          result.created && result.delivery === 'manual_link' && result.setup_link === handoffLink,
         );
-        const inviteIndex = calls.findIndex((call) => call.url.pathname.endsWith('/invite'));
+        assert(result.recipient.email === email && !JSON.stringify(result).includes(nonce));
+        assert(!JSON.stringify(result).includes(actionLink));
+        const handoff = new URL(result.setup_link);
+        assert(handoff.origin === 'https://jicmasjid.org' && handoff.pathname === '/admin/setup');
+        assert(handoff.search === '');
+        assert(new URLSearchParams(handoff.hash.slice(1)).get('invite_token') === secret);
+        assert(!hasCall('/auth/v1/verify'));
+        assert(!('email_otp' in result) && !('user' in result) && !('properties' in result));
+        assert(!hasCall('/invite'));
+        const createIndex = calls.findIndex((call) => call.url.pathname.endsWith('/admin/users'));
+        const generateIndex = calls.findIndex((call) =>
+          call.url.pathname.endsWith('/generate_link'),
+        );
         const completeIndex = calls.findIndex((call) =>
-          call.url.pathname.endsWith('/complete_account_request_review'),
+          call.url.pathname.endsWith('/complete_account_request_activation'),
         );
-        assert(claimIndex < inviteIndex && inviteIndex < completeIndex);
-        assert(calls[claimIndex].body.p_token === calls[completeIndex].body.p_token);
-        assert(calls[completeIndex].body.p_target === target);
-        assert(!('permissions' in ((calls[inviteIndex].body.data || {}) as object)));
+        assert(createIndex < generateIndex && generateIndex < completeIndex);
+        const creation = calls[createIndex].body;
+        assert(creation.email_confirm === false && !('password' in creation));
+        assert(
+          JSON.stringify(creation.app_metadata) ===
+            JSON.stringify({
+              jic_account_request_id: requestId,
+              jic_account_creation_nonce: nonce,
+            }),
+        );
+        assert(calls[completeIndex].body.p_link_issued === true);
+        assert(
+          calls[completeIndex].body.p_token ===
+            calls.find((call) => call.url.pathname.endsWith('/claim_account_request_activation'))!
+              .body.p_token,
+        );
       },
     );
     await t.step(
-      'resuming looks up an existing invited account and uses recorded access',
+      'missing delivery preserves email invitation, and SMTP failure offers Needs setup honestly',
       async () => {
+        for (const fail of [false, true]) {
+          reset();
+          emailFailure = fail;
+          const response = await approve();
+          assert(response.status === 200, await response.clone().text());
+          const result = await response.json();
+          assert(result.created && result.delivery === 'email' && result.invitation_sent === !fail);
+          assert(result.needs_setup === fail && !('setup_link' in result));
+          assert(hasCall('/invite') && !hasCall('/generate_link'));
+        }
+      },
+    );
+    await t.step('unrelated existing accounts never receive manual login links', async () => {
+      reset();
+      existing = true;
+      const response = await approve({ delivery: 'manual_link' });
+      assert(response.status === 200, await response.clone().text());
+      const result = await response.json();
+      assert(result.created === false && !('setup_link' in result));
+      assert(!hasCall('/admin/users') && !hasCall('/generate_link') && !hasCall('/invite'));
+      assert(
+        calls.find((call) => call.url.pathname.endsWith('/complete_account_request_activation'))!
+          .body.p_link_issued === false,
+      );
+    });
+    await t.step(
+      'lost creation response resumes its trusted identity, not replacement grants or delivery',
+      async () => {
+        reset();
+        createUncertain = true;
+        const first = await approve({ delivery: 'manual_link' });
+        assert(first.status === 400);
+        assert(!(await first.text()).includes(secret));
+        assert(existing && owned && status === 'approving');
+        createUncertain = false;
         calls.length = 0;
-        existing = true;
-        status = 'approving';
-        const response = await post(manage, {
-          action: 'approve_access_request',
-          request_id: requestId,
+        const retry = await approve({
           permissions: ['users'],
           staff_kinds: ['trustee'],
+          delivery: 'email',
         });
-        assert(response.status === 200, await response.clone().text());
-        assert((await response.json()).created === false);
-        assert(!calls.some((call) => call.url.pathname.endsWith('/invite')));
+        assert(retry.status === 200, await retry.clone().text());
+        const result = await retry.json();
+        assert(
+          result.created && result.delivery === 'manual_link' && result.setup_link === handoffLink,
+        );
+        assert(!hasCall('/admin/users') && hasCall('/generate_link'));
         const claim = calls.find((call) =>
-          call.url.pathname.endsWith('/claim_account_request_review'),
+          call.url.pathname.endsWith('/claim_account_request_activation'),
         )!;
         assert(
           JSON.stringify(claim.body.p_permissions) === '[]' &&
             JSON.stringify(claim.body.p_kinds) === '[]',
         );
+      },
+    );
+    await t.step(
+      'an already activated request-owned resume completes without creating another link',
+      async () => {
+        reset();
+        status = 'approving';
+        delivery = 'manual_link';
+        existing = true;
+        owned = true;
+        activated = true;
+        const response = await approve();
+        assert(response.status === 200, await response.clone().text());
+        const result = await response.json();
+        assert(
+          result.created === false &&
+            result.already_activated === true &&
+            !('setup_link' in result),
+        );
+        assert(!hasCall('/generate_link') && !hasCall('/admin/users'));
+      },
+    );
+    await t.step(
+      'approved email-created accounts can regenerate a manual setup link after a lost handoff',
+      async () => {
+        reset();
+        status = 'approved';
+        delivery = 'email';
+        existing = true;
+        owned = true;
+        const response = await post(manage, {
+          action: 'regenerate_request_setup_link',
+          request_id: requestId,
+        });
+        assert(response.status === 200, await response.clone().text());
+        const result = await response.json();
+        assert(
+          result.created && result.delivery === 'manual_link' && result.setup_link === handoffLink,
+        );
+        assert(
+          hasCall('/generate_link') &&
+            hasCall('/complete_account_request_setup') &&
+            !hasCall('/admin/users') &&
+            !hasCall('/invite'),
+        );
+      },
+    );
+    await t.step(
+      'wrong returned identity, ownership, redirect, link type or origin never releases a credential',
+      async () => {
+        for (const patch of [
+          { id: actor },
+          { app_metadata: {} },
+          { email: 'different@example.test' },
+          { email_confirmed_at: '2026-11-30T10:00:00Z' },
+          { redirect_to: 'https://jicmasjid.org/' },
+          { action_link: actionLink.replace('account-fixture.invalid', 'attacker.invalid') },
+          { action_link: actionLink.replace('type=invite', 'type=recovery') },
+        ]) {
+          reset();
+          generatedOverride = patch;
+          const response = await approve({ delivery: 'manual_link' });
+          assert(response.status === 400);
+          assert(!(await response.text()).includes(secret));
+          assert(!hasCall('/complete_account_request_activation'));
+        }
+      },
+    );
+    await t.step(
+      'revoked authority or changed lease at finalisation discards the generated link',
+      async () => {
+        reset();
+        completeDenied = true;
+        const response = await approve({ delivery: 'manual_link' });
+        assert(response.status === 400);
+        const result = await response.json();
+        assert(!JSON.stringify(result).includes(secret) && !('setup_link' in result));
+        assert(hasCall('/generate_link'));
+        assert(response.headers.get('cache-control') === 'no-store');
       },
     );
   } finally {

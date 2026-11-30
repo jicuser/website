@@ -1,15 +1,26 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
 import JamatiaLogo from '@/components/shell/JamatiaLogo';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
-import { passwordError } from '@/lib/accountSetup';
+import { passwordError, readSetupInvitation } from '@/lib/accountSetup';
+
+const invitationError =
+  'This invitation could not be accepted. It may have expired or already been used. Ask a JIC administrator for a new setup link.';
 
 export default function AccountSetupPage() {
   const { refreshProfile, isAdmin } = useAuth();
   const [params] = useSearchParams();
-  const changing = params.get('mode') === 'change';
+  const invitation = useRef(null);
+  if (invitation.current === null) invitation.current = readSetupInvitation(window.location.hash);
+  const changing = !invitation.current.present && params.get('mode') === 'change';
+  const [awaitingInvitation, setAwaitingInvitation] = useState(Boolean(invitation.current.token));
+  const [invitationAccepted, setInvitationAccepted] = useState(false);
+  const acceptedIdentity = useRef(null);
+  const mounted = useRef(false);
+  const accepting = useRef(false);
+  const passwordAttempt = useRef(0);
   const [account, setAccount] = useState(null);
   const [checking, setChecking] = useState(true);
   const [password, setPassword] = useState('');
@@ -20,7 +31,27 @@ export default function AccountSetupPage() {
 
   useEffect(() => {
     let active = true;
+    mounted.current = true;
+    const cancelPendingPassword = () => {
+      passwordAttempt.current += 1;
+    };
+    window.addEventListener('popstate', cancelPendingPassword);
+    const clearFragment = () =>
+      window.history.replaceState(
+        window.history.state,
+        '',
+        changing ? '/admin/setup?mode=change' : '/admin/setup',
+      );
     async function checkLink() {
+      // A shared invitation is not consumed by loading the page or by a link preview.
+      // Even an invalid invitation must never fall back to an existing browser account.
+      if (invitation.current.present) {
+        clearFragment();
+        setAccount(null);
+        if (!invitation.current.token) setError(invitationError);
+        setChecking(false);
+        return;
+      }
       try {
         const params = new URLSearchParams(window.location.hash.slice(1));
         // Supabase consumes invitation/recovery tokens during client initialization.
@@ -28,21 +59,17 @@ export default function AccountSetupPage() {
         const { data, error: sessionError } = await supabase.auth.getSession();
         if (params.has('error') || params.has('error_code') || sessionError || !data.session)
           throw new Error(
-            'This setup link has expired or has already been used. Ask a JIC administrator to send a new setup email.',
+            'This setup link has expired or has already been used. Ask a JIC administrator for a new setup link.',
           );
         const { data: verified, error: userError } = await supabase.auth.getUser();
         if (userError || !verified.user)
-          throw new Error('Your account could not be verified. Please open a new setup email.');
+          throw new Error('Your account could not be verified. Please open a new setup link.');
         if (active) setAccount(verified.user);
       } catch (err) {
         if (active) setError(err.message || 'Your setup link could not be checked.');
       } finally {
         if (active) {
-          window.history.replaceState(
-            window.history.state,
-            '',
-            changing ? '/admin/setup?mode=change' : '/admin/setup',
-          );
+          clearFragment();
           setChecking(false);
         }
       }
@@ -50,8 +77,54 @@ export default function AccountSetupPage() {
     checkLink();
     return () => {
       active = false;
+      mounted.current = false;
+      passwordAttempt.current += 1;
+      window.removeEventListener('popstate', cancelPendingPassword);
     };
   }, [changing]);
+
+  async function acceptInvitation() {
+    if (accepting.current || (!invitation.current.token && !acceptedIdentity.current)) return;
+    accepting.current = true;
+    setBusy(true);
+    setError('');
+    setAccount(null);
+    try {
+      if (!acceptedIdentity.current) {
+        // The hash is already Supabase's native token_hash; never hash it again.
+        // Only this deliberate click may exchange it for a session.
+        const { data, error: verificationError } = await supabase.auth.verifyOtp({
+          token_hash: invitation.current.token,
+          type: 'invite',
+        });
+        const expectedId = data?.user?.id;
+        if (verificationError || !expectedId || data?.session?.user?.id !== expectedId)
+          throw new Error(invitationError);
+        // Verification consumes the invitation. A later network failure must retry
+        // only the identity check, never discard the session and exchange it again.
+        acceptedIdentity.current = expectedId;
+        invitation.current.token = '';
+        if (mounted.current) setInvitationAccepted(true);
+      }
+      const { data: verified, error: userError } = await supabase.auth.getUser();
+      if (userError || verified.user?.id !== acceptedIdentity.current)
+        throw new Error(invitationError);
+      if (mounted.current) {
+        setAwaitingInvitation(false);
+        setAccount(verified.user);
+      }
+    } catch {
+      if (mounted.current)
+        setError(
+          acceptedIdentity.current
+            ? 'Your invitation was accepted, but your account could not be checked. Choose Continue setup to try again.'
+            : invitationError,
+        );
+    } finally {
+      accepting.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  }
 
   async function submit(event) {
     event.preventDefault();
@@ -61,23 +134,33 @@ export default function AccountSetupPage() {
       setError(problem);
       return;
     }
+    const attempt = ++passwordAttempt.current;
+    // Suspense can retain the old component while a new route is loading.
+    // Check navigation as well as mount state before making a password mutation.
+    const stillHere = () =>
+      mounted.current &&
+      passwordAttempt.current === attempt &&
+      window.location.pathname === '/admin/setup';
     setBusy(true);
     setError('');
     try {
       // Recheck identity so a changed browser session cannot update another account.
       const { data, error: identityError } = await supabase.auth.getUser();
+      if (!stillHere()) return;
       if (identityError || data.user?.id !== account.id)
-        throw new Error('Your session changed. Please reopen your setup email.');
+        throw new Error('Your session changed. Please reopen your setup link.');
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) throw updateError;
+      if (!stillHere()) return;
       setPassword('');
       setConfirmation('');
       setSaved(true);
       await refreshProfile().catch(() => {});
     } catch (err) {
-      setError(err.message || 'Your password could not be saved. Please try again.');
+      if (stillHere())
+        setError(err.message || 'Your password could not be saved. Please try again.');
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   }
 
@@ -85,7 +168,13 @@ export default function AccountSetupPage() {
     <main className="admin-login-page">
       <section className="admin-login-card jic-popup-surface" aria-labelledby="account-setup-title">
         <div className="admin-login-topline">
-          <Link to="/" className="admin-login-back">
+          <Link
+            to="/"
+            className="admin-login-back"
+            onClick={() => {
+              passwordAttempt.current += 1;
+            }}
+          >
             <ArrowLeft size={16} />
             Website
           </Link>
@@ -95,12 +184,25 @@ export default function AccountSetupPage() {
           </span>
         </div>
         <div className="admin-login-brand">
-          <Link to="/" className="admin-login-logo" aria-label="Jamatia Islamic Centre home">
+          <Link
+            to="/"
+            className="admin-login-logo"
+            aria-label="Jamatia Islamic Centre home"
+            onClick={() => {
+              passwordAttempt.current += 1;
+            }}
+          >
             <JamatiaLogo variant="wordmark" />
           </Link>
           <div>
             <p>JAMATIA ISLAMIC CENTRE</p>
-            <h1 id="account-setup-title">{changing ? 'Change password' : 'Set your password'}</h1>
+            <h1 id="account-setup-title">
+              {awaitingInvitation
+                ? 'Accept your invitation'
+                : changing
+                  ? 'Change password'
+                  : 'Set your password'}
+            </h1>
           </div>
         </div>
         {checking ? (
@@ -119,7 +221,21 @@ export default function AccountSetupPage() {
                 {error}
               </div>
             )}
-            {account ? (
+            {awaitingInvitation ? (
+              <div className="admin-login-form">
+                <p>
+                  Continue only if this invitation was sent to you. You can then choose a password
+                  for your JIC account.
+                </p>
+                <button type="button" disabled={busy} onClick={acceptInvitation}>
+                  {busy
+                    ? 'Checking your account…'
+                    : invitationAccepted
+                      ? 'Continue setup'
+                      : 'Accept invitation'}
+                </button>
+              </div>
+            ) : account ? (
               <form onSubmit={submit} className="admin-login-form">
                 <p>
                   Set a password for <strong>{account.email}</strong>. Use at least 12 characters.
@@ -155,7 +271,7 @@ export default function AccountSetupPage() {
             )}
           </>
         )}
-        {!checking && !saved && !account && (
+        {!checking && !saved && !account && !awaitingInvitation && (
           <Link className="admin-login-back" to="/portal">
             Student and guardian sign in
           </Link>

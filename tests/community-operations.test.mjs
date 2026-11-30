@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
 import { toPence } from '../src/features/operations/model.js';
 import { polycamEmbed, validateStages, DEFAULT_STAGES } from '../src/features/projects/model.js';
@@ -38,7 +39,7 @@ test('community operations enforce ownership, permissions, financial integrity a
  create schema auth;create schema private;
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  grant usage on schema auth,private,public to authenticated,service_role,anon;
- create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
+ create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,last_sign_in_at timestamptz,banned_until timestamptz,deleted_at timestamptz,raw_app_meta_data jsonb default '{}',raw_user_meta_data jsonb default '{}');
  create table public.profiles(id uuid primary key references auth.users,display_name text,is_active boolean default true,is_owner boolean default false,permissions text[] default '{}',staff_kinds text[] default '{}',updated_at timestamptz default now());
  create table public.audit_log(id bigint generated always as identity primary key,actor_id uuid,actor_name text,table_name text,record_id text,action text,old_data jsonb,new_data jsonb);
  alter table public.profiles enable row level security;
@@ -74,6 +75,15 @@ test('community operations enforce ownership, permissions, financial integrity a
       'utf8',
     ),
   );
+  await db.exec(
+    await readFile(
+      new URL(
+        '../supabase/migrations/20261130183633_request_bound_account_setup.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  );
   const users = {
     owner: '10000000-0000-4000-8000-000000000001',
     member: '10000000-0000-4000-8000-000000000002',
@@ -82,7 +92,10 @@ test('community operations enforce ownership, permissions, financial integrity a
     reviewer: '10000000-0000-4000-8000-000000000005',
   };
   for (const [name, id] of Object.entries(users)) {
-    await db.query('insert into auth.users values($1,$2,now())', [id, `${name}@example.test`]);
+    await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())', [
+      id,
+      `${name}@example.test`,
+    ]);
     await db.query(
       'insert into public.profiles(id,display_name,is_owner,permissions) values($1,$2,$3,$4)',
       [
@@ -616,6 +629,473 @@ test('community operations enforce ownership, permissions, financial integrity a
       ).rows[0];
       assert.deepEqual(profile.permissions.sort(), ['content', 'events']);
       assert.deepEqual(profile.staff_kinds.sort(), ['teacher', 'volunteer']);
+      await db.query("update profiles set permissions=array['fundraising'] where id=$1", [
+        users.reviewer,
+      ]);
+    },
+  );
+  const pendingActivation = async (delivery = 'manual_link', existingEmail = null) => {
+    const token = randomUUID();
+    const email = existingEmail || `${token}@example.test`;
+    await call(
+      '',
+      'submit_account_request',
+      [
+        { display_name: 'Activation fixture', email, requested_role: 'member' },
+        token.replaceAll('-', '').repeat(2),
+      ],
+      'service_role',
+    );
+    const id = (
+      await db.query("select id from account_access_requests where email=$1 and status='pending'", [
+        email,
+      ])
+    ).rows[0].id;
+    const context = await call(
+      '',
+      'claim_account_request_activation',
+      [users.owner, id, [], [], token, delivery],
+      'service_role',
+    );
+    return { id, email, token, context };
+  };
+  const bindCreatedAccount = async (request) => {
+    const target = randomUUID();
+    const metadata = {
+      jic_account_request_id: request.id,
+      jic_account_creation_nonce: request.context.creation_nonce,
+    };
+    await db.query('insert into auth.users(id,email,raw_app_meta_data) values($1,$2,$3)', [
+      target,
+      request.email,
+      metadata,
+    ]);
+    await db.query('insert into profiles(id,display_name) values($1,$2)', [
+      target,
+      'Activation fixture',
+    ]);
+    return { target, metadata };
+  };
+  await t.test(
+    'manual activation binds only server-created accounts and exposes a safe Needs setup projection',
+    async () => {
+      const request = await pendingActivation();
+      const { target } = await bindCreatedAccount(request);
+      const context = await call(
+        '',
+        'account_request_review_context',
+        [users.owner, request.id, request.token, false],
+        'service_role',
+      );
+      assert.equal(context.target_id, target);
+      assert.equal(context.request_owned, true);
+      assert.equal(context.setup_eligible, true);
+      await call(
+        '',
+        'complete_account_request_activation',
+        [users.owner, request.id, target, request.token, true],
+        'service_role',
+      );
+      const list = await call(
+        '',
+        'list_account_request_reviews',
+        [users.owner, 'needs_setup', 0, 25],
+        'service_role',
+      );
+      assert.equal(list.count, 1);
+      assert.equal(list.requests[0].id, request.id);
+      assert.equal(list.requests[0].can_issue_setup_link, true);
+      assert.equal(list.requests[0].delivery, 'manual_link');
+      assert.equal(JSON.stringify(list).includes(request.context.creation_nonce), false);
+      for (const key of ['processing_token', 'creation_nonce', 'raw_app_meta_data', 'setup_link'])
+        assert.equal(key in list.requests[0], false);
+      const audit = (
+        await db.query('select new_data from audit_log where record_id=$1', [request.id])
+      ).rows;
+      assert.equal(JSON.stringify(audit).includes(request.context.creation_nonce), false);
+      assert.equal(JSON.stringify(audit).includes('action_link'), false);
+      for (const role of ['anon', 'authenticated']) {
+        await assert.rejects(
+          call('', 'list_account_request_reviews', [users.owner, 'needs_setup', 0, 25], role),
+          /permission denied/,
+        );
+        await assert.rejects(
+          call('', 'claim_account_request_setup', [users.owner, request.id, randomUUID()], role),
+          /permission denied/,
+        );
+        await assert.rejects(
+          call(
+            '',
+            'account_request_review_context',
+            [users.owner, request.id, request.token, true],
+            role,
+          ),
+          /permission denied/,
+        );
+        await assert.rejects(
+          call(
+            '',
+            'complete_account_request_activation',
+            [users.owner, request.id, target, request.token, true],
+            role,
+          ),
+          /permission denied/,
+        );
+      }
+      await assert.rejects(
+        call('', 'list_account_request_reviews', [users.owner, 'all', 0, 25], 'service_role'),
+        /valid request page/,
+      );
+    },
+  );
+  await t.test(
+    'an unrelated existing account cannot gain a setup link through forged user metadata',
+    async () => {
+      const request = await pendingActivation('manual_link', 'member@example.test');
+      await db.query(
+        'update auth.users set email_confirmed_at=null,raw_user_meta_data=$2 where id=$1',
+        [
+          users.member,
+          {
+            jic_account_request_id: request.id,
+            jic_account_creation_nonce: request.context.creation_nonce,
+          },
+        ],
+      );
+      const context = await call(
+        '',
+        'account_request_review_context',
+        [users.owner, request.id, request.token, false],
+        'service_role',
+      );
+      assert.equal(context.request_owned, false);
+      assert.equal(context.setup_eligible, false);
+      await assert.rejects(
+        call(
+          '',
+          'complete_account_request_activation',
+          [users.owner, request.id, users.member, request.token, true],
+          'service_role',
+        ),
+        /setup link is not available/,
+      );
+      await call(
+        '',
+        'complete_account_request_activation',
+        [users.owner, request.id, users.member, request.token, false],
+        'service_role',
+      );
+      await assert.rejects(
+        call(
+          '',
+          'claim_account_request_setup',
+          [users.owner, request.id, randomUUID()],
+          'service_role',
+        ),
+        /setup link is not available/,
+      );
+      await db.query('update auth.users set email_confirmed_at=now() where id=$1', [users.member]);
+    },
+  );
+  await t.test(
+    'lost creation response resumes the bound identity with the recorded grants and delivery',
+    async () => {
+      const request = await pendingActivation();
+      const { target } = await bindCreatedAccount(request);
+      await assert.rejects(
+        call(
+          '',
+          'claim_account_request_activation',
+          [users.owner, request.id, [], [], randomUUID(), 'email'],
+          'service_role',
+        ),
+        /already running/,
+      );
+      await db.query(
+        "update account_access_requests set processing_until=now()-interval '1 second' where id=$1",
+        [request.id],
+      );
+      const nextToken = randomUUID();
+      const context = await call(
+        '',
+        'claim_account_request_activation',
+        [users.owner, request.id, ['users'], ['trustee'], nextToken, 'email'],
+        'service_role',
+      );
+      assert.equal(context.target_id, target);
+      assert.equal(context.request_owned, true);
+      assert.equal(context.delivery, 'manual_link');
+      await call(
+        '',
+        'complete_account_request_activation',
+        [users.owner, request.id, target, nextToken, true],
+        'service_role',
+      );
+      assert.deepEqual(
+        (await db.query('select permissions from profiles where id=$1', [target])).rows[0]
+          .permissions,
+        [],
+      );
+    },
+  );
+  await t.test(
+    'an unavailable existing account stays pending and can be declined without reactivation',
+    async () => {
+      const token = randomUUID();
+      await call(
+        '',
+        'submit_account_request',
+        [
+          {
+            display_name: 'Unavailable account',
+            email: 'other@example.test',
+            requested_role: 'member',
+          },
+          token.replaceAll('-', '').repeat(2),
+        ],
+        'service_role',
+      );
+      const id = (
+        await db.query(
+          "select id from account_access_requests where email='other@example.test' and status='pending'",
+        )
+      ).rows[0].id;
+      await db.query('update profiles set is_active=false where id=$1', [users.other]);
+      await assert.rejects(
+        call(
+          '',
+          'claim_account_request_activation',
+          [users.owner, id, [], [], token, 'manual_link'],
+          'service_role',
+        ),
+        /account is unavailable/,
+      );
+      assert.equal(
+        (await db.query('select status from account_access_requests where id=$1', [id])).rows[0]
+          .status,
+        'pending',
+      );
+      assert.equal(
+        (await db.query('select is_active from profiles where id=$1', [users.other])).rows[0]
+          .is_active,
+        false,
+      );
+      await db.query('update profiles set is_active=true where id=$1', [users.other]);
+      await db.query("update auth.users set banned_until=now()+interval '1 day' where id=$1", [
+        users.other,
+      ]);
+      await assert.rejects(
+        call(
+          '',
+          'claim_account_request_activation',
+          [users.owner, id, [], [], token, 'manual_link'],
+          'service_role',
+        ),
+        /account is unavailable/,
+      );
+      await db.query('update auth.users set banned_until=null where id=$1', [users.other]);
+      await call(
+        '',
+        'resolve_account_request',
+        [users.owner, id, null, [], [], false],
+        'service_role',
+      );
+      assert.equal(
+        (await db.query('select status from account_access_requests where id=$1', [id])).rows[0]
+          .status,
+        'rejected',
+      );
+    },
+  );
+  await t.test(
+    'issued-link completion rejects removed ownership and activation; no-link completion can finish an activated resume',
+    async () => {
+      const request = await pendingActivation();
+      const { target, metadata } = await bindCreatedAccount(request);
+      await db.query("update auth.users set raw_app_meta_data='{}' where id=$1", [target]);
+      await assert.rejects(
+        call(
+          '',
+          'complete_account_request_activation',
+          [users.owner, request.id, target, request.token, true],
+          'service_role',
+        ),
+        /setup link is not available/,
+      );
+      await db.query(
+        'update auth.users set raw_app_meta_data=$2,email_confirmed_at=now(),last_sign_in_at=now() where id=$1',
+        [target, metadata],
+      );
+      const context = await call(
+        '',
+        'account_request_review_context',
+        [users.owner, request.id, request.token, false],
+        'service_role',
+      );
+      assert.equal(context.already_activated, true);
+      await assert.rejects(
+        call(
+          '',
+          'complete_account_request_activation',
+          [users.owner, request.id, target, request.token, true],
+          'service_role',
+        ),
+        /setup link is not available/,
+      );
+      await call(
+        '',
+        'complete_account_request_activation',
+        [users.owner, request.id, target, request.token, false],
+        'service_role',
+      );
+      assert.equal(
+        (await db.query('select status from account_access_requests where id=$1', [request.id]))
+          .rows[0].status,
+        'approved',
+      );
+      await assert.rejects(
+        call(
+          '',
+          'claim_account_request_setup',
+          [users.owner, request.id, randomUUID()],
+          'service_role',
+        ),
+        /setup link is not available/,
+      );
+    },
+  );
+  await t.test(
+    'setup regeneration rechecks lease, reviewer, target access and Auth eligibility',
+    async () => {
+      const request = await pendingActivation('email');
+      const { target, metadata } = await bindCreatedAccount(request);
+      await call(
+        '',
+        'complete_account_request_activation',
+        [users.owner, request.id, target, request.token, false],
+        'service_role',
+      );
+      await db.query("update profiles set permissions=array['users'] where id=$1", [
+        users.reviewer,
+      ]);
+      const token = randomUUID();
+      const setup = await call(
+        '',
+        'claim_account_request_setup',
+        [users.reviewer, request.id, token],
+        'service_role',
+      );
+      assert.equal(setup.delivery, 'email');
+      assert.equal(setup.setup_eligible, true);
+      await assert.rejects(
+        call(
+          '',
+          'claim_account_request_setup',
+          [users.owner, request.id, randomUUID()],
+          'service_role',
+        ),
+        /already running/,
+      );
+      await assert.rejects(
+        call(
+          '',
+          'complete_account_request_setup',
+          [users.reviewer, request.id, target, randomUUID()],
+          'service_role',
+        ),
+        /review has changed/,
+      );
+      await db.query("update profiles set permissions='{}' where id=$1", [users.reviewer]);
+      await assert.rejects(
+        call(
+          '',
+          'complete_account_request_setup',
+          [users.reviewer, request.id, target, token],
+          'service_role',
+        ),
+        /Staff management permission/,
+      );
+      await db.query("update profiles set permissions=array['users'] where id=$1", [
+        users.reviewer,
+      ]);
+      await db.query("update profiles set permissions=array['finance'] where id=$1", [target]);
+      await assert.rejects(
+        call(
+          '',
+          'complete_account_request_setup',
+          [users.reviewer, request.id, target, token],
+          'service_role',
+        ),
+        /permissions you hold/,
+      );
+      await db.query(
+        "update account_access_requests set processing_until=now()-interval '1 second' where id=$1",
+        [request.id],
+      );
+      await assert.rejects(
+        call(
+          '',
+          'complete_account_request_setup',
+          [users.owner, request.id, target, token],
+          'service_role',
+        ),
+        /review has changed/,
+      );
+      await db.query("update profiles set permissions='{}' where id=$1", [target]);
+      for (const patch of [
+        "banned_until=now()+interval '1 day'",
+        'deleted_at=now()',
+        'email_confirmed_at=now()',
+        'last_sign_in_at=now()',
+        "raw_app_meta_data='{}'",
+      ]) {
+        await db.query(`update auth.users set ${patch} where id=$1`, [target]);
+        await assert.rejects(
+          call(
+            '',
+            'claim_account_request_setup',
+            [users.owner, request.id, randomUUID()],
+            'service_role',
+          ),
+          /setup link is not available/,
+        );
+        await db.query(
+          'update auth.users set banned_until=null,deleted_at=null,email_confirmed_at=null,last_sign_in_at=null,raw_app_meta_data=$2 where id=$1',
+          [target, metadata],
+        );
+      }
+      await db.query('update profiles set is_active=false where id=$1', [target]);
+      await assert.rejects(
+        call(
+          '',
+          'claim_account_request_setup',
+          [users.owner, request.id, randomUUID()],
+          'service_role',
+        ),
+        /setup link is not available/,
+      );
+      await db.query('update profiles set is_active=true where id=$1', [target]);
+      const finalToken = randomUUID();
+      await call(
+        '',
+        'claim_account_request_setup',
+        [users.owner, request.id, finalToken],
+        'service_role',
+      );
+      await call(
+        '',
+        'complete_account_request_setup',
+        [users.owner, request.id, target, finalToken],
+        'service_role',
+      );
+      assert.equal(
+        (
+          await db.query('select processing_token from account_access_requests where id=$1', [
+            request.id,
+          ])
+        ).rows[0].processing_token,
+        null,
+      );
       await db.query("update profiles set permissions=array['fundraising'] where id=$1", [
         users.reviewer,
       ]);
