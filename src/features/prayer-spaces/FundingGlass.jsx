@@ -49,13 +49,14 @@ function Slab({ width, depth, y, thickness, color, edge, project, x = 0, z = 0 }
   );
 }
 
-/** A geometric full-height volume. progress is null when no verified amount exists. */
+/** Confirmed funding and an optional unpaid preview share a full-height volume. */
 export default function FundingGlass({
   spaceId = 'Prayer space',
   width = 0.75,
   depth = 1.2,
   height = 2.7,
   progress = null,
+  previewProgress = null,
   angle = -30,
   exploded = false,
   services = true,
@@ -64,6 +65,11 @@ export default function FundingGlass({
 }) {
   const id = `space-glass-${useId().replace(/:/g, '')}`;
   const levels = glassFillLevels({ height, progress });
+  const previewLevels = glassFillLevels({ height, progress: previewProgress });
+  const hasPreview =
+    levels.fraction !== null &&
+    previewLevels.fraction !== null &&
+    previewLevels.fraction > levels.fraction;
   const maxHeight = height + (services ? 0.46 : 0.2) + (exploded ? 0.28 : 0);
   const project = useMemo(
     () =>
@@ -82,6 +88,8 @@ export default function FundingGlass({
   );
   const full = levels.fraction === 1;
   const color = full ? '#84d2b4' : '#e9c779';
+  const previewColor = '#99dff2';
+  const scaleFraction = hasPreview ? previewLevels.fraction : levels.fraction;
   const glassFaces = sideFaces(width, depth, levels.base, levels.ceiling, project);
   const floor = ring(width, depth, levels.base);
   const roof = ring(width, depth, levels.ceiling);
@@ -94,6 +102,9 @@ export default function FundingGlass({
     levels.fraction === null
       ? 'Funding not set.'
       : `${Math.round(levels.fraction * 10000) / 100}% funded.`;
+  const previewLabel = hasPreview
+    ? ` ${Math.round(previewLevels.fraction * 10000) / 100}% with your contribution preview. This contribution has not been received.`
+    : '';
   const star = (y) =>
     Array.from({ length: 16 }, (_, index) => {
       const a = (index * Math.PI) / 8;
@@ -105,9 +116,11 @@ export default function FundingGlass({
       viewBox="0 0 360 440"
       className={`jic-funding-glass ${className}`.trim()}
       role="img"
-      aria-label={`${spaceId}. Full floor-to-ceiling prayer space, ${width.toFixed(2)} by ${depth.toFixed(2)} metres, ${height.toFixed(2)} metres high. ${amountLabel}`}
+      aria-label={`${spaceId}. Full floor-to-ceiling prayer space, ${width.toFixed(2)} by ${depth.toFixed(2)} metres, ${height.toFixed(2)} metres high. ${amountLabel}${previewLabel}`}
       data-funding-known={levels.fraction !== null}
       data-funding-full={full}
+      data-preview-progress={hasPreview ? previewLevels.fraction : undefined}
+      data-preview-full={hasPreview ? previewLevels.fraction === 1 : undefined}
     >
       <defs>
         <linearGradient id={`${id}-glass`} x1="0" y1="0" x2="1" y2="1">
@@ -119,6 +132,10 @@ export default function FundingGlass({
           <stop offset="0" stopColor={color} stopOpacity="0.56" />
           <stop offset="0.55" stopColor={full ? '#3b9e89' : '#b3904f'} stopOpacity="0.35" />
           <stop offset="1" stopColor={full ? '#1d736c' : '#725c37'} stopOpacity="0.58" />
+        </linearGradient>
+        <linearGradient id={`${id}-preview`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={previewColor} stopOpacity="0.55" />
+          <stop offset="1" stopColor="#458ca6" stopOpacity="0.25" />
         </linearGradient>
         <radialGradient id={`${id}-glow`}>
           <stop offset="0" stopColor={color} stopOpacity="0.2" />
@@ -217,6 +234,32 @@ export default function FundingGlass({
               stroke="#fff2c5"
               strokeOpacity="0.36"
               strokeWidth="0.8"
+            />
+          </g>
+        )}
+        {hasPreview && (
+          <g
+            className="jic-funding-glass-preview"
+            data-preview-bottom={levels.surface}
+            data-preview-top={previewLevels.surface}
+          >
+            {sideFaces(width, depth, levels.surface, previewLevels.surface, project).map(
+              ({ id: faceId, vertices }, index) => (
+                <polygon
+                  key={faceId}
+                  points={polygonPoints(vertices, project)}
+                  fill={`url(#${id}-preview)`}
+                  opacity={index < 2 ? 0.4 : 0.85}
+                />
+              ),
+            )}
+            <polygon
+              points={polygonPoints(ring(width, depth, previewLevels.surface), project)}
+              fill={previewColor}
+              fillOpacity="0.3"
+              stroke={previewColor}
+              strokeWidth="1.5"
+              strokeDasharray="4 3"
             />
           </g>
         )}
@@ -357,15 +400,28 @@ export default function FundingGlass({
           {levels.fraction !== null && (
             <g>
               <circle cx="304" cy={363 - levels.fraction * 252} r="4.5" fill={color} />
+              {hasPreview && (
+                <circle
+                  cx="304"
+                  cy={363 - previewLevels.fraction * 252}
+                  r="5"
+                  fill="#123847"
+                  stroke={previewColor}
+                  strokeWidth="2"
+                />
+              )}
               <text
                 x="290"
-                y={368 - levels.fraction * 252}
-                fill={color}
+                y={368 - scaleFraction * 252}
+                fill={hasPreview ? previewColor : color}
                 fontSize="12"
                 fontWeight="600"
                 textAnchor="end"
               >
-                {Math.floor(levels.fraction * 100)}%
+                {scaleFraction > 0 && scaleFraction < 0.01
+                  ? '<1'
+                  : Math.floor(Number((scaleFraction * 100).toFixed(8)))}
+                %
               </text>
             </g>
           )}

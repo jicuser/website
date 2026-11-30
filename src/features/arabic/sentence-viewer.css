@@ -1,0 +1,163 @@
+/* The sentence, its source word and its choices share one bounded study frame. */
+.arabic-sentence-studio .arabic-sentence-frame {
+  overflow: visible;
+  border: 0;
+  border-radius: 16px;
+  box-shadow: none;
+}
+.arabic-sentence-studio .arabic-build-viewer {
+  --arabic-study-height: clamp(360px, 52svh, 460px);
+}
+.arabic-sentence-studio .arabic-sentence-frame-tools {
+  min-width: 0;
+}
+.arabic-sentence-studio .arabic-sentence-frame-tools .arabic-sentence-patterns {
+  padding: 0 0 5px;
+  border: 0;
+}
+.arabic-sentence-studio .arabic-sentence-commandbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 5px;
+}
+.arabic-sentence-studio .arabic-sentence-commandbar .arabic-sentence-options {
+  min-width: 0;
+  border: 1px solid var(--arabic-line);
+  border-radius: 8px;
+}
+.arabic-sentence-studio .arabic-sentence-commandbar .arabic-sentence-options[open] {
+  grid-column: 1 / -1;
+}
+.arabic-sentence-studio .arabic-sentence-commandbar .arabic-sentence-options > summary {
+  padding: 10px;
+  font-size: 0.8125rem;
+}
+.arabic-sentence-studio .arabic-sentence-guide-toggle {
+  min-height: 44px;
+  padding: 7px;
+  font-size: 0.8125rem;
+}
+.arabic-sentence-studio .arabic-sentence-world {
+  min-width: 0;
+  padding: 8px;
+}
+.arabic-sentence-studio .arabic-sentence-world > .arabic-result {
+  position: relative;
+  padding: 8px;
+  border: 1px solid var(--arabic-line);
+  border-radius: 12px;
+  background: var(--jic-surface);
+}
+.arabic-sentence-studio .arabic-sentence-word {
+  margin-top: 14px;
+  padding: 10px;
+  border: 1px solid var(--arabic-line);
+  border-radius: 12px;
+  background: var(--jic-surface);
+  text-align: center;
+}
+.arabic-sentence-studio .arabic-sentence-word-label {
+  color: var(--jic-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.arabic-sentence-studio .arabic-sentence-word-script {
+  padding: 0 8px;
+  font: 400 3.2rem/1.6 var(--arabic-font);
+}
+.arabic-sentence-studio .arabic-sentence-word-parts {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.arabic-sentence-studio .arabic-sentence-word-parts button {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 5px 9px;
+  border: 1px solid var(--arabic-line);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.arabic-sentence-studio .arabic-sentence-word-parts button[aria-pressed='true'] {
+  background: color-mix(in srgb, currentColor 8%, var(--jic-surface));
+  border-color: currentColor;
+}
+.arabic-sentence-studio .arabic-sentence-choices {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.arabic-sentence-studio .arabic-sentence-choices .arabic-choice-heading {
+  align-items: flex-start;
+  gap: 5px;
+}
+.arabic-sentence-studio .arabic-sentence-choices .arabic-choice-heading p {
+  font-size: 0.8125rem;
+}
+.arabic-sentence-studio .arabic-sentence-choices .arabic-option-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-height: none;
+  overflow: visible;
+}
+.arabic-sentence-studio .arabic-sentence-choices .arabic-option {
+  min-height: 48px;
+  padding: 6px;
+}
+.arabic-sentence-studio .arabic-sentence-choices .arabic-option-copy strong {
+  font-size: 0.8125rem;
+}
+.arabic-sentence-studio .arabic-sentence-focus-note {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 10px;
+  padding: 8px;
+  border: 1px solid var(--arabic-line);
+  border-radius: 9px;
+  color: var(--jic-text-secondary);
+  background: var(--arabic-soft);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.arabic-sentence-studio .arabic-sentence-focus-note .arabic-glyph-closeup {
+  flex: 0 0 56px;
+  width: 56px;
+  height: 64px;
+}
+.arabic-sentence-studio .arabic-sentence-focus-note > div {
+  min-width: 0;
+}
+.arabic-sentence-studio .arabic-sentence-focus-note strong {
+  color: var(--jic-text);
+}
+.arabic-sentence-studio .arabic-sentence-focus-note p + p {
+  margin-top: 4px;
+}
+.arabic-sentence-studio .arabic-sentence-inspector-notes {
+  margin-top: 12px;
+  border-top: 1px solid var(--arabic-line);
+}
+.arabic-sentence-studio .arabic-sentence-choices .arabic-change-story {
+  margin: 10px 0;
+  padding: 8px;
+}
+.arabic-sentence-studio .arabic-sentence-choices .arabic-change-examples {
+  grid-template-columns: minmax(0, 1fr);
+}
+.arabic-sentence-studio .arabic-sentence-choices .arabic-details {
+  margin: 8px 0 0;
+}
+.arabic-sentence-studio .arabic-sentence-choices .arabic-note-list {
+  padding: 0 5px 10px;
+}
+@media (max-width: 360px) {
+  .arabic-sentence-studio .arabic-sentence-guide-toggle {
+    gap: 4px;
+    padding-inline: 4px;
+  }
+  .arabic-sentence-studio .arabic-sentence-guide-toggle svg {
+    display: none;
+  }
+}

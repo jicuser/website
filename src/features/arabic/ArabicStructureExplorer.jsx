@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import { ChevronDown, X } from 'lucide-react';
 import ArabicGlyphs, { ArabicGlyphCloseup } from './ArabicGlyphs';
 import ArabicConnectionLayer from './ArabicConnectionLayer';
+import ArabicStudyViewer from './ArabicStudyViewer';
 import { SpeakButton } from './ArabicControls';
 import { buildGlyphModel, glyphColourFor, HARAKAT } from './arabicGlyphModel.mjs';
 import { meaningConnections } from './arabicConnectionModel.mjs';
@@ -251,6 +252,7 @@ export default function ArabicStructureExplorer({
     nodeRefs.current.sentence = node;
   }, []);
   const choiceRef = useRef(null);
+  const openerRef = useRef(null);
   const [drawing, setDrawing] = useState({ width: 1, height: 1, paths: [] });
   const expandedId = expanded && !byId.has(expanded) ? defaultWord : expanded;
   const expandedNode = byId.get(expandedId);
@@ -333,6 +335,9 @@ export default function ArabicStructureExplorer({
     setFocus(null);
     setShowRules(false);
     onSelect(null);
+    const opener = openerRef.current;
+    const fallback = nodeRefs.current[replacementNode?.id] || nodeRefs.current[expandedId];
+    (opener?.isConnected ? opener : fallback)?.focus?.({ preventScroll: true });
   };
   const selectNode = (node, detail = {}, override) => {
     const key = override ?? node.selector;
@@ -348,6 +353,7 @@ export default function ArabicStructureExplorer({
       close();
       return;
     }
+    openerRef.current = globalThis.document?.activeElement;
     setExpanded(wordId);
     setShowRules(false);
     setFocus({
@@ -419,7 +425,6 @@ export default function ArabicStructureExplorer({
           .filter(([, element]) => element)
           .map(([key, element]) => [key, rectWithin(element, origin)]),
       );
-      if (choiceRef.current) rectangles.set('choices', rectWithin(choiceRef.current, origin));
       const route = (fromId, toId) =>
         routedCurve(
           rectangles.get(fromId),
@@ -438,15 +443,6 @@ export default function ArabicStructureExplorer({
             d: route(edge.from, edge.to),
           });
       }
-      if (hasChoices && nodeRefs.current[anchorId] && choiceRef.current)
-        paths.push({
-          id: 'replacement',
-          from: anchorId,
-          to: 'choices',
-          kind: 'replaces',
-          colour: nodeColour(choiceNode),
-          d: route(anchorId, 'choices'),
-        });
       if (visibleRule && nodeRefs.current[visibleRule.from] && nodeRefs.current[visibleRule.to])
         paths.push({
           ...visibleRule,
@@ -465,7 +461,6 @@ export default function ArabicStructureExplorer({
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
     observer?.observe(surface);
     Object.values(nodeRefs.current).forEach((node) => node && observer?.observe(node));
-    if (choiceRef.current) observer?.observe(choiceRef.current);
     window.addEventListener('resize', schedule, { passive: true });
     window.addEventListener('scroll', schedule, { passive: true });
     document.fonts?.ready.then(() => {
@@ -509,254 +504,29 @@ export default function ArabicStructureExplorer({
         )
       : [];
 
-  return (
-    <section
-      className="arabic-structure-explorer arabic-builder"
-      aria-labelledby={`${id}-title`}
-      ref={surfaceRef}
-    >
-      <svg
-        className="arabic-structure-lines"
-        viewBox={`0 0 ${drawing.width} ${drawing.height}`}
-        aria-hidden="true"
-        focusable="false"
-        preserveAspectRatio="none"
-      >
-        <defs>
-          <marker
-            id={`${id}-rule-arrow`}
-            markerWidth="6"
-            markerHeight="6"
-            refX="5"
-            refY="3"
-            orient="auto"
-          >
-            <path d="M0,0 L6,3 L0,6 Z" />
-          </marker>
-        </defs>
-        {drawing.paths.map((path) => (
-          <path
-            key={path.id}
-            d={path.d}
-            data-edge-kind={path.kind}
-            data-from={path.from}
-            data-to={path.to}
-            className={`is-${path.kind} arabic-colour-${path.colour || 'case'}`}
-            markerEnd={path.kind === 'causes' ? `url(#${id}-rule-arrow)` : undefined}
-          />
-        ))}
-      </svg>
-      <div
-        className="arabic-result arabic-structure-sentence"
-        {...nodeAttributes(root)}
-        ref={attachResult}
-        data-focus-source-index={currentMark?.sourceIndex}
-      >
-        <div className="arabic-result-heading">
-          <h2 id={`${id}-title`}>Sentence structure</h2>
-          <SpeakButton arabic={model.result.arabic} />
-        </div>
-        <div className="arabic-script" lang="ar" dir="rtl">
-          <ArabicGlyphs
-            result={model.result}
-            onPartClick={pickGlyph}
-            selectedSourceIndex={currentMark?.sourceIndex}
-            selectedParts={currentMark ? [] : targetIds}
-          />
-        </div>
-        <p className="arabic-pronunciation" dir="ltr" aria-label={model.result.latin}>
-          {model.result.segments.map((segment, index) => (
-            <span
-              key={`${segment.id}-${index}`}
-              className={`arabic-colour-${segmentColour(segment)}`}
-            >
-              {segment.latin}
-            </span>
-          ))}
-        </p>
-        <p className="arabic-translation">
-          {meanings.map((meaning) => {
-            const node =
-              model.nodes.find(
-                (item) =>
-                  item.kind === 'part' &&
-                  item.segmentIds.some((partId) => meaning.targetIds.includes(partId)),
-              ) ||
-              model.nodes.find(
-                (item) =>
-                  item.kind === 'word' &&
-                  item.segmentIds.some((partId) => meaning.targetIds.includes(partId)),
-              );
-            if (!node) return <span key={meaning.key}>{meaning.text}</span>;
-            const key = meaning.id === 'number' ? 'number' : node.selector;
-            const active = hasChoices && selector === key && choiceNode?.id === node.id;
-            return (
-              <button
-                type="button"
-                key={meaning.key}
-                className={`arabic-structure-meaning arabic-colour-${glyphColourFor(meaning.targetIds[0])}`}
-                aria-label={`${meaning.text.trim()}. ${key ? 'Explore this meaning' : 'Explain this meaning'}`}
-                aria-expanded={active}
-                aria-controls={active ? `${id}-choices` : undefined}
-                onClick={() => selectNode(node, { meaningId: meaning.id }, key)}
-              >
-                {meaning.text}
-              </button>
-            );
-          })}
-        </p>
-        {targetIds.length > 0 && (
-          <>
-            <span className="sr-only" data-connection-control="structure-mark">
-              Selected sound
-            </span>
-            <ArabicConnectionLayer
-              containerRef={resultRef}
-              controlKey="structure-mark"
-              partIds={targetIds}
-              sourceIndex={currentMark?.sourceIndex}
-              colour={
-                currentMark
-                  ? HARAKAT[model.result.arabic[markIndex]]?.colour || 'case'
-                  : nodeColour(rememberedNode)
-              }
-              measureKey={model.result.arabic}
-            />
-          </>
+  const hasInspector =
+    hasChoices ||
+    currentMark ||
+    (rememberedNode && !rememberedNode.selector && !focus?.controlId) ||
+    showRules;
+  const inspector = hasInspector ? (
+    <div className="arabic-sentence-inspector" data-selected-node={anchorId}>
+      <div className="arabic-sentence-inspector-heading">
+        <span>
+          {currentMark
+            ? 'Sound & meaning'
+            : showRules
+              ? 'How the parts connect'
+              : choiceNode?.kind === 'word'
+                ? 'Explore this word'
+                : 'Explore this part'}
+        </span>
+        {!currentMark && (
+          <button type="button" aria-label="Close sentence explanation" onClick={close}>
+            <X size={17} aria-hidden="true" />
+          </button>
         )}
       </div>
-      <div className="arabic-structure-words" dir="rtl" aria-label="Words in the sentence">
-        {model.wordIds.map((wordId, index) => {
-          const word = byId.get(wordId);
-          const isExpanded = expandedId === wordId;
-          const partsId = `${id}-parts-${index}`;
-          return (
-            <div
-              className={`arabic-structure-word-branch ${isExpanded ? 'is-expanded' : ''}`}
-              key={wordId}
-            >
-              <button
-                type="button"
-                className={`arabic-structure-word arabic-colour-${nodeColour(word)} ${isExpanded ? 'is-selected' : ''}`}
-                {...nodeAttributes(word)}
-                ref={(node) => {
-                  nodeRefs.current[wordId] = node;
-                }}
-                aria-label={`Explore word: ${word.latin}`}
-                aria-expanded={
-                  word.children.length ? isExpanded : hasChoices && choiceNode?.id === wordId
-                }
-                aria-controls={
-                  word.children.length && isExpanded
-                    ? partsId
-                    : hasChoices && choiceNode?.id === wordId
-                      ? `${id}-choices`
-                      : undefined
-                }
-                onClick={() => selectWord(word)}
-              >
-                <span
-                  className="arabic-structure-word-script"
-                  lang="ar"
-                  dir="rtl"
-                  onClick={(event) => {
-                    if (event.target.closest('.arabic-glyph-group')) event.stopPropagation();
-                  }}
-                >
-                  <ArabicGlyphs
-                    result={getExplorerNodeResult(model, wordId)}
-                    onPartClick={(partId, detail = {}) =>
-                      detail.mark
-                        ? pickGlyph(partId, {
-                            ...detail,
-                            sourceIndex: word.sourceStart + (detail.sourceIndex || 0),
-                          })
-                        : selectWord(word)
-                    }
-                  />
-                </span>
-                <span className="arabic-structure-node-latin" dir="ltr">
-                  {word.latin}
-                </span>
-                <strong dir="ltr">
-                  {wordId === 'word:noun'
-                    ? model.result.englishParts
-                        .filter((part) => part.id !== 'context' && !part.id.startsWith('context:'))
-                        .map((part, partIndex) => (
-                          <span
-                            key={`${part.id}-${partIndex}`}
-                            className={`arabic-colour-${glyphColourFor(part.id)}`}
-                          >
-                            {part.text}
-                          </span>
-                        ))
-                    : word.meaning}
-                </strong>
-                <ChevronDown className="arabic-structure-disclosure" size={15} aria-hidden="true" />
-              </button>
-              {isExpanded && word.children.length > 0 && (
-                <div id={partsId} className="arabic-structure-parts" data-parts-for={wordId}>
-                  {word.children.map((partId) => {
-                    const part = byId.get(partId);
-                    return (
-                      <button
-                        type="button"
-                        key={partId}
-                        className={`arabic-structure-part arabic-colour-${nodeColour(part)} ${choiceNode?.id === partId ? 'is-selected' : ''}`}
-                        {...nodeAttributes(part)}
-                        ref={(node) => {
-                          nodeRefs.current[partId] = node;
-                        }}
-                        aria-label={`Change part: ${partLabel(part) || part.description}`}
-                        aria-expanded={hasChoices && choiceNode?.id === partId}
-                        aria-controls={
-                          hasChoices && choiceNode?.id === partId ? `${id}-choices` : undefined
-                        }
-                        onClick={() => {
-                          const mark =
-                            part.selector === 'case'
-                              ? Array.from(
-                                  { length: part.sourceEnd - part.sourceStart },
-                                  (_, offset) => part.sourceStart + offset,
-                                ).find((offset) => HARAKAT[model.result.arabic[offset]])
-                              : null;
-                          selectNode(
-                            part,
-                            mark != null
-                              ? {
-                                  sourceIndex: mark,
-                                  character: model.result.arabic[mark],
-                                  mark: HARAKAT[model.result.arabic[mark]].id,
-                                  forceOpen: true,
-                                }
-                              : {},
-                          );
-                        }}
-                      >
-                        <SourcePart shaped={shaped} node={part} onPick={pickGlyph} />
-                        <span className="arabic-structure-node-latin" dir="ltr">
-                          {part.latin}
-                        </span>
-                        <strong dir="ltr">{partLabel(part)}</strong>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      {hasChoices && (
-        <div
-          id={`${id}-choices`}
-          className="arabic-structure-choices"
-          data-choice-for={anchorId}
-          ref={choiceRef}
-        >
-          {children}
-        </div>
-      )}
       {currentMark && (
         <figure className="arabic-structure-mark-note" data-mark-explanation={currentMark.kind}>
           <ArabicGlyphCloseup result={model.result} sourceIndex={currentMark.sourceIndex} />
@@ -774,36 +544,17 @@ export default function ArabicStructureExplorer({
           {rememberedNode.description}
         </p>
       )}
-      {expandedNode && extraControls.length > 0 && (
+      {hasChoices && (
         <div
-          className="arabic-structure-word-options"
-          dir="ltr"
-          data-controls-for={expandedId}
-          aria-label="More choices for this word"
+          id={`${id}-choices`}
+          className="arabic-structure-choices"
+          data-choice-for={anchorId}
+          ref={choiceRef}
         >
-          {extraControls.map(([key, label]) => {
-            const controlId = `control:${expandedId}:${key}`;
-            return (
-              <button
-                type="button"
-                key={key}
-                ref={(node) => {
-                  nodeRefs.current[controlId] = node;
-                }}
-                data-explorer-control={key}
-                aria-expanded={hasChoices && focus?.controlId === controlId}
-                aria-controls={
-                  hasChoices && focus?.controlId === controlId ? `${id}-choices` : undefined
-                }
-                onClick={() => selectNode(expandedNode, { controlId }, key)}
-              >
-                {label}
-              </button>
-            );
-          })}
+          {children}
         </div>
       )}
-      {applicableRules.length > 0 && (
+      {showRules && applicableRules.length > 0 && (
         <details
           className="arabic-structure-rule"
           open={showRules}
@@ -839,6 +590,318 @@ export default function ArabicStructureExplorer({
           )}
         </details>
       )}
+    </div>
+  ) : null;
+
+  return (
+    <section
+      className="arabic-structure-explorer arabic-builder"
+      aria-labelledby={`${id}-title`}
+      onKeyDownCapture={(event) => {
+        if (event.key === 'Escape' && hasInspector) {
+          event.stopPropagation();
+          close();
+        }
+      }}
+    >
+      <ArabicStudyViewer
+        title="Sentence explorer"
+        contextKey={mode}
+        className="arabic-sentence-viewer"
+        inspector={inspector}
+        controls={
+          <div className="arabic-sentence-viewer-controls">
+            <span>
+              Sentence <span aria-hidden="true">›</span>{' '}
+              {expandedNode ? expandedNode.latin : 'Words'}
+              {rememberedNode?.kind === 'part' ? ` › ${partLabel(rememberedNode)}` : ''}
+            </span>
+            {applicableRules.length > 0 && (
+              <button
+                type="button"
+                aria-expanded={showRules}
+                onClick={(event) => {
+                  openerRef.current = event.currentTarget;
+                  if (showRules) setShowRules(false);
+                  else revealRule(activeRule);
+                }}
+              >
+                Why this form?
+              </button>
+            )}
+          </div>
+        }
+      >
+        <div className="arabic-structure-world" ref={surfaceRef}>
+          <svg
+            className="arabic-structure-lines"
+            viewBox={`0 0 ${drawing.width} ${drawing.height}`}
+            aria-hidden="true"
+            focusable="false"
+            preserveAspectRatio="none"
+          >
+            <defs>
+              <marker
+                id={`${id}-rule-arrow`}
+                markerWidth="6"
+                markerHeight="6"
+                refX="5"
+                refY="3"
+                orient="auto"
+              >
+                <path d="M0,0 L6,3 L0,6 Z" />
+              </marker>
+            </defs>
+            {drawing.paths.map((path) => (
+              <path
+                key={path.id}
+                d={path.d}
+                data-edge-kind={path.kind}
+                data-from={path.from}
+                data-to={path.to}
+                className={`is-${path.kind} arabic-colour-${path.colour || 'case'}`}
+                markerEnd={path.kind === 'causes' ? `url(#${id}-rule-arrow)` : undefined}
+              />
+            ))}
+          </svg>
+          <div
+            className="arabic-result arabic-structure-sentence"
+            {...nodeAttributes(root)}
+            ref={attachResult}
+            data-focus-source-index={currentMark?.sourceIndex}
+          >
+            <div className="arabic-result-heading">
+              <h2 id={`${id}-title`}>Sentence structure</h2>
+              <SpeakButton arabic={model.result.arabic} />
+            </div>
+            <div className="arabic-script" lang="ar" dir="rtl" data-study-anchor>
+              <ArabicGlyphs
+                result={model.result}
+                onPartClick={pickGlyph}
+                selectedSourceIndex={currentMark?.sourceIndex}
+                selectedParts={currentMark ? [] : targetIds}
+              />
+            </div>
+            <p className="arabic-pronunciation" dir="ltr" aria-label={model.result.latin}>
+              {model.result.segments.map((segment, index) => (
+                <span
+                  key={`${segment.id}-${index}`}
+                  className={`arabic-colour-${segmentColour(segment)}`}
+                >
+                  {segment.latin}
+                </span>
+              ))}
+            </p>
+            <p className="arabic-translation">
+              {meanings.map((meaning) => {
+                const node =
+                  model.nodes.find(
+                    (item) =>
+                      item.kind === 'part' &&
+                      item.segmentIds.some((partId) => meaning.targetIds.includes(partId)),
+                  ) ||
+                  model.nodes.find(
+                    (item) =>
+                      item.kind === 'word' &&
+                      item.segmentIds.some((partId) => meaning.targetIds.includes(partId)),
+                  );
+                if (!node) return <span key={meaning.key}>{meaning.text}</span>;
+                const key = meaning.id === 'number' ? 'number' : node.selector;
+                const active = hasChoices && selector === key && choiceNode?.id === node.id;
+                return (
+                  <button
+                    type="button"
+                    key={meaning.key}
+                    className={`arabic-structure-meaning arabic-colour-${glyphColourFor(meaning.targetIds[0])}`}
+                    aria-label={`${meaning.text.trim()}. ${key ? 'Explore this meaning' : 'Explain this meaning'}`}
+                    aria-expanded={active}
+                    aria-controls={active ? `${id}-choices` : undefined}
+                    onClick={() => selectNode(node, { meaningId: meaning.id }, key)}
+                  >
+                    {meaning.text}
+                  </button>
+                );
+              })}
+            </p>
+            {targetIds.length > 0 && (
+              <>
+                <span className="sr-only" data-connection-control="structure-mark">
+                  Selected sound
+                </span>
+                <ArabicConnectionLayer
+                  containerRef={resultRef}
+                  controlKey="structure-mark"
+                  partIds={targetIds}
+                  sourceIndex={currentMark?.sourceIndex}
+                  colour={
+                    currentMark
+                      ? HARAKAT[model.result.arabic[markIndex]]?.colour || 'case'
+                      : nodeColour(rememberedNode)
+                  }
+                  measureKey={model.result.arabic}
+                />
+              </>
+            )}
+          </div>
+          <div className="arabic-structure-words" dir="rtl" aria-label="Words in the sentence">
+            {model.wordIds.map((wordId, index) => {
+              const word = byId.get(wordId);
+              const isExpanded = expandedId === wordId;
+              const partsId = `${id}-parts-${index}`;
+              return (
+                <div
+                  className={`arabic-structure-word-branch ${isExpanded ? 'is-expanded' : ''}`}
+                  key={wordId}
+                >
+                  <button
+                    type="button"
+                    className={`arabic-structure-word arabic-colour-${nodeColour(word)} ${isExpanded ? 'is-selected' : ''}`}
+                    {...nodeAttributes(word)}
+                    ref={(node) => {
+                      nodeRefs.current[wordId] = node;
+                    }}
+                    aria-label={`Explore word: ${word.latin}`}
+                    aria-expanded={
+                      word.children.length ? isExpanded : hasChoices && choiceNode?.id === wordId
+                    }
+                    aria-controls={
+                      word.children.length && isExpanded
+                        ? partsId
+                        : hasChoices && choiceNode?.id === wordId
+                          ? `${id}-choices`
+                          : undefined
+                    }
+                    onClick={() => selectWord(word)}
+                  >
+                    <span
+                      className="arabic-structure-word-script"
+                      lang="ar"
+                      dir="rtl"
+                      onClick={(event) => {
+                        if (event.target.closest('.arabic-glyph-group')) event.stopPropagation();
+                      }}
+                    >
+                      <ArabicGlyphs
+                        result={getExplorerNodeResult(model, wordId)}
+                        onPartClick={(partId, detail = {}) =>
+                          detail.mark
+                            ? pickGlyph(partId, {
+                                ...detail,
+                                sourceIndex: word.sourceStart + (detail.sourceIndex || 0),
+                              })
+                            : selectWord(word)
+                        }
+                      />
+                    </span>
+                    <span className="arabic-structure-node-latin" dir="ltr">
+                      {word.latin}
+                    </span>
+                    <strong dir="ltr">
+                      {wordId === 'word:noun'
+                        ? model.result.englishParts
+                            .filter(
+                              (part) => part.id !== 'context' && !part.id.startsWith('context:'),
+                            )
+                            .map((part, partIndex) => (
+                              <span
+                                key={`${part.id}-${partIndex}`}
+                                className={`arabic-colour-${glyphColourFor(part.id)}`}
+                              >
+                                {part.text}
+                              </span>
+                            ))
+                        : word.meaning}
+                    </strong>
+                    <ChevronDown
+                      className="arabic-structure-disclosure"
+                      size={15}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  {isExpanded && word.children.length > 0 && (
+                    <div id={partsId} className="arabic-structure-parts" data-parts-for={wordId}>
+                      {word.children.map((partId) => {
+                        const part = byId.get(partId);
+                        return (
+                          <button
+                            type="button"
+                            key={partId}
+                            className={`arabic-structure-part arabic-colour-${nodeColour(part)} ${choiceNode?.id === partId ? 'is-selected' : ''}`}
+                            {...nodeAttributes(part)}
+                            ref={(node) => {
+                              nodeRefs.current[partId] = node;
+                            }}
+                            aria-label={`Change part: ${partLabel(part) || part.description}`}
+                            aria-expanded={hasChoices && choiceNode?.id === partId}
+                            aria-controls={
+                              hasChoices && choiceNode?.id === partId ? `${id}-choices` : undefined
+                            }
+                            onClick={() => {
+                              const mark =
+                                part.selector === 'case'
+                                  ? Array.from(
+                                      { length: part.sourceEnd - part.sourceStart },
+                                      (_, offset) => part.sourceStart + offset,
+                                    ).find((offset) => HARAKAT[model.result.arabic[offset]])
+                                  : null;
+                              selectNode(
+                                part,
+                                mark != null
+                                  ? {
+                                      sourceIndex: mark,
+                                      character: model.result.arabic[mark],
+                                      mark: HARAKAT[model.result.arabic[mark]].id,
+                                      forceOpen: true,
+                                    }
+                                  : {},
+                              );
+                            }}
+                          >
+                            <SourcePart shaped={shaped} node={part} onPick={pickGlyph} />
+                            <span className="arabic-structure-node-latin" dir="ltr">
+                              {part.latin}
+                            </span>
+                            <strong dir="ltr">{partLabel(part)}</strong>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {expandedNode && extraControls.length > 0 && (
+            <div
+              className="arabic-structure-word-options"
+              dir="ltr"
+              data-controls-for={expandedId}
+              aria-label="More choices for this word"
+            >
+              {extraControls.map(([key, label]) => {
+                const controlId = `control:${expandedId}:${key}`;
+                return (
+                  <button
+                    type="button"
+                    key={key}
+                    ref={(node) => {
+                      nodeRefs.current[controlId] = node;
+                    }}
+                    data-explorer-control={key}
+                    aria-expanded={hasChoices && focus?.controlId === controlId}
+                    aria-controls={
+                      hasChoices && focus?.controlId === controlId ? `${id}-choices` : undefined
+                    }
+                    onClick={() => selectNode(expandedNode, { controlId }, key)}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </ArabicStudyViewer>
       <span className="sr-only" role="status">
         {model.result.latin}. {model.result.translation}
       </span>

@@ -30,7 +30,12 @@ const nodes = (tree) =>
     ? []
     : Array.isArray(tree)
       ? tree.flatMap(nodes)
-      : [tree, ...nodes(tree.props?.children)];
+      : [
+          tree,
+          ...nodes(tree.props?.children),
+          ...nodes(tree.props?.controls),
+          ...nodes(tree.props?.inspector),
+        ];
 const content = (tree) =>
   typeof tree === 'string' || typeof tree === 'number'
     ? String(tree)
@@ -314,7 +319,7 @@ test('every source character has a native keyboard explanation and changing word
     assert.ok(explanation, `source character ${sourceIndex} has an explanation`);
     assert.equal(explanation.props['data-focus-source-index'], sourceIndex);
   }
-  ui.click('See the sounds table');
+  ui.click('Close word explanation').click('See the sounds table');
   assert.deepEqual(ui.references, ['sounds']);
   ui.click('hādhihi: feminine');
   assert.equal(
@@ -324,15 +329,16 @@ test('every source character has a native keyboard explanation and changing word
   assert.equal(ui.wordChanges.at(-1).result.arabic, 'هَذِهِ');
 });
 
-test('the word finder opens beside its control, focuses search, and Escape restores the opener', () => {
+test('the word finder opens in the viewer, focuses search, and Escape restores the opener', () => {
   const ui = fixture().render().click('Things').click('Word: House');
   assert.equal(ui.searchFocuses, 1);
   const list = nodes(ui.tree);
   const tray = list.find((node) => node.props?.className === 'arabic-guided-tray is-word');
-  const canvas = list.find((node) => node.props?.className === 'arabic-guided-canvas');
-  assert.ok(
-    list.indexOf(tray) < list.indexOf(canvas),
-    'vocabulary choices appear directly after the controls',
+  const viewer = list.find((node) => node.props?.title === 'Word explorer');
+  assert.equal(
+    viewer.props.inspector,
+    tray,
+    'vocabulary choices belong to the unscaled viewer inspector',
   );
   assert.equal(
     list.filter((node) => node.props?.className?.startsWith('arabic-guided-tray ')).length,
@@ -354,10 +360,11 @@ test('the word finder opens beside its control, focuses search, and Escape resto
   const inspection = expanded.find(
     (node) => node.props?.className === 'arabic-guided-tray is-inspect',
   );
-  const currentCanvas = expanded.find((node) => node.props?.className === 'arabic-guided-canvas');
-  assert.ok(
-    expanded.indexOf(inspection) > expanded.indexOf(currentCanvas),
-    'sound inspection stays beside its lower opener',
+  const currentViewer = expanded.find((node) => node.props?.title === 'Word explorer');
+  assert.equal(
+    currentViewer.props.inspector,
+    inspection,
+    'sound inspection stays in the same viewer',
   );
 });
 

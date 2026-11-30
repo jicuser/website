@@ -1,5 +1,5 @@
 import React, { useId, useMemo, useState } from 'react';
-import { Check, Copy, MessageCircle, Plus, RotateCcw, Search, X } from 'lucide-react';
+import { BookOpen, Check, Copy, MessageCircle, Plus, RotateCcw, Search, X } from 'lucide-react';
 import {
   NOUNS,
   OWNERS,
@@ -27,7 +27,12 @@ import {
   normaliseSentence,
 } from './sentences.mjs';
 import ArabicChangeStory from './ArabicChangeStory';
+import ArabicGlyphs, { ArabicGlyphCloseup } from './ArabicGlyphs';
+import ArabicStudyViewer from './ArabicStudyViewer';
+import { segmentRanges, resolveMarkFocus } from './arabicConnectionModel.mjs';
+import { glyphColourFor } from './arabicGlyphModel.mjs';
 import './sentence-builder.css';
+import './sentence-viewer.css';
 
 const labelOf = (options, id) => options.find((item) => item.id === id)?.label || id;
 const PLACE_IDS = [
@@ -120,6 +125,56 @@ export function connectedSentence(state) {
   return { result: { ...sentence, englishParts }, meaningTargets };
 }
 
+/** Inspect a word in the sentence without rebuilding it as a standalone noun. */
+export function sentenceWordFocus(result, partId, selection = null) {
+  const ranges = segmentRanges(result);
+  const part = ranges.find((item) => item.id === partId);
+  // These offsets only describe this exact, complete Arabic source.
+  if (!part || ranges.map((item) => item.arabic).join('') !== result.arabic) return null;
+  let sourceIndex = null;
+  let focus = null;
+  if (selection?.partId === partId && Number.isInteger(selection.localOffset)) {
+    const index = part.start + selection.localOffset;
+    if (selection.mark) {
+      focus = resolveMarkFocus(result, selection);
+      if (focus) sourceIndex = focus.sourceIndex;
+    } else if (
+      index >= part.start &&
+      index < part.end &&
+      selection.partArabic === part.arabic &&
+      result.arabic[index] === selection.character &&
+      /\p{L}/u.test(selection.character)
+    ) {
+      sourceIndex = index;
+    }
+  }
+  const firstLetter = part.arabic.search(/[\p{L}\p{M}]/u);
+  if (firstLetter < 0) return null;
+  const anchor = sourceIndex ?? part.start + firstLetter;
+  const word = [...result.arabic.matchAll(/[\p{L}\p{M}\p{N}]+/gu)].find(
+    (match) => match.index <= anchor && anchor < match.index + match[0].length,
+  );
+  if (!word) return null;
+  const start = word.index;
+  const end = start + word[0].length;
+  const segments = ranges
+    .filter((item) => item.start < end && item.end > start)
+    .map((item) => ({
+      id: item.id,
+      label: item.label,
+      meaning: item.meaning,
+      arabic: result.arabic.slice(Math.max(start, item.start), Math.min(end, item.end)),
+    }));
+  return {
+    part,
+    start,
+    end,
+    sourceIndex,
+    mark: focus?.mark || null,
+    word: { arabic: word[0], segments },
+  };
+}
+
 export default function SentenceBuilder() {
   const [state, setState] = useState(INITIAL_SENTENCE);
   const [selector, setSelector] = useState(null);
@@ -127,6 +182,7 @@ export default function SentenceBuilder() {
   const [showAll, setShowAll] = useState(false);
   const [previous, setPrevious] = useState(null);
   const [copyStatus, setCopyStatus] = useState('');
+  const [guideOpen, setGuideOpen] = useState(false);
   const choiceId = useId();
   const searchId = useId();
   const negativeNoteId = useId();
@@ -144,8 +200,11 @@ export default function SentenceBuilder() {
     });
   };
   const isChoosing = (slot, key) => selector?.slot === slot && selector?.key === key;
-  const openChoice = (slot, key, partId, hint, forceOpen = false) => {
-    setSelector(!forceOpen && !hint && isChoosing(slot, key) ? null : { slot, key, partId, hint });
+  const openChoice = (slot, key, partId, hint, forceOpen = false, focus = null) => {
+    setSelector(
+      !forceOpen && !hint && isChoosing(slot, key) ? null : { slot, key, partId, hint, focus },
+    );
+    setGuideOpen(false);
     setSearch('');
     setShowAll(false);
   };
@@ -157,6 +216,7 @@ export default function SentenceBuilder() {
   const choosePattern = (template) => {
     change({ template });
     setSelector(null);
+    setGuideOpen(false);
   };
   const pickPart = (id, detail = {}) => {
     // One Arabic ending can carry both a count and an owner. The tapped English
@@ -186,7 +246,32 @@ export default function SentenceBuilder() {
       part === 'stem' && detail.mark
         ? 'This sound belongs to the word. Choose another word to compare.'
         : undefined;
-    openChoice(slot, key, key === 'number' ? undefined : id, hint, Boolean(detail.mark));
+    const range = segmentRanges(result).find((item) => item.id === id);
+    let focus =
+      range &&
+      Number.isInteger(detail.sourceIndex) &&
+      detail.sourceIndex >= range.start &&
+      detail.sourceIndex < range.end
+        ? {
+            partId: id,
+            localOffset: detail.sourceIndex - range.start,
+            character: detail.character,
+            mark: detail.mark,
+            partArabic: range.arabic,
+          }
+        : null;
+    if (!focus && part === 'case') {
+      const mark = resolveMarkFocus(result, { partId: id });
+      if (mark) focus = { ...mark, mark: mark.mark.id, partArabic: range.arabic };
+    }
+    openChoice(
+      slot,
+      key,
+      key === 'number' ? undefined : id,
+      hint,
+      Boolean(detail.mark || focus || detail.inspect),
+      focus,
+    );
   };
   const copy = async () => {
     try {
@@ -358,255 +443,371 @@ export default function SentenceBuilder() {
     'question:context': 'Make this a statement',
   };
 
+  const inspection = sentenceWordFocus(result, selectedPart, selector?.focus);
+
   return (
     <div className="arabic-sentence-studio">
       <div className="arabic-section-intro">
         <h2>Make a sentence</h2>
-        <p>Start with a pattern. Then tap the meaning you want to change.</p>
+        <p>Choose a pattern. Explore its words, letters and sounds in one view.</p>
       </div>
-      <div className={`arabic-panel arabic-builder ${selector ? 'has-choices' : ''}`}>
-        <div className="arabic-sentence-step">
-          <span aria-hidden="true">1</span>
-          <h3>Choose a pattern</h3>
-        </div>
-        <div className="arabic-sentence-patterns" role="group" aria-label="Sentence pattern">
-          {SENTENCE_TEMPLATES.map((template) => (
-            <button
-              type="button"
-              key={template.id}
-              aria-pressed={state.template === template.id}
-              onClick={() => choosePattern(template.id)}
-            >
-              {state.template === template.id && <Check size={14} aria-hidden="true" />}
-              {PATTERN_LABELS[template.id]}
-            </button>
-          ))}
-        </div>
-        <div className="arabic-sentence-step">
-          <span aria-hidden="true">2</span>
-          <h3>Tap an English meaning</h3>
-        </div>
-        <ArabicResult
-          result={result}
-          previous={previous}
-          onPartClick={pickPart}
-          selectedPart={selectedPart}
-          selectedMeaningId={
-            selector
-              ? selector.key === 'personId'
-                ? result.englishParts.find((part) =>
-                    ['action:person', 'action:prefix', 'action:ending'].includes(part.id),
-                  )?.id
-                : `${selector.slot}:${{ nounId: 'stem', ownerId: 'owner', number: 'number', verbId: 'stem', tenseId: 'context', contextId: 'context', role: 'context' }[selector.key]}`
-              : undefined
-          }
-          controlLabels={controlLabels}
-          choiceControlsId={choiceId}
-          meaningTargets={meaningTargets}
-          compact
-        />
-        <details className="arabic-sentence-options">
-          <summary>More sentence options</summary>
-          <div className="arabic-sentence-fields">
-            <div
-              className="arabic-sentence-slot"
-              role="group"
-              aria-label={hasSubject ? 'The thing' : 'The action'}
-            >
-              <span className="arabic-sentence-slot-label">
-                {hasSubject ? 'The thing' : 'The action'}
-              </span>
-              {hasSubject ? (
-                <PickerButton
-                  label="How many?"
-                  colour="number"
-                  value={NUMBER_LABELS[state.subject.number]}
-                  {...pickerProps('subject', 'number')}
-                />
-              ) : (
-                <PickerButton
-                  label="When?"
-                  colour="context"
-                  value={TIME_LABELS[state.action.tenseId]}
-                  {...pickerProps('action', 'tenseId')}
-                />
-              )}
-              {hasSubject && state.subject.ownerId === 'none' && (
+      <div
+        className={`arabic-panel arabic-builder arabic-sentence-frame ${selector ? 'has-choices' : ''}`}
+      >
+        <ArabicStudyViewer
+          title="Build and explore"
+          contextKey={`${state.template}:${result.arabic}`}
+          className="arabic-build-viewer"
+          controls={
+            <div className="arabic-sentence-frame-tools">
+              <div className="arabic-sentence-patterns" role="group" aria-label="Sentence pattern">
+                {SENTENCE_TEMPLATES.map((template) => (
+                  <button
+                    type="button"
+                    key={template.id}
+                    aria-pressed={state.template === template.id}
+                    onClick={() => choosePattern(template.id)}
+                  >
+                    {state.template === template.id && <Check size={14} aria-hidden="true" />}
+                    {PATTERN_LABELS[template.id]}
+                  </button>
+                ))}
+              </div>
+
+              <div className="arabic-sentence-commandbar">
+                <details className="arabic-sentence-options">
+                  <summary>More sentence options</summary>
+                  <div className="arabic-sentence-fields">
+                    <div
+                      className="arabic-sentence-slot"
+                      role="group"
+                      aria-label={hasSubject ? 'The thing' : 'The action'}
+                    >
+                      <span className="arabic-sentence-slot-label">
+                        {hasSubject ? 'The thing' : 'The action'}
+                      </span>
+                      {hasSubject ? (
+                        <PickerButton
+                          label="How many?"
+                          colour="number"
+                          value={NUMBER_LABELS[state.subject.number]}
+                          {...pickerProps('subject', 'number')}
+                        />
+                      ) : (
+                        <PickerButton
+                          label="When?"
+                          colour="context"
+                          value={TIME_LABELS[state.action.tenseId]}
+                          {...pickerProps('action', 'tenseId')}
+                        />
+                      )}
+                      {hasSubject && state.subject.ownerId === 'none' && (
+                        <button
+                          type="button"
+                          className="arabic-quiet arabic-colour-owner"
+                          aria-label="Add an owner to the thing"
+                          aria-expanded={isChoosing('subject', 'ownerId')}
+                          aria-controls={isChoosing('subject', 'ownerId') ? choiceId : undefined}
+                          onClick={() => openChoice('subject', 'ownerId')}
+                        >
+                          <Plus size={15} aria-hidden="true" />
+                          Add owner
+                        </button>
+                      )}
+                    </div>
+                    {hasPlace && (
+                      <div
+                        className="arabic-sentence-slot arabic-sentence-place"
+                        role="group"
+                        aria-label="The place"
+                      >
+                        <span className="arabic-sentence-slot-label">The place</span>
+                        <PickerButton
+                          label="How many?"
+                          colour="number"
+                          value={NUMBER_LABELS[state.place.number]}
+                          {...pickerProps('place', 'number')}
+                        />
+                        {state.place.ownerId === 'none' && (
+                          <button
+                            type="button"
+                            className="arabic-quiet arabic-colour-owner"
+                            aria-label="Add an owner to the place"
+                            aria-expanded={isChoosing('place', 'ownerId')}
+                            aria-controls={isChoosing('place', 'ownerId') ? choiceId : undefined}
+                            onClick={() => openChoice('place', 'ownerId')}
+                          >
+                            <Plus size={15} aria-hidden="true" />
+                            Add owner
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <div className="arabic-extra-controls arabic-sentence-actions">
+                    <button
+                      type="button"
+                      className={`arabic-quiet ${state.question ? 'is-selected' : ''}`}
+                      aria-pressed={state.question}
+                      disabled={questionUnavailable}
+                      aria-describedby={questionUnavailable ? negativeNoteId : undefined}
+                      onClick={() => change({ question: !state.question })}
+                    >
+                      <MessageCircle size={16} aria-hidden="true" />
+                      {state.question ? 'Question · hal' : 'Ask a question'}
+                    </button>
+                    {state.template === 'action' && (
+                      <button
+                        type="button"
+                        className="arabic-quiet"
+                        aria-pressed={state.includePlace}
+                        onClick={() => {
+                          change({ includePlace: !state.includePlace });
+                          if (selector?.slot === 'place') setSelector(null);
+                        }}
+                      >
+                        {state.includePlace ? (
+                          <X size={16} aria-hidden="true" />
+                        ) : (
+                          <Plus size={16} aria-hidden="true" />
+                        )}
+                        {state.includePlace ? 'Remove place' : 'Add a place'}
+                      </button>
+                    )}
+                    <button type="button" className="arabic-quiet" onClick={copy}>
+                      {copyStatus === 'Copied' ? (
+                        <Check size={16} aria-hidden="true" />
+                      ) : (
+                        <Copy size={16} aria-hidden="true" />
+                      )}
+                      Copy
+                    </button>
+                    <button
+                      type="button"
+                      className="arabic-quiet"
+                      onClick={() => {
+                        setState(INITIAL_SENTENCE);
+                        setPrevious(null);
+                        setCopyStatus('');
+                        setSelector(null);
+                        setSearch('');
+                        setShowAll(false);
+                        setGuideOpen(false);
+                      }}
+                    >
+                      <RotateCcw size={16} aria-hidden="true" />
+                      Reset
+                    </button>
+                  </div>
+                </details>
                 <button
+                  className="arabic-quiet arabic-sentence-guide-toggle"
                   type="button"
-                  className="arabic-quiet arabic-colour-owner"
-                  aria-label="Add an owner to the thing"
-                  aria-expanded={isChoosing('subject', 'ownerId')}
-                  aria-controls={isChoosing('subject', 'ownerId') ? choiceId : undefined}
-                  onClick={() => openChoice('subject', 'ownerId')}
+                  aria-expanded={guideOpen}
+                  aria-controls={guideOpen ? choiceId : undefined}
+                  onClick={() => {
+                    setSelector(null);
+                    setGuideOpen((open) => !open);
+                  }}
                 >
-                  <Plus size={15} aria-hidden="true" />
-                  Add owner
+                  <BookOpen size={16} aria-hidden="true" />
+                  Reading guide
                 </button>
-              )}
+              </div>
             </div>
-            {hasPlace && (
-              <div
-                className="arabic-sentence-slot arabic-sentence-place"
-                role="group"
-                aria-label="The place"
+          }
+          inspector={
+            selector ? (
+              <InlineChoices
+                key={`${selector.slot}-${selector.key}`}
+                id={choiceId}
+                title={title}
+                description={description}
+                colour={colour}
+                onClose={() => setSelector(null)}
+                className="arabic-sentence-choices"
               >
-                <span className="arabic-sentence-slot-label">The place</span>
-                <PickerButton
-                  label="How many?"
-                  colour="number"
-                  value={NUMBER_LABELS[state.place.number]}
-                  {...pickerProps('place', 'number')}
-                />
-                {state.place.ownerId === 'none' && (
-                  <button
-                    type="button"
-                    className="arabic-quiet arabic-colour-owner"
-                    aria-label="Add an owner to the place"
-                    aria-expanded={isChoosing('place', 'ownerId')}
-                    aria-controls={isChoosing('place', 'ownerId') ? choiceId : undefined}
-                    onClick={() => openChoice('place', 'ownerId')}
-                  >
-                    <Plus size={15} aria-hidden="true" />
-                    Add owner
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        </details>
-        {selector && (
-          <div className="arabic-sentence-step">
-            <span aria-hidden="true">3</span>
-            <h3>Try another choice</h3>
-          </div>
-        )}
-        {selector && (
-          <InlineChoices
-            key={`${selector.slot}-${selector.key}`}
-            id={choiceId}
-            title={title}
-            description={description}
-            colour={colour}
-            onClose={() => setSelector(null)}
-            className="arabic-sentence-choices"
-          >
-            {(selector.key === 'nounId' || hasMoreChoices) && (
-              <div className="arabic-sentence-choice-tools">
-                {selector.key === 'nounId' && (
-                  <label className="arabic-sentence-search" htmlFor={searchId}>
-                    <Search size={16} aria-hidden="true" />
-                    <span className="sr-only">Search all {options.length} words</span>
-                    <input
-                      id={searchId}
-                      type="search"
-                      value={search}
-                      onChange={(event) => setSearch(event.target.value)}
-                      placeholder="Find a word…"
-                      autoComplete="off"
-                      spellCheck={false}
-                      dir="auto"
+                {inspection?.sourceIndex != null && (
+                  <div className="arabic-sentence-focus-note">
+                    <ArabicGlyphCloseup
+                      result={result}
+                      sourceIndex={inspection.sourceIndex}
+                      partId={inspection.part.id}
+                      includeLetter
                     />
-                  </label>
+                    <div>
+                      <strong>
+                        {inspection.mark
+                          ? `${inspection.mark.name} · ${inspection.mark.sound}`
+                          : 'A letter in this word'}
+                      </strong>
+                      <p>
+                        {inspection.part.label}: {inspection.part.meaning}
+                      </p>
+                      <p>
+                        {inspection.mark
+                          ? 'This sound is part of the complete word shown in the viewer.'
+                          : 'Read this letter in its complete joined word.'}
+                      </p>
+                    </div>
+                  </div>
                 )}
-                {hasMoreChoices && !query && (
-                  <button
-                    type="button"
-                    className="arabic-quiet arabic-sentence-more"
-                    aria-pressed={showAll}
-                    onClick={() => setShowAll((current) => !current)}
-                  >
-                    {showAll
-                      ? 'Common choices'
-                      : selector.key === 'nounId'
-                        ? `All ${options.length} words`
-                        : 'More people'}
-                  </button>
+                {(selector.key === 'nounId' || hasMoreChoices) && (
+                  <div className="arabic-sentence-choice-tools">
+                    {selector.key === 'nounId' && (
+                      <label className="arabic-sentence-search" htmlFor={searchId}>
+                        <Search size={16} aria-hidden="true" />
+                        <span className="sr-only">Search all {options.length} words</span>
+                        <input
+                          id={searchId}
+                          type="search"
+                          value={search}
+                          onChange={(event) => setSearch(event.target.value)}
+                          placeholder="Find a word…"
+                          autoComplete="off"
+                          spellCheck={false}
+                          dir="auto"
+                        />
+                      </label>
+                    )}
+                    {hasMoreChoices && !query && (
+                      <button
+                        type="button"
+                        className="arabic-quiet arabic-sentence-more"
+                        aria-pressed={showAll}
+                        onClick={() => setShowAll((current) => !current)}
+                      >
+                        {showAll
+                          ? 'Common choices'
+                          : selector.key === 'nounId'
+                            ? `All ${options.length} words`
+                            : 'More people'}
+                      </button>
+                    )}
+                  </div>
                 )}
-              </div>
+                <div className="arabic-option-grid">
+                  {visibleOptions.map((option) => (
+                    <OptionButton
+                      key={option.id}
+                      label={
+                        selector.key === 'role'
+                          ? PATTERN_LABELS[option.id]
+                          : selector.key === 'number'
+                            ? NUMBER_LABELS[option.id]
+                            : selector.key === 'tenseId'
+                              ? TIME_LABELS[option.id]
+                              : option.label
+                      }
+                      {...choiceToken(option)}
+                      selected={currentChoice === option.id}
+                      colour={colour}
+                      onClick={() => selectOption(option)}
+                    />
+                  ))}
+                </div>
+                {visibleOptions.length === 0 && (
+                  <p className="arabic-sentence-empty" role="status">
+                    No match. Try English, Arabic or the written pronunciation.
+                  </p>
+                )}
+                <div className="arabic-sentence-inspector-notes">
+                  <ArabicChangeStory previous={previous} result={result} />
+                  <Explanation result={result} previous={previous} />
+                  <ColourLegend />
+                </div>
+              </InlineChoices>
+            ) : guideOpen ? (
+              <InlineChoices
+                id={choiceId}
+                title="Read this sentence"
+                colour="context"
+                onClose={() => setGuideOpen(false)}
+                className="arabic-sentence-choices"
+              >
+                <ArabicChangeStory previous={previous} result={result} />
+                <Explanation result={result} previous={previous} />
+                <ColourLegend />
+                <p className="arabic-helper">
+                  Guided practice sentences. Choose words that make sense together.
+                </p>
+              </InlineChoices>
+            ) : null
+          }
+        >
+          <div className="arabic-sentence-world">
+            <ArabicResult
+              result={result}
+              previous={previous}
+              onPartClick={pickPart}
+              selectedPart={selectedPart}
+              selectedMeaningId={
+                selector
+                  ? selector.key === 'personId'
+                    ? result.englishParts.find((part) =>
+                        ['action:person', 'action:prefix', 'action:ending'].includes(part.id),
+                      )?.id
+                    : `${selector.slot}:${{ nounId: 'stem', ownerId: 'owner', number: 'number', verbId: 'stem', tenseId: 'context', contextId: 'context', role: 'context' }[selector.key]}`
+                  : undefined
+              }
+              controlLabels={controlLabels}
+              choiceControlsId={choiceId}
+              meaningTargets={meaningTargets}
+              compact
+            />
+
+            {inspection && (
+              <section
+                className="arabic-sentence-word"
+                aria-label="Selected word in the sentence"
+                data-sentence-word-start={inspection.start}
+                data-sentence-word-end={inspection.end}
+              >
+                <p className="arabic-sentence-word-label">Selected word</p>
+                <div className="arabic-sentence-word-script" lang="ar" dir="rtl">
+                  <ArabicGlyphs
+                    result={inspection.word}
+                    selectedPart={selectedPart}
+                    selectedSourceIndex={
+                      inspection.sourceIndex == null
+                        ? undefined
+                        : inspection.sourceIndex - inspection.start
+                    }
+                    onPartClick={(id, detail = {}) =>
+                      pickPart(id, {
+                        ...detail,
+                        sourceIndex: Number.isInteger(detail.sourceIndex)
+                          ? inspection.start + detail.sourceIndex
+                          : undefined,
+                        inspect: true,
+                      })
+                    }
+                  />
+                </div>
+                <div
+                  className="arabic-sentence-word-parts"
+                  role="group"
+                  aria-label="Parts of the selected word"
+                >
+                  {inspection.word.segments.map((part) => (
+                    <button
+                      type="button"
+                      key={part.id}
+                      className={`arabic-quiet arabic-colour-${glyphColourFor(part.id)}`}
+                      aria-label={`Explore word part: ${part.label}`}
+                      aria-pressed={selectedPart === part.id}
+                      aria-expanded={selectedPart === part.id}
+                      aria-controls={selectedPart === part.id ? choiceId : undefined}
+                      onClick={() => pickPart(part.id, { inspect: true })}
+                    >
+                      {part.label}
+                    </button>
+                  ))}
+                </div>
+              </section>
             )}
-            <div className="arabic-option-grid">
-              {visibleOptions.map((option) => (
-                <OptionButton
-                  key={option.id}
-                  label={
-                    selector.key === 'role'
-                      ? PATTERN_LABELS[option.id]
-                      : selector.key === 'number'
-                        ? NUMBER_LABELS[option.id]
-                        : selector.key === 'tenseId'
-                          ? TIME_LABELS[option.id]
-                          : option.label
-                  }
-                  {...choiceToken(option)}
-                  selected={currentChoice === option.id}
-                  colour={colour}
-                  onClick={() => selectOption(option)}
-                />
-              ))}
-            </div>
-            {visibleOptions.length === 0 && (
-              <p className="arabic-sentence-empty" role="status">
-                No match. Try English, Arabic or the written pronunciation.
-              </p>
-            )}
-          </InlineChoices>
-        )}
-        <ArabicChangeStory previous={previous} result={result} />
-        <div className="arabic-extra-controls arabic-sentence-actions">
-          <button
-            type="button"
-            className={`arabic-quiet ${state.question ? 'is-selected' : ''}`}
-            aria-pressed={state.question}
-            disabled={questionUnavailable}
-            aria-describedby={questionUnavailable ? negativeNoteId : undefined}
-            onClick={() => change({ question: !state.question })}
-          >
-            <MessageCircle size={16} aria-hidden="true" />
-            {state.question ? 'Question · hal' : 'Ask a question'}
-          </button>
-          {state.template === 'action' && (
-            <button
-              type="button"
-              className="arabic-quiet"
-              aria-pressed={state.includePlace}
-              onClick={() => {
-                change({ includePlace: !state.includePlace });
-                if (selector?.slot === 'place') setSelector(null);
-              }}
-            >
-              {state.includePlace ? (
-                <X size={16} aria-hidden="true" />
-              ) : (
-                <Plus size={16} aria-hidden="true" />
-              )}
-              {state.includePlace ? 'Remove place' : 'Add a place'}
-            </button>
-          )}
-          <button type="button" className="arabic-quiet" onClick={copy}>
-            {copyStatus === 'Copied' ? (
-              <Check size={16} aria-hidden="true" />
-            ) : (
-              <Copy size={16} aria-hidden="true" />
-            )}
-            Copy
-          </button>
-          <button
-            type="button"
-            className="arabic-quiet"
-            onClick={() => {
-              setState(INITIAL_SENTENCE);
-              setPrevious(null);
-              setCopyStatus('');
-              setSelector(null);
-              setSearch('');
-              setShowAll(false);
-            }}
-          >
-            <RotateCcw size={16} aria-hidden="true" />
-            Reset
-          </button>
-        </div>
+          </div>
+        </ArabicStudyViewer>
       </div>
       {copyStatus && (
         <p className="arabic-helper" role="status">
@@ -618,11 +819,6 @@ export default function SentenceBuilder() {
           Choose a positive action to ask a question with hal.
         </p>
       )}
-      <Explanation result={result} />
-      <ColourLegend />
-      <p className="arabic-helper">
-        Guided practice sentences. Choose words that make sense together.
-      </p>
     </div>
   );
 }

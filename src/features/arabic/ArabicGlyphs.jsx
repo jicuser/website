@@ -242,9 +242,33 @@ export function ArabicGlyphCloseup({
   partId = 'case',
   className = '',
   colourFor = glyphColourFor,
+  includeLetter = false,
 }) {
   const model = useMemo(() => buildGlyphModel(result, atlas, colourFor), [result, colourFor]);
-  const focus = resolveMarkFocus(result, sourceIndex == null ? { partId } : { sourceIndex });
+  let focus = resolveMarkFocus(result, sourceIndex == null ? { partId } : { sourceIndex });
+  // Letter inspection uses the very same shaped word and original offsets.
+  // Include its following marks, without isolating/re-shaping a joined letter.
+  if (!focus && includeLetter && Number.isInteger(sourceIndex) && model.mode !== 'plain') {
+    const word = model.tokens
+      .flatMap((token) => token.items || [])
+      .find((item) => item.groups?.some((group) => group.sourceIndex === sourceIndex));
+    const letter = word?.groups.find((group) => group.sourceIndex === sourceIndex && !group.mark);
+    if (letter) {
+      const next = word.groups
+        .filter((group) => !group.mark && group.sourceIndex > sourceIndex)
+        .sort((a, b) => a.sourceIndex - b.sourceIndex)[0];
+      focus = {
+        sourceIndex,
+        letterIndex: sourceIndex,
+        after:
+          next?.sourceIndex ??
+          Math.max(...word.groups.map((group) => group.sourceIndex + group.character.length)),
+        letter: letter.character,
+        character: letter.character,
+        mark: { colour: letter.colour },
+      };
+    }
+  }
   if (!focus || model.mode === 'plain') return null;
   const item = model.tokens
     .flatMap((token) => token.items || [])

@@ -40,7 +40,9 @@ const bundles = Object.fromEntries(
 function nodes(tree) {
   if (!tree || typeof tree !== 'object') return [];
   if (Array.isArray(tree)) return tree.flatMap(nodes);
-  return [tree, ...nodes(tree.props?.children)];
+  const viewerSlots =
+    tree.type?.name === 'ArabicStudyViewer' ? [tree.props.controls, tree.props.inspector] : [];
+  return [tree, ...nodes(tree.props?.children), ...nodes(viewerSlots)];
 }
 function content(tree) {
   if (typeof tree === 'string' || typeof tree === 'number') return String(tree);
@@ -118,6 +120,9 @@ function fixture(name = 'SentenceBuilder', exportName = 'default', props = {}, g
     },
     get tree() {
       return tree;
+    },
+    compute(...args) {
+      return Component(...args);
     },
     all(type) {
       return nodes(tree).filter((node) => node.type?.name === type);
@@ -535,6 +540,156 @@ test('connected sentence text stays exact, with no invented Arabic target for En
         );
     }
   }
+});
+
+test('sentence word inspection retains the original scoped spelling and ending in every slot', () => {
+  const inspect = fixture('SentenceBuilder', 'sentenceWordFocus').compute;
+  for (const template of ['identify', 'where', 'action']) {
+    for (const question of [false, true]) {
+      for (const ownerId of ['my', 'our', 'his', 'none']) {
+        for (const number of ['singular', 'dual']) {
+          const result = buildSentence({
+            ...INITIAL_SENTENCE,
+            template,
+            question,
+            subject: { ...INITIAL_SENTENCE.subject, ownerId, number },
+            place: { ...INITIAL_SENTENCE.place, ownerId, number },
+          });
+          for (const part of result.segments.filter((part) => part.id !== 'punctuation')) {
+            const selected = inspect(result, part.id);
+            assert.ok(selected, `${template}: ${part.id} retains its source word`);
+            assert.equal(selected.word.arabic, result.arabic.slice(selected.start, selected.end));
+            assert.equal(
+              selected.word.segments.map((segment) => segment.arabic).join(''),
+              selected.word.arabic,
+            );
+            for (const segment of selected.word.segments)
+              assert.ok(result.segments.some((original) => original.id === segment.id));
+            if (ownerId === 'my' && part.id.startsWith('place:'))
+              assert.ok(!selected.word.segments.some((segment) => segment.id === 'place:case'));
+          }
+        }
+      }
+    }
+  }
+  const original = buildSentence(INITIAL_SENTENCE);
+  assert.equal(inspect({ ...original, arabic: `x${original.arabic}` }, 'place:stem'), null);
+});
+
+test('sentence mark inspection follows its scoped offset after a prefix changes and clears removed parts', () => {
+  const inspect = fixture('SentenceBuilder', 'sentenceWordFocus').compute;
+  const present = {
+    ...INITIAL_SENTENCE,
+    template: 'action',
+    action: { verbId: 'kataba', personId: 'he', tenseId: 'present' },
+  };
+  const before = buildSentence(present);
+  const ending = segmentRanges(before).find((part) => part.id === 'action:case');
+  const selection = { partId: ending.id, localOffset: 0, mark: 'damma' };
+  const selected = inspect(before, ending.id, selection);
+  assert.equal(selected.sourceIndex, ending.start);
+  assert.equal(selected.mark.id, 'damma');
+  const after = buildSentence({
+    ...present,
+    action: { ...present.action, tenseId: 'negative_present' },
+  });
+  const changed = inspect(after, ending.id, selection);
+  assert.equal(
+    changed.sourceIndex,
+    segmentRanges(after).find((part) => part.id === 'action:case').start,
+  );
+  assert.notEqual(changed.sourceIndex, selected.sourceIndex);
+  assert.equal(changed.mark.id, 'damma');
+  assert.equal(changed.word.arabic, after.arabic.slice(changed.start, changed.end));
+  const past = buildSentence({ ...present, action: { ...present.action, tenseId: 'past' } });
+  assert.equal(inspect(past, ending.id, selection), null);
+  const herPlace = buildSentence({
+    ...INITIAL_SENTENCE,
+    place: { ...INITIAL_SENTENCE.place, ownerId: 'her' },
+  });
+  const ownerVowel = { partId: 'place:owner', localOffset: 1, mark: 'kasra' };
+  assert.equal(
+    inspect(buildSentence(INITIAL_SENTENCE), 'place:owner', ownerVowel).mark.id,
+    'kasra',
+  );
+  assert.equal(inspect(herPlace, 'place:owner', ownerVowel).mark.id, 'fatha');
+  const myPlace = buildSentence({
+    ...INITIAL_SENTENCE,
+    place: { ...INITIAL_SENTENCE.place, ownerId: 'my' },
+  });
+  assert.equal(inspect(myPlace, 'place:case', { ...selection, partId: 'place:case' }), null);
+});
+
+test('sentence letter inspection cannot retain a stale glyph when a word changes', () => {
+  const inspect = fixture('SentenceBuilder', 'sentenceWordFocus').compute;
+  const state = {
+    ...INITIAL_SENTENCE,
+    subject: { ...INITIAL_SENTENCE.subject, nounId: 'bayt' },
+  };
+  const before = buildSentence(state);
+  const part = segmentRanges(before).find((part) => part.id === 'subject:stem');
+  const selection = {
+    partId: part.id,
+    localOffset: 0,
+    character: part.arabic[0],
+    partArabic: part.arabic,
+  };
+  assert.equal(inspect(before, part.id, selection).sourceIndex, part.start);
+  const question = buildSentence({ ...state, question: true });
+  assert.equal(
+    inspect(question, part.id, selection).sourceIndex,
+    segmentRanges(question).find((segment) => segment.id === part.id).start,
+  );
+  const changed = buildSentence({ ...state, subject: { ...state.subject, nounId: 'bab' } });
+  assert.equal(
+    changed.segments.find((segment) => segment.id === part.id).arabic[0],
+    selection.character,
+    'a matching first letter in a different word is not enough to retain the old focus',
+  );
+  assert.equal(inspect(changed, part.id, selection).sourceIndex, null);
+});
+
+test('the sentence viewer keeps choices inside the frame and maps word taps to full source offsets', () => {
+  const ui = fixture();
+  ui.render();
+  const initialKey = ui.child('ArabicStudyViewer').props.contextKey;
+  assert.equal(ui.child('ArabicStudyViewer').props.inspector, null);
+  const owner = segmentRanges(current(ui).result).find((part) => part.id === 'place:owner');
+  current(ui).onPartClick(owner.id, {
+    sourceIndex: owner.start,
+    character: owner.arabic[0],
+    mark: null,
+  });
+  ui.render();
+  const viewer = ui.child('ArabicStudyViewer');
+  assert.equal(viewer.props.contextKey, initialKey, 'inspection does not reset the camera');
+  assert.equal(viewer.props.inspector.type.name, 'InlineChoices');
+  assert.equal(viewer.props.inspector.props.title, 'Whose place?');
+  const word = ui.child('ArabicGlyphs');
+  const sourceWord = nodes(ui.tree).find(
+    (node) => node.props?.['data-sentence-word-start'] != null,
+  );
+  const wordStart = sourceWord.props['data-sentence-word-start'];
+  const ending = segmentRanges(current(ui).result).find((part) => part.id === 'place:case');
+  assert.equal(word.props.selectedSourceIndex, owner.start - wordStart);
+  word.props.onPartClick(ending.id, {
+    sourceIndex: ending.start - wordStart,
+    character: ending.arabic[0],
+    mark: 'kasra',
+  });
+  ui.render();
+  const closeup = ui.child('ArabicGlyphCloseup');
+  assert.equal(closeup.props.sourceIndex, ending.start);
+  assert.equal(closeup.props.result, current(ui).result);
+  assert.equal(ui.child('InlineChoices').props.title, 'In, from or to?');
+  ui.child('InlineChoices').props.onClose();
+  ui.render();
+  assert.equal(ui.child('ArabicStudyViewer').props.inspector, null);
+  assert.equal(ui.child('ArabicGlyphs'), undefined);
+  click(ui, ui.button('Reading guide'));
+  assert.equal(ui.child('ArabicStudyViewer').props.inspector.props.title, 'Read this sentence');
+  click(ui, ui.button('Reset'));
+  assert.equal(ui.child('ArabicStudyViewer').props.inspector, null);
 });
 
 function focusFixture({ fromGlyph = false, expandedPicker = true } = {}) {

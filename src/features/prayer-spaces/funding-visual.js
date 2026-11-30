@@ -55,6 +55,46 @@ export function fundingVisualState(funding) {
   };
 }
 
+// A typed amount is a local preview, never a payment or a sponsorship record.
+// Both the published target and confirmed balance are needed to project a fill.
+export function fundingContributionPreview(funding, amountPence) {
+  const state = fundingVisualState(funding);
+  const amount = validPence(amountPence, true) && amountPence <= 100000000 ? amountPence : null;
+  const canProject = Boolean(
+    amount !== null && state.known && !funding?.loading && !funding?.error,
+  );
+  if (!canProject)
+    return {
+      amountPence: amount,
+      canProject: false,
+      appliedPence: null,
+      excessPence: null,
+      projectedPence: null,
+      remainingPence: null,
+      progress: null,
+      percent: null,
+    };
+  const appliedPence = Math.min(amount, state.remainingPence);
+  const remainingPence = state.remainingPence - appliedPence;
+  const projectedPence = state.targetPence - remainingPence;
+  const progress = projectedPence / state.targetPence;
+  return {
+    amountPence: amount,
+    canProject: true,
+    appliedPence,
+    excessPence: amount - appliedPence,
+    projectedPence,
+    remainingPence,
+    progress,
+    percent:
+      progress === 1
+        ? '100'
+        : progress < 0.01
+          ? '<1'
+          : String(Math.floor((projectedPence * 100) / state.targetPence)),
+  };
+}
+
 export function glassFillLevels({ height, progress, base = 0.045, headroom = 0.06 }) {
   const ceiling = Number.isFinite(height) && height > base + headroom ? height - headroom : 2.64;
   const known = typeof progress === 'number' && Number.isFinite(progress);

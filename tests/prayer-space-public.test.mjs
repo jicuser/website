@@ -270,7 +270,12 @@ test('selected confirmed funding keeps exact pennies and reaches the same detail
   assert.deepEqual(request, { slug: campaign.slug, enabled: true });
   assert.match(html, /data-selected-status="partial"/);
   assert.match(html, /aria-label="Funding for A-002"/);
-  assert.match(html, /aria-valuetext="£250\.17 received toward £750. £499\.83 remaining."/);
+  assert.match(
+    html,
+    /aria-valuetext="£250\.17 received toward £750. £499\.83 remaining. With your £100, this would reach £350\.17 and leave £399\.83 remaining. This contribution has not been received."/,
+  );
+  assert.match(html, /data-preview-pence="10000"/);
+  assert.match(html, /£399\.83 would remain/);
   assert.match(html, /£499\.83 to go/);
   assert.match(html, /Remaining amount/);
   assert.match(html, /data-detail-space="A-002"/);
@@ -295,6 +300,8 @@ test('a missing selected-space record stays unknown even when campaign totals or
     assert.match(html, /data-selected-status="unallocated"/);
     assert.match(html, /data-detail-raised="unknown"/);
     assert.match(html, /data-detail-target="unknown"/);
+    assert.match(html, /data-preview-known="false"/);
+    assert.match(html, /data-preview-pence="10000"/);
     assert.doesNotMatch(
       html,
       /aria-label="Funding for A-001"|£0 received|£750 left to fund|Remaining amount/,
@@ -310,7 +317,10 @@ test('an explicitly verified zero balance is distinct from missing funding', () 
   const html = renderPage(approvedConfig, campaign, { funding });
   assert.match(html, /data-selected-status="available"/);
   assert.match(html, /aria-label="Funding for A-001"/);
-  assert.match(html, /aria-valuetext="£0 received toward £750. £750 remaining."/);
+  assert.match(
+    html,
+    /aria-valuetext="£0 received toward £750. £750 remaining. With your £100, this would reach £100 and leave £650 remaining. This contribution has not been received."/,
+  );
   assert.match(html, /data-detail-raised="0"/);
   assert.match(html, /data-detail-target="75000"/);
   assert.match(html, /Full space/);
@@ -325,6 +335,7 @@ test('a fully funded selection shows completion and does not offer a zero remain
   assert.match(html, /aria-valuetext="£750 received toward £750. £0 remaining."/);
   assert.match(html, /Fully funded/);
   assert.doesNotMatch(html, /Remaining amount|Full space<br/);
+  assert.doesNotMatch(html, /data-preview-progress/);
 });
 
 test('hidden or unlinked campaigns cannot expose cached space funding or sponsor names', () => {

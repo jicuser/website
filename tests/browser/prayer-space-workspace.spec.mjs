@@ -9,8 +9,11 @@ const actor = {
   permissions: [],
   staff_kinds: [],
 };
-async function fixture(page, { signedIn = false } = {}) {
-  const config = { layout: normalisePrayerLayoutOptions() };
+async function fixture(page, { signedIn = false, funded = false } = {}) {
+  const config = {
+    layout: normalisePrayerLayoutOptions(),
+    ...(funded ? { campaignSlug: 'prayer-hall', unitTargetPence: 100000 } : {}),
+  };
   const state = { writes: [], errors: [], config };
   page.on('pageerror', (error) => state.errors.push(error.message));
   await page.addInitScript(() => sessionStorage.setItem('jic-salawat-shown', '1'));
@@ -43,6 +46,38 @@ async function fixture(page, { signedIn = false } = {}) {
         token_type: 'bearer',
       };
     } else if (path.endsWith('/rpc/get_my_profile')) data = actor;
+    else if (path.endsWith('/rpc/public_community_campaigns'))
+      data = funded
+        ? [
+            {
+              slug: 'prayer-hall',
+              status: 'published',
+              title: 'Our prayer hall appeal',
+              reference: 'JIC-APPEAL',
+              target_pence: 10000000,
+              raised_pence: 35000,
+            },
+          ]
+        : [];
+    else if (path.endsWith('/rpc/public_prayer_space_funding'))
+      data = {
+        campaign_id: 'test-campaign',
+        catalog_ready: true,
+        spaces: [
+          {
+            space_id: 'B-006',
+            target_pence: 100000,
+            raised_pence: 35000,
+            sponsors: [],
+          },
+          {
+            space_id: 'A-001',
+            target_pence: 75000,
+            raised_pence: 0,
+            sponsors: [],
+          },
+        ],
+      };
     else if (path.endsWith('/page_content')) {
       if (request.method() === 'POST') {
         const body = request.postDataJSON();
@@ -93,6 +128,83 @@ test('selecting a space reveals one compact glass and donation workspace on a ph
       .locator('.jic-space-detail-main')
       .evaluate((node) => node.getBoundingClientRect().height),
   ).toBeLessThan(320);
+  await panel.getByLabel('Or choose your amount').fill('123.45');
+  await expect(panel.locator('.jic-space-preview-amount')).toHaveText('£123.45');
+  await expect(panel.locator('.jic-space-contribution-preview')).toHaveAttribute(
+    'data-preview-known',
+    'false',
+  );
+  await expect(panel.getByRole('progressbar')).toHaveCount(0);
+  await expect(panel.locator('.jic-funding-glass-preview')).toHaveCount(0);
+  await expect(panel).not.toContainText('£1,000');
+  expect(state.errors).toEqual([]);
+  expect(state.writes).toEqual([]);
+});
+
+test('typing and presets preview a contribution in the glass and bar without changing received funding', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const state = await fixture(page, { funded: true });
+  await page.goto('/fund-a-prayer-space?space=B-006#whole-space');
+  const panel = page.getByRole('complementary', { name: 'Selected prayer space', exact: true });
+  const amount = panel.getByLabel('Or choose your amount');
+  const meter = panel.getByRole('progressbar', { name: 'Funding for B-006', exact: true });
+  const glass = panel.locator('.jic-funding-glass');
+  const received = panel.locator('.jic-space-funding-amount');
+  await expect(received).toHaveText('£350');
+  await expect(meter).toHaveAttribute('aria-valuenow', '45');
+  await expect(glass).toHaveAttribute('data-preview-progress', '0.45');
+  const receivedHeight = await panel
+    .locator('.jic-funding-glass-liquid')
+    .getAttribute('data-fill-top');
+
+  await amount.fill('200');
+  await expect(panel.locator('.jic-space-preview-amount')).toHaveText('£200');
+  await expect(meter).toHaveAttribute('aria-valuenow', '55');
+  await expect(glass).toHaveAttribute('data-preview-progress', '0.55');
+  await expect(panel).toContainText('£450 would remain');
+  await expect(received).toHaveText('£350');
+  await expect(panel.locator('.jic-funding-glass-liquid')).toHaveAttribute(
+    'data-fill-top',
+    receivedHeight,
+  );
+  await expect(panel.locator('.jic-space-meter-preview')).toHaveCSS('transition-duration', '0s');
+  await expect(panel.locator('.jic-funding-glass-preview')).toHaveCSS('animation-name', 'none');
+
+  await panel.getByRole('button', { name: '£50', exact: true }).click();
+  await expect(amount).toHaveValue('50');
+  await expect(meter).toHaveAttribute('aria-valuenow', '40');
+  await expect(glass).toHaveAttribute('data-preview-progress', '0.4');
+  await panel.getByRole('button', { name: 'Remaining amount £650', exact: true }).click();
+  await expect(meter).toHaveAttribute('aria-valuenow', '100');
+  await expect(glass).toHaveAttribute('data-preview-full', 'true');
+  await expect(glass).toHaveAttribute('data-funding-full', 'false');
+  await expect(panel.locator('.jic-space-funding-status')).toHaveText('Part funded');
+  await expect(panel).toContainText('This would reach the space’s target');
+
+  await amount.fill('750');
+  await expect(meter).toHaveAttribute('aria-valuenow', '100');
+  await expect(panel).toContainText('£100 above this space’s target');
+  await expect(received).toHaveText('£350');
+  await amount.fill('');
+  await expect(meter).toHaveAttribute('aria-valuenow', '35');
+  await expect(panel.locator('.jic-funding-glass-preview')).toHaveCount(0);
+  await expect(panel.locator('.jic-space-preview-amount')).toHaveText('Choose an amount');
+
+  await amount.fill('100');
+  await page
+    .getByRole('button', { name: 'A-001. Available. Select prayer space.', exact: true })
+    .click();
+  await expect(panel.locator('.jic-space-detail-id')).toHaveText('A-001');
+  await expect(received).toHaveText('£0');
+  await expect(
+    panel.getByRole('progressbar', { name: 'Funding for A-001', exact: true }),
+  ).toHaveAttribute('aria-valuenow', '13.33');
+  await expect(panel.locator('.jic-space-preview-amount')).toHaveText('£100');
+  await expect(panel).toContainText('£650 would remain');
+  expect(await panel.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
   expect(state.errors).toEqual([]);
   expect(state.writes).toEqual([]);
 });

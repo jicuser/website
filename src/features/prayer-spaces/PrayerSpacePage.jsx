@@ -566,6 +566,7 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
               compact
               space={selected}
               layout={layout}
+              contributionPence={giving.canGive ? parsePrayerContributionPence(amount) : undefined}
               funding={
                 selectedFunding
                   ? { ...selectedFunding, loading: fundingState.loading, error: fundingState.error }

@@ -40,7 +40,7 @@ async function openPlayground(page, width) {
   await expect(builder).toHaveCount(1);
   await expect(builder).toBeVisible();
   const explorer = builder.getByRole('region', { name: 'Sentence structure', exact: true });
-  const result = explorer.locator(':scope > .arabic-result');
+  const result = explorer.locator('.arabic-structure-sentence');
   await expectSentence(result, 'هَذَا بَيْتِي', 'hādhā baytī', 'This is my house');
   return { state, builder, explorer, result };
 }
@@ -70,26 +70,24 @@ async function expectInlineChoices(page, builder, title) {
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   const layout = await choices.evaluate((element) => {
-    const bounds = element.getBoundingClientRect();
-    const result = element.closest('.arabic-builder').querySelector('.arabic-result');
-    const resultBounds = result.getBoundingClientRect();
+    const panel = element.closest('.arabic-study-inspector');
+    const view = element.closest('.arabic-study-viewport');
+    if (!panel || !view) return null;
+    const box = panel.getBoundingClientRect();
+    const bounds = view.getBoundingClientRect();
     return {
-      position: getComputedStyle(element).position,
-      left: bounds.left,
-      right: bounds.right,
-      height: bounds.height,
-      belowResult: bounds.top >= resultBounds.bottom - 1,
-      viewportWidth: innerWidth,
+      inside:
+        box.left >= bounds.left &&
+        box.right <= bounds.right &&
+        box.top >= bounds.top &&
+        box.bottom <= bounds.bottom,
+      height: box.height,
       viewportHeight: innerHeight,
     };
   });
-  expect(['fixed', 'absolute']).not.toContain(layout.position);
-  expect(layout.belowResult, 'Choices should remain below the Arabic result in normal flow').toBe(
-    true,
-  );
-  expect(layout.left).toBeGreaterThanOrEqual(-1);
-  expect(layout.right).toBeLessThanOrEqual(layout.viewportWidth + 1);
-  expect(layout.height, 'The choice tray should not fill the phone screen').toBeLessThan(
+  expect(layout, 'Choices must use the unscaled viewer inspector').not.toBeNull();
+  expect(layout.inside, 'Choices remain inside the bounded Arabic viewer').toBe(true);
+  expect(layout.height, 'The choice panel should not fill the phone screen').toBeLessThan(
     layout.viewportHeight * 0.7,
   );
   await expectPhoneFit(page);
@@ -108,7 +106,9 @@ async function expectMarkConnection(result, part, mark) {
   );
   const sourceIndex = await ink.getAttribute('data-source-index');
   await expect(result).toHaveAttribute('data-focus-source-index', sourceIndex);
-  const closeup = result.locator('..').locator('.arabic-structure-mark-note .arabic-glyph-closeup');
+  const closeup = result
+    .locator('xpath=ancestor::section[contains(@class, "arabic-structure-explorer")]')
+    .locator('.arabic-structure-mark-note .arabic-glyph-closeup');
   await expect(closeup).toBeVisible();
   await expect(closeup).toHaveAttribute('data-focus-source-index', sourceIndex);
   // Result text commits before the measured SVG overlay settles. Read both
@@ -329,7 +329,7 @@ for (const width of [390, 320]) {
         .getByRole('button', { name: 'A sentence', exact: true }),
     ).toHaveAttribute('aria-current', 'page');
     const sentenceResult = page.locator(
-      '#arabic-workspace > .arabic-builder .arabic-structure-explorer > .arabic-result',
+      '#arabic-workspace > .arabic-builder .arabic-structure-explorer .arabic-structure-sentence',
     );
     await expectSentence(
       sentenceResult,
@@ -495,7 +495,7 @@ for (const width of [390, 320]) {
     ).toBeVisible();
     const builder = studio.locator(':scope > .arabic-builder');
     await expect(builder).toHaveCount(1);
-    const result = builder.locator(':scope > .arabic-result');
+    const result = builder.locator('.arabic-sentence-world > .arabic-result');
     await expectSentence(
       result,
       'كِتَابُنَا فِي بَيْتِهِ',
