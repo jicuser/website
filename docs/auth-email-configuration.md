@@ -117,8 +117,9 @@ a frontend deployment alone.
 
 The additive `request_bound_account_setup` migration was applied to the existing
 project as hosted version `20261130185302`; its reviewed source is
-`20261130183633_request_bound_account_setup.sql`. `manage-user` version 9 is active
-with gateway JWT verification retained. All six new workflow functions were
+`20261130183633_request_bound_account_setup.sql`. `manage-user` version 10 is active
+with gateway JWT verification retained and the explicit invitation-acceptance handoff.
+All six new workflow functions were
 checked: anonymous and ordinary authenticated clients cannot execute them, while
 the service role can. The advisor findings were unchanged from the pre-deployment
 baseline. No real account, request, invitation or setup link was created for tests.
