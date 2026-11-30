@@ -344,14 +344,25 @@ async function openAdmin(
       data = { ...tvState, id: body.screenId };
     } else if (url.pathname.endsWith('/functions/v1/manage-user')) {
       const body = route.request().postDataJSON();
-      if (body.action !== 'list_access_requests') writes.push(body);
-      if (deletionFails && body.action === 'delete')
-        return route.fulfill({
-          status: 409,
-          contentType: 'application/json',
-          body: JSON.stringify({ error: 'Account has retained records.' }),
-        });
-      data = { ok: true };
+      if (body.action === 'list_access_requests') {
+        data = {
+          ok: true,
+          requests: [],
+          count: 0,
+          offset: body.offset ?? 0,
+          limit: body.limit ?? 50,
+          has_more: false,
+        };
+      } else {
+        writes.push(body);
+        if (deletionFails && body.action === 'delete')
+          return route.fulfill({
+            status: 409,
+            contentType: 'application/json',
+            body: JSON.stringify({ error: 'Account has retained records.' }),
+          });
+        data = { ok: true };
+      }
     } else if (url.pathname.endsWith('/page_content') && method === 'GET') {
       data = [...content].map(([content_key, content_value]) => ({ content_key, content_value }));
     } else if (url.pathname.endsWith('/page_content') && method !== 'GET') {

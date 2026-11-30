@@ -15,7 +15,7 @@
 }
 .jic-public-main.jic-inner-page .arabic-app.arabic-studio.jic-journey h1 {
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(2.2rem, 4.7vw, 3.25rem);
+  font-size: var(--journey-title-size);
   font-weight: 400;
   line-height: 1.08;
   letter-spacing: -0.04em;
@@ -94,7 +94,7 @@
   font-size: 0.875rem;
 }
 .jic-quran-reading.jic-journey .jic-quran-heading h1 {
-  font-size: clamp(2.2rem, 4.7vw, 3.25rem);
+  font-size: var(--journey-title-size);
 }
 .jic-quran-reading.jic-journey .worship-ayah-list {
   background: var(--jic-surface);
@@ -154,11 +154,12 @@
 }
 
 .about-combined.jic-journey .about-masthead {
-  gap: 28px;
-  margin-bottom: 14px;
+  padding: clamp(20px, 2.6vw, 28px);
+  gap: 24px;
+  margin-bottom: 8px;
 }
 .about-combined.jic-journey .about-photo img {
-  max-height: 310px;
+  max-height: 280px;
 }
 .about-combined.jic-journey .about-photo figcaption {
   color: #d7e5e3;
@@ -166,18 +167,19 @@
 }
 .about-combined.jic-journey .about-jump-links {
   border-bottom: 1px solid var(--journey-edge);
-  margin-block: 14px;
+  margin-block: 10px;
 }
 .about-combined.jic-journey .about-purpose-links {
   padding: 8px;
   gap: 4px;
 }
 .about-combined.jic-journey .about-purpose-links > a {
-  padding: 12px;
+  padding: 10px 8px;
   border: 0;
 }
 .about-combined.jic-journey .about-section {
-  padding-top: 22px;
+  padding-top: 14px;
+  margin-top: 10px;
 }
 .about-combined.jic-journey .about-section-intro h2 {
   font-family: Georgia, 'Times New Roman', serif;
@@ -222,10 +224,14 @@
     padding: 18px;
   }
   .about-combined.jic-journey .about-masthead {
-    padding: 22px 18px;
-    gap: 18px;
+    padding: 20px 18px;
+    gap: 14px;
   }
   .about-combined.jic-journey .about-photo img {
     max-height: 190px;
+  }
+  .about-combined.jic-journey .about-purpose-symbol {
+    width: 48px;
+    height: 52px;
   }
 }

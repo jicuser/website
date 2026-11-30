@@ -33,6 +33,24 @@ export async function sitewideFixture(
     const req = route.request(),
       url = new URL(req.url()),
       key = url.pathname.split('/').at(-1);
+    if (
+      url.pathname.endsWith('/functions/v1/manage-user') &&
+      req.method() === 'POST' &&
+      req.postDataJSON()?.action === 'list_access_requests'
+    ) {
+      const body = req.postDataJSON();
+      return route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          requests: [],
+          count: 0,
+          offset: body.offset ?? 0,
+          limit: body.limit ?? 50,
+          has_more: false,
+        }),
+      });
+    }
     if (!['GET', 'OPTIONS'].includes(req.method()) && !url.pathname.includes('/rpc/'))
       state.writes.push({ key, body: req.postData() });
     const known = {

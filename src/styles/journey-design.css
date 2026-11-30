@@ -8,6 +8,7 @@
   --journey-edge: color-mix(in srgb, var(--journey-ink) 16%, transparent);
   --journey-glass: var(--journey-paper);
   --journey-filter: none;
+  --journey-title-size: clamp(1.8rem, 3.6vw, 2.25rem);
   color: var(--journey-ink);
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -48,7 +49,7 @@
   margin: 5px 0 12px;
   color: #fff7e9;
   font:
-    400 clamp(2.25rem, 4.8vw, 3.9rem)/1.06 Georgia,
+    400 var(--journey-title-size)/1.12 Georgia,
     'Times New Roman',
     serif;
   letter-spacing: -0.045em;
@@ -238,6 +239,12 @@ html[data-theme] .jic-public-route .community-hub.jic-journey .community-hub-car
 .jic-journey.funeral-page {
   padding-block: 18px 32px;
 }
+.jic-journey.nikah-page {
+  --journey-title-size: clamp(2.25rem, 4.8vw, 3.9rem);
+}
+.jic-journey.funeral-page {
+  --journey-title-size: clamp(1.8rem, 4.5vw, 3.25rem);
+}
 .jic-journey.nikah-reference .nikah-hero {
   border-radius: 22px;
   padding: clamp(22px, 3.5vw, 36px);
@@ -383,6 +390,7 @@ html[data-theme] .jic-public-route .community-hub.jic-journey .community-hub-car
 
 /* Ramadan retains its live programme; the layout brings the daily tools closer. */
 .ramadan-hub.jic-journey {
+  --journey-title-size: clamp(2.25rem, 4.8vw, 3.9rem);
   padding-block: 20px 44px;
 }
 .ramadan-hub.jic-journey .ramadan-hub-hero {
