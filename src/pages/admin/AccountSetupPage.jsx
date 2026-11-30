@@ -20,6 +20,7 @@ export default function AccountSetupPage() {
   const acceptedIdentity = useRef(null);
   const mounted = useRef(false);
   const accepting = useRef(false);
+  const passwordAttempt = useRef(0);
   const [account, setAccount] = useState(null);
   const [checking, setChecking] = useState(true);
   const [password, setPassword] = useState('');
@@ -31,6 +32,10 @@ export default function AccountSetupPage() {
   useEffect(() => {
     let active = true;
     mounted.current = true;
+    const cancelPendingPassword = () => {
+      passwordAttempt.current += 1;
+    };
+    window.addEventListener('popstate', cancelPendingPassword);
     const clearFragment = () =>
       window.history.replaceState(
         window.history.state,
@@ -73,6 +78,8 @@ export default function AccountSetupPage() {
     return () => {
       active = false;
       mounted.current = false;
+      passwordAttempt.current += 1;
+      window.removeEventListener('popstate', cancelPendingPassword);
     };
   }, [changing]);
 
@@ -127,23 +134,30 @@ export default function AccountSetupPage() {
       setError(problem);
       return;
     }
+    const attempt = ++passwordAttempt.current;
+    // Suspense can retain the old component while a new route is loading.
+    // Check navigation as well as mount state before making a password mutation.
+    const stillHere = () =>
+      mounted.current &&
+      passwordAttempt.current === attempt &&
+      window.location.pathname === '/admin/setup';
     setBusy(true);
     setError('');
     try {
       // Recheck identity so a changed browser session cannot update another account.
       const { data, error: identityError } = await supabase.auth.getUser();
-      if (!mounted.current) return;
+      if (!stillHere()) return;
       if (identityError || data.user?.id !== account.id)
         throw new Error('Your session changed. Please reopen your setup link.');
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) throw updateError;
-      if (!mounted.current) return;
+      if (!stillHere()) return;
       setPassword('');
       setConfirmation('');
       setSaved(true);
       await refreshProfile().catch(() => {});
     } catch (err) {
-      if (mounted.current)
+      if (stillHere())
         setError(err.message || 'Your password could not be saved. Please try again.');
     } finally {
       if (mounted.current) setBusy(false);
@@ -154,7 +168,13 @@ export default function AccountSetupPage() {
     <main className="admin-login-page">
       <section className="admin-login-card jic-popup-surface" aria-labelledby="account-setup-title">
         <div className="admin-login-topline">
-          <Link to="/" className="admin-login-back">
+          <Link
+            to="/"
+            className="admin-login-back"
+            onClick={() => {
+              passwordAttempt.current += 1;
+            }}
+          >
             <ArrowLeft size={16} />
             Website
           </Link>
@@ -164,7 +184,14 @@ export default function AccountSetupPage() {
           </span>
         </div>
         <div className="admin-login-brand">
-          <Link to="/" className="admin-login-logo" aria-label="Jamatia Islamic Centre home">
+          <Link
+            to="/"
+            className="admin-login-logo"
+            aria-label="Jamatia Islamic Centre home"
+            onClick={() => {
+              passwordAttempt.current += 1;
+            }}
+          >
             <JamatiaLogo variant="wordmark" />
           </Link>
           <div>

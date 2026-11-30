@@ -435,18 +435,28 @@
   font-weight: 600;
 }
 .account-request-delivery-options label {
-  display: flex;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
   gap: 11px;
   padding-block: 9px;
   min-height: 44px;
   cursor: pointer;
 }
-.account-request-delivery-options input {
+.account-request-delivery-options label > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* The admin text-field rule also matches radios. Keep the native control small
+   while the full label remains the tap target; overflow shifts mobile hit testing. */
+.admin-console .account-request-review .account-request-delivery-options input[type='radio'] {
   width: 18px;
+  max-width: 18px;
   height: 18px;
-  flex-shrink: 0;
-  margin-top: 3px;
+  min-height: 18px;
+  padding: 0;
+  margin: 3px 0 0;
+  border: 0;
   accent-color: var(--jic-gold-strong);
 }
 .account-request-delivery-options strong,
