@@ -9,9 +9,9 @@ export default function AboutMasthead({
   actions,
 }) {
   return (
-    <header className={`about-masthead ${photo ? 'has-photo' : ''}`}>
+    <header className={`about-masthead jic-journey-hero ${photo ? 'has-photo' : ''}`}>
       <div className="about-masthead-copy">
-        <p className="about-eyebrow">{eyebrow}</p>
+        <p className="about-eyebrow jic-journey-kicker">{eyebrow}</p>
         {title && <h1>{title}</h1>}
         {children}
         {actions && <div className="about-actions">{actions}</div>}

@@ -1,9 +1,9 @@
 import React from 'react';
 
 /** A compact editorial introduction; actions and page content remain outside the heading. */
-export default function PageHeading({ title, children, eyebrow, icon: Icon }) {
+export default function PageHeading({ title, children, eyebrow, icon: Icon, className = '' }) {
   return (
-    <header className={`jic-page-heading${Icon ? ' has-symbol' : ''}`}>
+    <header className={`jic-page-heading${Icon ? ' has-symbol' : ''} ${className}`}>
       <div className="jic-page-heading-copy">
         {eyebrow && <p className="jic-page-eyebrow">{eyebrow}</p>}
         <h1>{title}</h1>

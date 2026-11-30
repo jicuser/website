@@ -83,7 +83,7 @@ for (const theme of ['dark', 'light']) {
       path: testInfo.outputPath(`home-header-${theme}.png`),
       fullPage: false,
     });
-    // The home prayer card remains a glass surface; inner-page choices use a quiet canvas.
+    // Glass is optional; reading surfaces follow the user's appearance preferences.
     const prayerCard = page.getByRole('complementary', { name: 'Daily prayer timetable' });
     await expect(prayerCard).not.toHaveCSS('backdrop-filter', 'none');
     await page.evaluate(() => {
@@ -103,8 +103,30 @@ for (const theme of ['dark', 'light']) {
     await page.emulateMedia({ contrast: 'no-preference' });
     await page.goto('/services');
     await expect(page.locator('.jic-page-backdrop')).toHaveCount(0);
-    await expect(page.locator('.community-hub-card').first()).toBeVisible();
-    await expect(page.locator('.community-hub-card').first()).toHaveCSS('backdrop-filter', 'none');
+    const hubCard = page.locator('.community-hub-card').first();
+    await expect(hubCard).toBeVisible();
+    await expect(hubCard).not.toHaveCSS('backdrop-filter', 'none');
+    await page.evaluate(() => {
+      document.documentElement.dataset.surface = 'solid';
+    });
+    await expect(hubCard).toHaveCSS('backdrop-filter', 'none');
+    await page.evaluate(() => {
+      document.documentElement.dataset.surface = 'glass';
+    });
+    await expect(hubCard).not.toHaveCSS('backdrop-filter', 'none');
+    const media = await page.context().newCDPSession(page);
+    await media.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }],
+    });
+    expect(
+      await page.evaluate(() => matchMedia('(prefers-reduced-transparency: reduce)').matches),
+    ).toBe(true);
+    await expect(hubCard).toHaveCSS('backdrop-filter', 'none');
+    const hubBackground = await hubCard.evaluate((node) => getComputedStyle(node).backgroundColor);
+    expect(Number(hubBackground.match(/[\d.]+/g)?.[3] ?? 1)).toBe(1);
+    await media.send('Emulation.setEmulatedMedia', { features: [] });
+    await media.detach();
+    await expect(hubCard).not.toHaveCSS('backdrop-filter', 'none');
     await page.goto('/youth');
     await expect(page.locator('.jic-youth-page')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(page.locator('.jic-page-backdrop')).toHaveCount(0);

@@ -15,6 +15,8 @@ export async function accountReadiness(
     googleProvider: 'unknown',
     emailProvider: 'unknown',
     publicSignup: 'unknown',
+    accountCreation: 'admin_approval_required',
+    requestOnlyCreation: 'unknown',
     emailVerification: 'unknown',
     oauthCredentials: 'manual_verification_required',
     smtpDelivery: 'manual_verification_required',
@@ -63,6 +65,12 @@ export async function accountReadiness(
         : settings.disable_signup === true
           ? 'disabled'
           : 'unknown';
+    result.requestOnlyCreation =
+      result.publicSignup === 'disabled'
+        ? 'enforced_by_auth_settings'
+        : result.publicSignup === 'enabled'
+          ? 'hosted_signup_must_be_disabled'
+          : 'unknown';
     result.emailVerification =
       settings.mailer_autoconfirm === false
         ? 'required'
@@ -85,7 +93,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     result.publicAuthSettings === 'unavailable' ||
     (result.publicAuthSettings === 'reachable' &&
       (result.emailProvider !== 'enabled' ||
-        result.publicSignup !== 'enabled' ||
+        result.publicSignup !== 'disabled' ||
         result.emailVerification !== 'required'))
   )
     process.exitCode = 1;

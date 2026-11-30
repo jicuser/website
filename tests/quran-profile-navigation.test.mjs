@@ -48,6 +48,8 @@ function readerTree(search, account = true) {
     './ReadingControls': () => null,
     '@/styles/worship-readers.css': {},
     '@/styles/quran-reader.css': {},
+    '@/styles/journey-design.css': {},
+    '@/styles/journey-learning.css': {},
   };
   const module = { exports: {} };
   new Function('require', 'module', 'exports', compiled)(

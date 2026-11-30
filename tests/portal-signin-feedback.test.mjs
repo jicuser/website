@@ -34,7 +34,7 @@ test('service throttling is distinct from other failures without exposing accoun
   assert.equal(isEmailRateLimit(null), false);
 });
 
-test('only explicit account creation allows a new user and sends name metadata without permissions', () => {
+test('email sign-in cannot create accounts or accept signup metadata', () => {
   const existing = portalEmailOptions(
     'email',
     ' member@example.test ',
@@ -49,24 +49,12 @@ test('only explicit account creation allows a new user and sends name metadata w
     existing.options.emailRedirectTo,
     'https://jicmasjid.org/portal?next=%2Faccount%2Fcertificates%3Frequest%3Dnikah',
   );
-  const signup = portalEmailOptions(
-    'create',
-    'new@example.test',
-    '  New Member  ',
-    'https://jicmasjid.org',
-  );
-  assert.equal(signup.options.shouldCreateUser, true);
-  assert.deepEqual(signup.options.data, { display_name: 'New Member' });
-  assert.equal(signup.options.emailRedirectTo, 'https://jicmasjid.org/portal');
-  for (const name of ['', ' ', 'A', 'A'.repeat(121)])
+  for (const mode of ['create', 'password', '', 'signup']) {
     assert.throws(
-      () => portalEmailOptions('create', 'new@example.test', name, 'https://jicmasjid.org'),
-      /2–120 characters/,
+      () => portalEmailOptions(mode, 'new@example.test', 'New Member', 'https://jicmasjid.org'),
+      /Request an account/,
     );
-  assert.throws(
-    () => portalEmailOptions('password', 'new@example.test', '', 'https://jicmasjid.org'),
-    /email sign-in method/,
-  );
+  }
 });
 
 test('email feedback distinguishes service failures and never repeats private provider details', () => {

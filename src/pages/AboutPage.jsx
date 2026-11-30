@@ -16,6 +16,8 @@ import { useAuth } from '@/context/AuthContext';
 import { usePublishedPages } from '@/context/PublishedPagesContext';
 import { isPageVisible, visibleNavigation } from '@/lib/pageVisibility';
 import { navigationName } from '@/lib/navigationConfiguration';
+import '@/styles/journey-design.css';
+import '@/styles/journey-learning.css';
 
 const TeamDirectory = lazy(() => import('@/components/about/TeamDirectory'));
 const SocialChannels = lazy(() => import('@/components/about/SocialChannels'));
@@ -94,14 +96,18 @@ export default function AboutPage() {
     contact: <ContactSection />,
   };
   return (
-    <article id="overview" tabIndex={-1} className="about-page about-overview about-combined">
+    <article
+      id="overview"
+      tabIndex={-1}
+      className="about-page about-overview about-combined jic-journey"
+    >
       <AboutMasthead title="A place for faith. A home for community." photo>
         <p>
           Worship, learning and community at Jamatia Islamic Centre on Woodlands Road, Sparkhill,
           Birmingham.
         </p>
       </AboutMasthead>
-      <nav className="about-jump-links" aria-label="On this page">
+      <nav className="about-jump-links jic-journey-switch" aria-label="On this page">
         {sectionLinks
           .filter(({ path }) => path !== '/about')
           .map(({ path, name }) => (
@@ -116,7 +122,7 @@ export default function AboutPage() {
       </nav>
       <ManagedPageContent pagePath="/about" optional headingLevel={2} className="is-unframed" />
       <ManagedPageSections pagePath="/about" />
-      <nav className="about-purpose-links" aria-label="Life at the centre">
+      <nav className="about-purpose-links jic-journey-panel" aria-label="Life at the centre">
         {[
           [Heart, 'Prayer & worship', 'Daily salah & Jummah', '/prayer-times'],
           [BookOpen, 'Learning', 'Classes & Madrassah', '/education'],

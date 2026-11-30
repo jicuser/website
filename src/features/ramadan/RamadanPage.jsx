@@ -19,6 +19,7 @@ import '@/styles/workspace.css';
 import '@/styles/custom-forms.css';
 import '@/styles/booking-calendars.css';
 import '@/styles/ramadan.css';
+import '@/styles/journey-design.css';
 import {
   RAMADAN_KINDS,
   RAMADAN_PATHS,
@@ -169,11 +170,9 @@ export default function RamadanPage({ kind = null }) {
   const awaitingSeason = !state.loading && !state.error && !season;
   if (!kind) return <RamadanHub state={state} />;
   return (
-    <div className="booking-workspace sponsorship-page">
-      <header>
-        <span className="sponsorship-eyebrow">
-          {kind ? 'RAMADAN · GIVE TOGETHER' : 'RAMADAN AT THE CENTRE'}
-        </span>
+    <div className="booking-workspace sponsorship-page jic-journey">
+      <header className="jic-journey-hero">
+        <Link to="/ramadan" className="jic-journey-kicker">Ramadan at JIC</Link>
         <h1>{title}</h1>
         <p>
           {kind === 'daily'

@@ -61,7 +61,21 @@ async function openWorkspace(
         expires_at: expires,
       };
     } else if (table === 'get_my_profile') data = actor;
-    else if (table === 'save_site_visibility') {
+    else if (
+      url.pathname.endsWith('/functions/v1/manage-user') &&
+      request.method() === 'POST' &&
+      request.postDataJSON()?.action === 'list_access_requests'
+    ) {
+      const body = request.postDataJSON();
+      data = {
+        ok: true,
+        requests: [],
+        count: 0,
+        offset: body.offset ?? 0,
+        limit: body.limit ?? 50,
+        has_more: false,
+      };
+    } else if (table === 'save_site_visibility') {
       const body = request.postDataJSON();
       writes.push({ table, body });
       content.set(`page-visibility:${body.p_path}`, String(body.p_visible));

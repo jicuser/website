@@ -126,6 +126,8 @@ test('readiness makes only a public settings GET and distinguishes visibility fr
   assert.equal(result.googleProvider, 'enabled');
   assert.equal(result.emailProvider, 'enabled');
   assert.equal(result.publicSignup, 'enabled');
+  assert.equal(result.requestOnlyCreation, 'hosted_signup_must_be_disabled');
+  assert.equal(result.accountCreation, 'admin_approval_required');
   assert.equal(result.emailVerification, 'required');
   assert.equal(result.oauthCredentials, 'manual_verification_required');
   assert.equal(result.smtpDelivery, 'manual_verification_required');
@@ -140,12 +142,14 @@ test('readiness distinguishes closed signup and unverified email accounts withou
     fetchImpl: async () => Response.json({ disable_signup: true, mailer_autoconfirm: true }),
   });
   assert.equal(disabled.publicSignup, 'disabled');
+  assert.equal(disabled.requestOnlyCreation, 'enforced_by_auth_settings');
   assert.equal(disabled.emailVerification, 'disabled');
   for (const settings of [{}, { disable_signup: 'false', mailer_autoconfirm: 'false' }]) {
     const unknown = await accountReadiness(validEnv, {
       fetchImpl: async () => Response.json(settings),
     });
     assert.equal(unknown.publicSignup, 'unknown');
+    assert.equal(unknown.requestOnlyCreation, 'unknown');
     assert.equal(unknown.emailVerification, 'unknown');
   }
 });

@@ -24,6 +24,7 @@ import { isPageVisible } from '@/lib/pageVisibility';
 import { FUNERAL_FACILITIES_KEY, readFuneralFacilities } from './facilities';
 import '@/styles/services.css';
 import '@/styles/funerals.css';
+import '@/styles/journey-design.css';
 
 const icons = {
   ambulance: Truck,
@@ -39,7 +40,7 @@ function FacilityCard({ facility }) {
   const Icon = icons[facility.id] || Building2;
   useEffect(() => setFailed(false), [facility.image]);
   return (
-    <article className="funeral-facility">
+    <article className={`funeral-facility${facility.image && !failed ? ' has-photo' : ''}`}>
       <Link
         className="funeral-facility-link"
         to="/funerals#enquire"
@@ -93,13 +94,13 @@ export default function FuneralPage() {
   }, [hash]);
 
   return (
-    <div className="service-page funeral-page">
+    <div className="service-page funeral-page jic-journey">
       <nav className="funeral-breadcrumb" aria-label="Breadcrumb">
         <Link to="/services">Community Hub</Link>
         <ChevronRight size={14} aria-hidden="true" />
         <span aria-current="page">Funeral Services</span>
       </nav>
-      <header className="funeral-heading">
+      <header className="funeral-heading jic-journey-hero">
         <ManagedPageContent
           pagePath="/funerals"
           fallbackTitle="Funeral Services"
@@ -156,7 +157,7 @@ export default function FuneralPage() {
         ref={section}
         tabIndex={-1}
         id={selected}
-        className="funeral-content"
+        className="funeral-content jic-journey-panel"
         aria-label={enquiry ? 'Funeral arrangements' : 'Funeral information'}
       >
         {enquiry ? (

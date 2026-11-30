@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
 import GoogleSignInButton from '@/components/account/GoogleSignInButton';
+import AccountRequestForm from '@/components/account/AccountRequestForm';
 import {
   emailLinkErrorMessage,
   emailLinkWait,
@@ -13,7 +14,6 @@ import {
 export default function PortalSignIn({ auth, returnTo = '', initialMode = 'password' }) {
   const [mode, setMode] = useState(initialMode === 'create' ? 'create' : 'password');
   const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -33,12 +33,12 @@ export default function PortalSignIn({ auth, returnTo = '', initialMode = 'passw
   };
   async function submit(event) {
     event.preventDefault();
-    if (pending.current) return;
+    if (pending.current || mode === 'create') return;
     const form = new FormData(event.currentTarget);
     let options;
     if (mode !== 'password') {
       try {
-        options = portalEmailOptions(mode, email, name, window.location.origin, returnTo);
+        options = portalEmailOptions(mode, email, '', window.location.origin, returnTo);
       } catch (failure) {
         setNotice('');
         setError(failure.message);
@@ -72,9 +72,7 @@ export default function PortalSignIn({ auth, returnTo = '', initialMode = 'passw
         lastSent.current = { email: email.trim().toLowerCase(), sentAt: Date.now() };
         setClock(Date.now());
         setNotice(
-          mode === 'create'
-            ? 'Check your inbox and spam folder. Open the newest link to verify your address and finish setting up your account.'
-            : 'If this email has an eligible account, check your inbox and spam folder for a sign-in link. Open the newest link.',
+          'If this email has an eligible account, check your inbox and spam folder for a sign-in link. Open the newest link.',
         );
       }
     } catch (failure) {
@@ -105,15 +103,15 @@ export default function PortalSignIn({ auth, returnTo = '', initialMode = 'passw
           aria-pressed={mode === 'create'}
           onClick={() => changeMode('create')}
         >
-          Create account
+          Request account
         </button>
       </div>
       <h2 id="portal-signin-title">
-        {mode === 'create' ? 'Create your JIC account' : 'Welcome to your JIC account'}
+        {mode === 'create' ? 'Request a JIC account' : 'Welcome to your JIC account'}
       </h2>
       <p>
         {mode === 'create'
-          ? 'Start with your name and email. Confirm your email to get started.'
+          ? 'The JIC team reviews your request, creates your account and chooses the access you need.'
           : mode === 'email'
             ? 'No password needed. Request a link to open your existing account.'
             : 'Sign in to your plans, family updates and account records.'}
@@ -136,61 +134,45 @@ export default function PortalSignIn({ auth, returnTo = '', initialMode = 'passw
           ))}
         </div>
       )}
-      <form
-        className="workspace-form"
-        onSubmit={submit}
-        aria-label={mode === 'create' ? 'Create a JIC account' : 'Portal sign in'}
-      >
-        <fieldset disabled={busy || auth.loading}>
-          {mode === 'create' && (
+      {mode === 'create' ? (
+        <AccountRequestForm initialEmail={email} disabled={auth.loading} onBusyChange={setBusy} />
+      ) : (
+        <form className="workspace-form" onSubmit={submit} aria-label="Portal sign in">
+          <fieldset disabled={busy || auth.loading}>
             <label className="workspace-field">
-              <span>Your name</span>
+              <span>Email address</span>
               <input
-                name="display_name"
-                autoComplete="name"
-                minLength={2}
-                maxLength={120}
+                name="email"
+                type="email"
+                autoComplete="username"
+                maxLength={254}
                 required
-                value={name}
-                onChange={(event) => setName(event.target.value)}
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  setNotice('');
+                  setError('');
+                }}
               />
             </label>
-          )}
-          <label className="workspace-field">
-            <span>Email address</span>
-            <input
-              name="email"
-              type="email"
-              autoComplete={mode === 'create' ? 'email' : 'username'}
-              maxLength={254}
-              required
-              value={email}
-              onChange={(event) => {
-                setEmail(event.target.value);
-                setNotice('');
-                setError('');
-              }}
-            />
-          </label>
-          {mode === 'password' && (
-            <label className="workspace-field">
-              <span>Password</span>
-              <input name="password" type="password" autoComplete="current-password" required />
-            </label>
-          )}
-          <button type="submit" disabled={busy || (mode !== 'password' && wait > 0)}>
-            {busy
-              ? 'Please wait…'
-              : mode !== 'password' && wait > 0
-                ? `Request another link in ${wait}s`
-                : mode === 'password'
-                  ? 'Sign in'
-                  : mode === 'create'
-                    ? 'Email my account link'
+            {mode === 'password' && (
+              <label className="workspace-field">
+                <span>Password</span>
+                <input name="password" type="password" autoComplete="current-password" required />
+              </label>
+            )}
+            <button type="submit" disabled={busy || (mode === 'email' && wait > 0)}>
+              {busy
+                ? 'Please wait…'
+                : mode === 'email' && wait > 0
+                  ? `Request another link in ${wait}s`
+                  : mode === 'password'
+                    ? 'Sign in'
                     : 'Email me a sign-in link'}
-          </button>
-        </fieldset>
-      </form>
+            </button>
+          </fieldset>
+        </form>
+      )}
       {mode !== 'password' && wait > 0 && notice && (
         <p className="workspace-meta">You can request another link when the countdown ends.</p>
       )}
@@ -201,7 +183,9 @@ export default function PortalSignIn({ auth, returnTo = '', initialMode = 'passw
         </div>
       )}
       {error && <p role="alert">{error}</p>}
-      <GoogleSignInButton returnTo={returnTo} disabled={busy || auth.loading} />
+      {mode !== 'create' && (
+        <GoogleSignInButton returnTo={returnTo} disabled={busy || auth.loading} />
+      )}
       <div className="portal-signin-help">
         {mode === 'password' && <Link to="/account/recovery">Forgot password?</Link>}
         <Link to="/account/request" state={{ email }}>
@@ -210,11 +194,11 @@ export default function PortalSignIn({ auth, returnTo = '', initialMode = 'passw
       </div>
       {mode === 'create' && (
         <p className="workspace-meta">
-          Family links and staff access are approved separately.{' '}
+          Already have an account? You can use this form to request additional access.{' '}
           <Link to="/privacy">Privacy information</Link>.
         </p>
       )}
-      {returnTo && (
+      {returnTo && mode !== 'create' && (
         <p className="workspace-meta">
           After signing in, you will return to {signInReturnLabel(returnTo)}.
         </p>

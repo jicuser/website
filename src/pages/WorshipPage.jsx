@@ -8,6 +8,8 @@ import GuidancePanel from '@/features/guidance/GuidancePanel';
 import { useContent } from '@/context/ContentContext';
 import { isPageVisible } from '@/lib/pageVisibility';
 import { getVisibleReadLearnResources } from '@/content/readLearn';
+import '@/styles/journey-design.css';
+import '@/styles/journey-learning.css';
 
 // Reading text and the surah directory load only when their reader is opened.
 const AdhkarReader = lazy(() => import('@/components/worship/AdhkarReader'));
@@ -37,16 +39,24 @@ export default function WorshipPage() {
   if (pathname === '/worship/daily-salah') return <Navigate to="/prayer-times" replace />;
 
   return (
-    <div className="worship-page">
+    <div className="worship-page jic-journey">
       {pathname === '/worship' && (
         <>
-          <PageHeading title="Read & Learn" eyebrow="Use online" icon={BookOpen}>
+          <PageHeading
+            title="Read & Learn"
+            eyebrow="A little, every day"
+            icon={BookOpen}
+            className="jic-journey-hero"
+          >
             Read Qur’an and du’as, or build Arabic one piece at a time.
           </PageHeading>
           <div className="read-learn-home">
             <div className="read-learn-primary">
               {readings.length > 0 && (
-                <section className="read-learn-section" aria-labelledby="read-learn-reading-title">
+                <section
+                  className="read-learn-section jic-journey-panel"
+                  aria-labelledby="read-learn-reading-title"
+                >
                   <div className="read-learn-section-heading">
                     <BookOpen size={22} aria-hidden="true" />
                     <h2 id="read-learn-reading-title">Read</h2>
@@ -67,7 +77,7 @@ export default function WorshipPage() {
               )}
               {learning.length > 0 && (
                 <section
-                  className="read-learn-section read-learn-study"
+                  className="read-learn-section read-learn-study jic-journey-panel"
                   aria-labelledby="read-learn-arabic-title"
                 >
                   <div className="read-learn-section-heading">

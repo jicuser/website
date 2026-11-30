@@ -1,0 +1,237 @@
+/* The same warm welcome, with the working surface always close to hand. */
+.arabic-app.arabic-studio.jic-journey {
+  --studio-accent: #1c5a5e;
+  --studio-accent-text: #fff7e9;
+  padding-top: 18px;
+}
+.dark .arabic-app.arabic-studio.jic-journey {
+  --studio-accent: #a5ded6;
+  --studio-accent-text: #13383d;
+}
+.arabic-app.arabic-studio.jic-journey .arabic-page-header {
+  min-height: 154px;
+  padding: 23px 28px;
+  margin-bottom: 14px;
+}
+.jic-public-main.jic-inner-page .arabic-app.arabic-studio.jic-journey h1 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: var(--journey-title-size);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+.arabic-app.arabic-studio.jic-journey .arabic-page-header p {
+  color: #d7e5e3;
+}
+.arabic-app.arabic-studio.jic-journey .arabic-level {
+  padding: 12px 15px;
+  border: 1px solid #8caaae69;
+  border-radius: 15px 15px 6px 6px;
+  background: #ffffff08;
+  color: #f0c993;
+}
+.arabic-app.arabic-studio.jic-journey .arabic-level > span {
+  color: #fff7e9;
+}
+.arabic-app.arabic-studio.jic-journey .arabic-learning-console {
+  padding: 14px;
+  border-radius: 20px;
+  min-width: 0;
+}
+.arabic-app.arabic-studio.jic-journey .arabic-studio-navigation {
+  border: 0;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+.arabic-app.arabic-studio.jic-journey .arabic-tabs {
+  min-width: 0;
+  flex: 1;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--journey-edge);
+  border-radius: 12px;
+  background: var(--arabic-soft);
+}
+.arabic-app.arabic-studio.jic-journey .arabic-tabs > button {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+.arabic-app.arabic-studio.jic-journey .arabic-tabs > button.is-active {
+  color: #fff7e9;
+  background: #173f49;
+  box-shadow: 0 2px 7px #11343f18;
+}
+.arabic-app.arabic-studio.jic-journey .arabic-tabs > button.is-active::after {
+  display: none;
+}
+.arabic-app.arabic-studio.jic-journey .arabic-reference-trigger {
+  padding-inline: 12px;
+  border: 1px solid var(--journey-edge);
+  border-radius: 12px;
+  background: var(--journey-glass);
+}
+.arabic-app.arabic-studio.jic-journey .arabic-learning-footer {
+  border: 0;
+  margin-top: 12px;
+  background: transparent;
+}
+
+/* Reading text stays on an opaque surface; glass belongs to the surrounding controls. */
+.jic-quran-reading.jic-journey .jic-quran-heading {
+  margin-bottom: 14px;
+  padding: 22px 26px;
+}
+.jic-quran-reading.jic-journey .jic-quran-title-icon {
+  background: #ffffff0c;
+  border-color: #8caaae69;
+  color: #f0c993;
+  transform: none;
+}
+.jic-quran-reading.jic-journey .jic-quran-heading .worship-back-link {
+  min-height: 44px;
+  font-size: 0.875rem;
+}
+.jic-quran-reading.jic-journey .jic-quran-heading h1 {
+  font-size: var(--journey-title-size);
+}
+.jic-quran-reading.jic-journey .worship-ayah-list {
+  background: var(--jic-surface);
+}
+.jic-quran-reading.jic-journey .jic-quran-reader .worship-quran-navigation {
+  padding: 18px;
+  background: transparent;
+}
+.jic-quran-reading.jic-journey .jic-quran-jump-fields > label,
+.jic-quran-reading.jic-journey .jic-quran-jump-fields form {
+  font-size: 0.875rem;
+}
+.jic-quran-reading.jic-journey .jic-quran-jump-fields form button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.jic-quran-reading.jic-journey .worship-save-hint {
+  font-size: 0.875rem;
+}
+
+.worship-page.jic-journey > .jic-page-heading {
+  margin: 18px 0;
+}
+.worship-page.jic-journey .jic-page-heading .jic-page-eyebrow {
+  color: #f0c993;
+  font-size: 0.8125rem;
+}
+.worship-page.jic-journey .jic-page-symbol {
+  background: #ffffff0c;
+  color: #f0c993;
+  border: 1px solid #8caaae69;
+  border-radius: 20px 20px 8px 8px;
+}
+.worship-page.jic-journey .read-learn-primary {
+  gap: 16px;
+}
+.worship-page.jic-journey .read-learn-section {
+  padding: 22px;
+}
+.worship-page.jic-journey .read-learn-readers a {
+  border-radius: 12px;
+  border: 1px solid var(--journey-edge);
+  padding: 15px;
+}
+.worship-page.jic-journey .read-learn-readers a > strong {
+  font-size: 1.05rem;
+}
+.worship-page.jic-journey .read-learn-readers a > span {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.worship-page.jic-journey .read-learn-open {
+  background: #173f49;
+  color: #fff7e9;
+  border-radius: 10px;
+  min-height: 48px;
+}
+
+.about-combined.jic-journey .about-masthead {
+  padding: clamp(20px, 2.6vw, 28px);
+  gap: 24px;
+  margin-bottom: 8px;
+}
+.about-combined.jic-journey .about-photo img {
+  max-height: 280px;
+}
+.about-combined.jic-journey .about-photo figcaption {
+  color: #d7e5e3;
+  font-size: 0.8125rem;
+}
+.about-combined.jic-journey .about-jump-links {
+  border-bottom: 1px solid var(--journey-edge);
+  margin-block: 10px;
+}
+.about-combined.jic-journey .about-purpose-links {
+  padding: 8px;
+  gap: 4px;
+}
+.about-combined.jic-journey .about-purpose-links > a {
+  padding: 10px 8px;
+  border: 0;
+}
+.about-combined.jic-journey .about-section {
+  padding-top: 14px;
+  margin-top: 10px;
+}
+.about-combined.jic-journey .about-section-intro h2 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+
+@media (max-width: 600px) {
+  .arabic-app.arabic-studio.jic-journey {
+    padding: 12px 12px 32px;
+  }
+  .arabic-app.arabic-studio.jic-journey .arabic-page-header {
+    padding: 20px 18px;
+    min-height: 140px;
+  }
+  .arabic-app.arabic-studio.jic-journey .arabic-level {
+    padding: 9px 11px;
+  }
+  .arabic-app.arabic-studio.jic-journey .arabic-learning-console {
+    padding: 10px;
+  }
+  .arabic-app.arabic-studio.jic-journey .arabic-studio-navigation {
+    gap: 6px;
+  }
+  .arabic-app.arabic-studio.jic-journey .arabic-tabs > button {
+    padding-inline: 8px;
+    font-size: 0.875rem;
+  }
+  .arabic-app.arabic-studio.jic-journey .arabic-reference-trigger {
+    padding-inline: 9px;
+  }
+  .arabic-app.arabic-studio.jic-journey .arabic-reference-trigger > span {
+    display: none;
+  }
+  .jic-quran-reading.jic-journey .jic-quran-heading {
+    padding: 18px;
+  }
+  .jic-quran-reading.jic-journey .jic-quran-reader .worship-quran-navigation {
+    padding: 14px;
+  }
+  .worship-page.jic-journey .read-learn-section {
+    padding: 18px;
+  }
+  .about-combined.jic-journey .about-masthead {
+    padding: 20px 18px;
+    gap: 14px;
+  }
+  .about-combined.jic-journey .about-photo img {
+    max-height: 190px;
+  }
+  .about-combined.jic-journey .about-purpose-symbol {
+    width: 48px;
+    height: 52px;
+  }
+}

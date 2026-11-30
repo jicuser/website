@@ -100,9 +100,9 @@ export function PortalGate({ destination, children }) {
         <div className="ops-panel">
           <p className="ops-eyebrow">Your JIC account</p>
           <h1>One account, your community.</h1>
-          <p>Sign in or create an account with your email to continue.</p>
+          <p>Sign in with your email, or request an account for the JIC team to review.</p>
           <Link className="ops-button" to={portalLoginHref(destination)}>
-            Sign in or create an account
+            Sign in or request an account
           </Link>
         </div>
       </div>

@@ -65,6 +65,15 @@ test('community operations enforce ownership, permissions, financial integrity a
       'utf8',
     ),
   );
+  await db.exec(
+    await readFile(
+      new URL(
+        '../supabase/migrations/20261130150603_account_requests_member_signup.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  );
   const users = {
     owner: '10000000-0000-4000-8000-000000000001',
     member: '10000000-0000-4000-8000-000000000002',
@@ -277,6 +286,87 @@ test('community operations enforce ownership, permissions, financial integrity a
     },
   );
   await t.test(
+    'member requests are private, treat SQL text as data and cannot self-approve',
+    async () => {
+      const body = {
+        display_name: "Member'); drop table profiles; --",
+        email: 'new-member@example.test',
+        requested_role: 'member',
+        requested_features: ['learning'],
+        message: '<script>alert(1)</script>',
+        permissions: ['users'],
+        status: 'approved',
+        is_owner: true,
+      };
+      await call('', 'submit_account_request', [body, 'c'.repeat(64)], 'service_role');
+      const result = await db.query('select * from account_access_requests where email=$1', [
+        body.email,
+      ]);
+      assert.equal(result.rows.length, 1);
+      assert.equal(result.rows[0].status, 'pending');
+      assert.equal(result.rows[0].auth_user_id, null);
+      assert.deepEqual(result.rows[0].requested_permissions, []);
+      assert.equal(result.rows[0].display_name, body.display_name);
+      assert.equal((await db.query('select count(*) from profiles')).rows[0].count, 5);
+      for (const role of ['anon', 'authenticated']) {
+        await assert.rejects(
+          run('member', 'select * from public.account_access_requests', [], role),
+          /permission denied/,
+        );
+        await assert.rejects(
+          call('member', 'submit_account_request', [body, 'c'.repeat(64)], role),
+          /permission denied/,
+        );
+        await assert.rejects(
+          call(
+            'member',
+            'resolve_account_request',
+            [users.member, result.rows[0].id, users.member, ['users'], [], true],
+            role,
+          ),
+          /permission denied/,
+        );
+        await assert.rejects(
+          call(
+            'member',
+            'claim_account_request_review',
+            [users.member, result.rows[0].id, ['users'], [], users.member],
+            role,
+          ),
+          /permission denied/,
+        );
+        await assert.rejects(
+          call(
+            'member',
+            'complete_account_request_review',
+            [users.member, result.rows[0].id, users.member, users.member],
+            role,
+          ),
+          /permission denied/,
+        );
+      }
+      await db.query('delete from account_access_requests where id=$1', [result.rows[0].id]);
+      for (const patch of [
+        { requested_role: 'owner' },
+        { requested_features: ['users'] },
+        { requested_features: {} },
+        { display_name: null },
+        { email: ['one@example.test'] },
+        { message: { text: 'unsafe type' } },
+      ]) {
+        await assert.rejects(
+          call(
+            '',
+            'submit_account_request',
+            [{ ...body, ...patch }, 'd'.repeat(64)],
+            'service_role',
+          ),
+          /invalid_request/,
+        );
+      }
+    },
+  );
+  await t.test(
     'account requests deduplicate and approval supports an existing email account without self-assigned permissions',
     async () => {
       const body = {
@@ -292,10 +382,25 @@ test('community operations enforce ownership, permissions, financial integrity a
       assert.equal(result.rows.length, 1);
       const id = result.rows[0].id;
       assert.equal(await call('', 'account_request_user', [id], 'service_role'), users.member);
+      await assert.rejects(
+        call(
+          '',
+          'resolve_account_request',
+          [users.owner, id, users.member, [], [], true],
+          'service_role',
+        ),
+        /account review workflow/,
+      );
       await call(
         '',
-        'resolve_account_request',
-        [users.owner, id, users.member, [], ['volunteer'], true],
+        'claim_account_request_review',
+        [users.owner, id, [], ['volunteer'], users.owner],
+        'service_role',
+      );
+      await call(
+        '',
+        'complete_account_request_review',
+        [users.owner, id, users.member, users.owner],
         'service_role',
       );
       const p = (await db.query('select * from profiles where id=$1', [users.member])).rows[0];
@@ -310,6 +415,210 @@ test('community operations enforce ownership, permissions, financial integrity a
         ),
         /already been reviewed/,
       );
+    },
+  );
+  await t.test(
+    'approval claims prevent duplicate creation and declining an in-progress invitation',
+    async () => {
+      const body = {
+        display_name: 'Request fixture',
+        email: 'next-member@example.test',
+        requested_role: 'member',
+        requested_features: [],
+        message: '',
+      };
+      await call('', 'submit_account_request', [body, 'e'.repeat(64)], 'service_role');
+      const id = (
+        await db.query('select id from account_access_requests where email=$1', [body.email])
+      ).rows[0].id;
+      assert.equal(await call('', 'account_request_user', [id], 'service_role'), null);
+      await call(
+        '',
+        'claim_account_request_review',
+        [users.owner, id, [], [], users.owner],
+        'service_role',
+      );
+      const record = (await db.query('select * from account_access_requests where id=$1', [id]))
+        .rows[0];
+      assert.equal(record.status, 'approving');
+      assert.equal(record.reviewed_by, users.owner);
+      assert.ok(record.processing_until);
+      await assert.rejects(
+        call(
+          '',
+          'claim_account_request_review',
+          [users.owner, id, [], [], users.member],
+          'service_role',
+        ),
+        /already running/,
+      );
+      await assert.rejects(
+        call('', 'resolve_account_request', [users.owner, id, null, [], [], false], 'service_role'),
+        /already been reviewed/,
+      );
+      await call('', 'submit_account_request', [body, 'e'.repeat(64)], 'service_role');
+      assert.equal(
+        (
+          await db.query('select count(*) from account_access_requests where email=$1', [
+            body.email,
+          ])
+        ).rows[0].count,
+        1,
+      );
+
+      // Simulate an invitation that succeeded before the caller lost its response.
+      const target = '10000000-0000-4000-8000-000000000006';
+      await db.query('insert into auth.users(id,email) values($1,$2)', [target, body.email]);
+      await db.query('insert into profiles(id,display_name) values($1,$2)', [
+        target,
+        body.display_name,
+      ]);
+      assert.equal(await call('', 'account_request_user', [id], 'service_role'), target);
+      await assert.rejects(
+        call(
+          '',
+          'complete_account_request_review',
+          [users.owner, id, target, users.member],
+          'service_role',
+        ),
+        /review has changed/,
+      );
+      await db.query(
+        "update account_access_requests set processing_until=now()-interval '1 second' where id=$1",
+        [id],
+      );
+      await assert.rejects(
+        call(
+          '',
+          'complete_account_request_review',
+          [users.owner, id, target, users.owner],
+          'service_role',
+        ),
+        /review has changed/,
+      );
+
+      // A retry uses the previously approved grants, not replacement access supplied by the caller.
+      const approval = await call(
+        '',
+        'claim_account_request_review',
+        [users.owner, id, ['users'], ['trustee'], users.other],
+        'service_role',
+      );
+      assert.deepEqual(approval.permissions, []);
+      assert.deepEqual(approval.staff_kinds, []);
+      await call(
+        '',
+        'complete_account_request_review',
+        [users.owner, id, target, users.other],
+        'service_role',
+      );
+      assert.deepEqual(
+        (await db.query('select permissions from profiles where id=$1', [target])).rows[0]
+          .permissions,
+        [],
+      );
+      const finished = (
+        await db.query(
+          'select status,auth_user_id,processing_token,processing_until from account_access_requests where id=$1',
+          [id],
+        )
+      ).rows[0];
+      assert.deepEqual(finished, {
+        status: 'approved',
+        auth_user_id: target,
+        processing_token: null,
+        processing_until: null,
+      });
+    },
+  );
+  await t.test(
+    'review completion rechecks the reviewer and preserves the target’s latest access',
+    async () => {
+      const body = {
+        display_name: 'Other member',
+        email: 'other@example.test',
+        requested_role: 'teacher',
+        requested_features: ['learning'],
+      };
+      await call('', 'submit_account_request', [body, 'f'.repeat(64)], 'service_role');
+      const id = (
+        await db.query('select id from account_access_requests where email=$1', [body.email])
+      ).rows[0].id;
+      await db.query("update profiles set permissions=array['users','content'] where id=$1", [
+        users.reviewer,
+      ]);
+      await call(
+        '',
+        'claim_account_request_review',
+        [users.reviewer, id, ['content'], ['teacher'], users.owner],
+        'service_role',
+      );
+      await db.query("update profiles set permissions=array['users'] where id=$1", [
+        users.reviewer,
+      ]);
+      await assert.rejects(
+        call(
+          '',
+          'complete_account_request_review',
+          [users.reviewer, id, users.other, users.owner],
+          'service_role',
+        ),
+        /permissions you hold/,
+      );
+      assert.deepEqual(
+        (await db.query('select permissions from profiles where id=$1', [users.other])).rows[0]
+          .permissions,
+        [],
+      );
+      await db.query(
+        "update account_access_requests set processing_until=now()-interval '1 second' where id=$1",
+        [id],
+      );
+      await assert.rejects(
+        call(
+          '',
+          'claim_account_request_review',
+          [users.reviewer, id, [], [], users.member],
+          'service_role',
+        ),
+        /permissions you hold/,
+      );
+      await db.query("update profiles set permissions='{}' where id=$1", [users.reviewer]);
+      await assert.rejects(
+        call(
+          '',
+          'claim_account_request_review',
+          [users.reviewer, id, [], [], users.member],
+          'service_role',
+        ),
+        /Staff management permission/,
+      );
+
+      await call(
+        '',
+        'claim_account_request_review',
+        [users.owner, id, [], [], users.other],
+        'service_role',
+      );
+      // An independent access update between claim and completion must survive the merge.
+      await db.query(
+        "update profiles set permissions=array['events'],staff_kinds=array['volunteer'] where id=$1",
+        [users.other],
+      );
+      await call(
+        '',
+        'complete_account_request_review',
+        [users.owner, id, users.other, users.other],
+        'service_role',
+      );
+      const profile = (
+        await db.query('select permissions,staff_kinds from profiles where id=$1', [users.other])
+      ).rows[0];
+      assert.deepEqual(profile.permissions.sort(), ['content', 'events']);
+      assert.deepEqual(profile.staff_kinds.sort(), ['teacher', 'volunteer']);
+      await db.query("update profiles set permissions=array['fundraising'] where id=$1", [
+        users.reviewer,
+      ]);
     },
   );
   await t.test(

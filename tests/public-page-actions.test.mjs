@@ -112,7 +112,7 @@ test('Fajr starts or continues the actual journey and explains guest/account sto
     (node) => node.type === link && node.props.to === '/portal?view=fajr',
   );
   assert.equal(signIn.length, 2);
-  assert.match(text(signIn[0]), /Create an account or sign in/);
+  assert.match(text(signIn[0]), /Request an account or sign in/);
   assert.match(
     text(guest.find((node) => node.props?.className === 'fajr-account-next')),
     /separate, private journey/,
@@ -133,7 +133,7 @@ test('Fajr starts or continues the actual journey and explains guest/account sto
   );
   assert.doesNotMatch(
     text(member.find((node) => node.props?.className === 'fajr-account-next')),
-    /Create account/,
+    /Request account/,
   );
 });
 
@@ -170,6 +170,7 @@ function ramadan({ now = '2027-02-09T10:00:00Z', season = true, rows = [] } = {}
       './programme': programme,
       './useRamadanTimetable': () => ({ rows, loading: false }),
       '@/styles/ramadan-hub.css': {},
+      '@/styles/journey-design.css': {},
     },
     {
       state: {

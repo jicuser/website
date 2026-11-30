@@ -29,6 +29,7 @@ Deno.test(
     const originalFetch = globalThis.fetch;
     const calls: { path: string; body: Record<string, unknown> }[] = [];
     let limited = false;
+    let owner = false;
     const json = (data: unknown, status = 200) =>
       new Response(JSON.stringify(data), {
         status,
@@ -49,7 +50,7 @@ Deno.test(
         return json({
           id: '00000000-0000-4000-8000-000000000001',
           is_active: true,
-          is_owner: false,
+          is_owner: owner,
           permissions: [],
         });
       throw new Error(`Unmocked network request: ${path}`);
@@ -123,6 +124,18 @@ Deno.test(
           }
         },
       );
+      await t.step('even an owner must create new accounts through reviewed requests', async () => {
+        owner = true;
+        calls.length = 0;
+        const response = await post(
+          manage,
+          { action: 'invite', email: 'nobody@example.org', permissions: [] },
+          'actual-user-jwt',
+        );
+        assert(response.status === 403, await response.text());
+        assert(response.headers.get('cache-control') === 'no-store');
+        assert(!calls.some((call) => call.path.includes('/invite') || call.path.includes('/rpc/')));
+      });
     } finally {
       globalThis.fetch = originalFetch;
       for (const [key, value] of Object.entries(originals))

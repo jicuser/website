@@ -14,6 +14,7 @@ import NikahVenue from './NikahVenue';
 import { NIKAH_AREAS, NIKAH_VENUE_KEY, readNikahVenue } from './venue';
 import '@/styles/services.css';
 import './nikah.css';
+import '@/styles/journey-design.css';
 
 const bookings = [
   { id: 'nikah', label: 'Nikah only', slug: 'nikah-enquiry', title: 'Book a Nikah' },
@@ -92,8 +93,8 @@ export default function NikahPage() {
   }, [selected]);
 
   return (
-    <div className="service-page nikah-page nikah-reference">
-      <div className={`nikah-hero${heroPhoto ? ' nikah-hero--photo' : ''}`}>
+    <div className="service-page nikah-page nikah-reference jic-journey">
+      <div className={`nikah-hero jic-journey-hero${heroPhoto ? ' nikah-hero--photo' : ''}`}>
         {heroPhoto && (
           <img
             className="nikah-hero-photo"
@@ -153,7 +154,7 @@ export default function NikahPage() {
       </nav>
       <section
         id="enquire"
-        className="service-questions nikah-booking"
+        className="service-questions nikah-booking jic-journey-panel"
         aria-label="Your booking enquiry"
         hidden={!activeBooking}
       >

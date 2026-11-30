@@ -1,49 +1,99 @@
 # Account email configuration
 
-## Member account flow
+## Request-only account creation
 
-Members can choose **Create account** at `/portal`, or arrive directly at
-`/portal?mode=create`. They enter a name and email address and request a verification
-link. Opening the link verifies the address and signs them in. Existing members
-can request a sign-in link without creating another account; existing password
-sign-in remains available.
+Visitors choose **Request account** at `/portal` (also `/portal?mode=create`), or
+open `/account/request`. Both routes submit the same protected `request-access`
+form. The request contains a name, email, requested connection to JIC and optional
+needs. It does not create an Auth user, sign anyone in or grant access.
 
-The Auth trigger creates a basic member profile. It does not accept staff roles,
-owner status, permissions or family links from signup metadata. Those are approved
-separately through **People & access**. A successful email request is not proof of
-inbox delivery or completed verification.
+An authorised admin reviews the pending request under **Accounts → Pending
+requests**, chooses the permitted tools, and approves it. The database records
+that decision and claims a short processing lease before `manage-user` invites a
+new user through the Auth Admin API. Database checks complete the request and
+save the approved access. Existing accounts receive only the additional approved access; existing
+permissions are preserved. The invitation email verifies the new user's address
+before they can finish setting up. Receipt of a request is not proof of email
+ownership, approval or invitation delivery.
 
-## Verified production checks — 30 November 2026
+Existing members keep password and email-link sign-in. Email-link sign-in always
+sets `shouldCreateUser: false`. The profile trigger still accepts only the ID and
+display name; it does not trust staff roles, owner status or permissions in metadata.
+The legacy direct-invitation action is refused even for owners. Recovery and setup
+emails for existing accounts remain available.
 
-Read-only checks of the production public Auth settings confirmed:
+### Interrupted approval
 
-- Email authentication enabled.
-- Public signup enabled (`disable_signup: false`).
-- Email confirmation required (`mailer_autoconfirm: false`).
-- The enabled `on_auth_user_created` trigger inserts the ID and display name only.
-- New profiles default to `member`, active, with no owner status or staff permissions.
+An approval is recorded as `approving` before an invitation is sent. During its
+two-minute processing lease, other approvals and declines are blocked. If an
+external service fails or its response is lost, the request stays visible as
+**Finishing account setup**. After the lease expires, an authorised admin can
+resume it. The server first checks whether the email now has an Auth account,
+then finishes that account rather than trying to create a duplicate.
 
-`npm run check:account` repeats the public configuration, return-origin, provider,
-signup and confirmation checks without creating an account or sending an email.
-The output deliberately reports SMTP delivery, hosted templates and the redirect
-allowlist as requiring separate verification. The available project connector
-does not expose those hosted settings; the dashboard requires sign-in.
+A resume uses the originally approved access. It cannot replace those grants
+with a new request body. The current reviewer must still have account-management
+permission and authority to grant every stored permission; revoked access fails
+closed. The database locks reviewer and target profiles before merging grants,
+so concurrent access updates are preserved. Existing accounts and historical
+records are never automatically deleted to compensate for an interrupted invite.
+Changing access later remains an explicit action in **Access & permissions**.
 
-A recent Auth log showed a confirmation mail-send event. That event does not
-prove inbox delivery or establish which SMTP configuration is active. No real
-signup, invitation or recovery email was sent as part of these checks.
+Only the server receives the private processing token. The admin queue receives
+the status, recorded access and lease-expiry time, with an exact count and bounded
+pagination. All account endpoint responses use `Cache-Control: no-store`.
+
+## Required deployment order
+
+1. Deploy the updated `manage-user` handler, including
+   `_shared/account-request.mjs`, first. It requires the new claim workflow before
+   any invitation and refuses the legacy direct-invitation action. Queue reads and
+   approvals may briefly be unavailable until the next step; do not review requests
+   during the rollout.
+2. Apply `20261130150603_account_requests_member_signup.sql`. It adds the `member`
+   request type, validates the request RPC and adds the claimed approval workflow.
+   It changes no existing account.
+3. Deploy `request-access`, including the shared
+   `_shared/account-request.mjs` file. Public requests remain behind human-check,
+   size and rate-limit checks. The pending queue supports a precise count and
+   bounded pagination. Only authenticated staff with `users` permission can read
+   or review requests; only the service role can call the underlying request RPCs.
+4. **Disable public signup in hosted Authentication settings** (`disable_signup:
+true` / **Allow new users to sign up: off**). Keep email verification enabled.
+   This server setting is required to reject direct signup and new social-account
+   creation. The frontend cannot enforce that boundary. `supabase/config.toml`
+   records `enable_signup = false` for local configuration; deploying the website
+   or Edge Functions does not apply the hosted setting.
+5. Deploy the frontend. Verify only read-only Auth settings until a consenting test
+   recipient is available. No real request, invitation or account is created by
+   the automated tests.
+
+`npm run check:account` checks the public Auth settings without sending an email.
+It now reports `requestOnlyCreation: enforced_by_auth_settings` only when the
+server explicitly reports `disable_signup: true`; open or unknown settings cannot
+pass this check. SMTP delivery, hosted templates and redirect allowlists still
+need separate verification.
+
+### Earlier production baseline
+
+The read-only check on 30 November 2026 **before this request-only change** found
+public signup enabled, email confirmation required and basic member profiles with
+no staff permissions. This is a historical baseline, not proof that the required
+hosted signup restriction has since been applied. Verify the current settings after
+changing them. Do not claim request-only account creation is fully enforced from
+a frontend deployment alone.
 
 ## Prepared email templates
 
 HTML files in the repository do not automatically update hosted Auth templates.
 Back up the existing hosted subjects and HTML privately before applying changes.
 
-| Auth template | Repository file | Subject |
-| --- | --- | --- |
-| Confirm signup | `supabase/email-templates/confirmation.html` | Jamatia Islamic Centre — confirm your email |
-| Magic link | `supabase/email-templates/magic-link.html` | Jamatia Islamic Centre — your sign-in link |
-| Invite user | `supabase/email-templates/invite.html` | Jamatia Islamic Centre — set up your account |
-| Reset password | `supabase/email-templates/recovery.html` | Jamatia Islamic Centre — password reset |
+| Auth template  | Repository file                              | Subject                                      |
+| -------------- | -------------------------------------------- | -------------------------------------------- |
+| Confirm signup | `supabase/email-templates/confirmation.html` | Jamatia Islamic Centre — confirm your email  |
+| Magic link     | `supabase/email-templates/magic-link.html`   | Jamatia Islamic Centre — your sign-in link   |
+| Invite user    | `supabase/email-templates/invite.html`       | Jamatia Islamic Centre — set up your account |
+| Reset password | `supabase/email-templates/recovery.html`     | Jamatia Islamic Centre — password reset      |
 
 Keep every action link as `{{ .ConfirmationURL }}`. This verifies the token before
 redirecting. Do not replace it with the website URL or expose raw tokens in copy.
@@ -54,12 +104,12 @@ redirecting. Do not replace it with the website URL or expose raw tokens in copy
    and the exact allowed redirect URLs below. The website normalises its `www` alias to
    the canonical return origin. Preserve valid mobile deep links and other
    approved redirects; do not add broad wildcards or unapproved preview hosts.
-2. Keep **Allow new users to sign up** and **Confirm email** enabled. Leave staff
-   and family access approval in place. Do not disable confirmation to work around
-   email-delivery problems.
+2. Keep **Allow new users to sign up** disabled and **Confirm email** enabled.
+   Admins create accounts only after reviewing requests. Do not disable
+   confirmation to work around email-delivery problems.
 3. Inspect the existing SMTP or Send Email Hook configuration. Supabase's built-in
    sender is restricted to project-organisation recipients and a small rate limit;
-   ordinary community signup requires a production email provider. Reuse an
+   ordinary community invitations require a production email provider. Reuse an
    approved organisation-controlled sender and existing provider if available.
    Sender name: `Jamatia Islamic Centre`. SMTP credentials belong in hosted Auth
    settings, never frontend variables, repository files or chat. Provider setup,
@@ -69,15 +119,14 @@ redirecting. Do not replace it with the website URL or expose raw tokens in copy
 5. Check the existing `JIC_SITE_URL` Edge secret only where an override is set. The
    `manage-user/site-url.mjs` production fallback is already `https://jicmasjid.org`
    with `/admin/setup` as its invitation/recovery destination.
-6. With a consenting test recipient, verify a fresh account email from request to
-   inbox to signed-in `/portal`, and confirm that its profile has no staff access.
+6. With a consenting test recipient, verify a fresh request through admin approval, invitation,
+   inbox and setup, and confirm that its profile has only the explicitly approved access.
    Test an existing member's sign-in link and a staff invitation/recovery link.
    Check an expired/reused link and mobile email-browser handling. Never use an
    old email as proof that newly saved configuration works.
 
-Website deployment and the account database are already in place. Deploying
-another frontend build or Edge Function will not itself configure SMTP, hosted
-templates or the Auth redirect allowlist.
+Deploying a frontend build or Edge Function will not itself configure public
+signup restrictions, SMTP, hosted templates or the Auth redirect allowlist.
 
 ### Account return allowlist
 
