@@ -28,6 +28,7 @@ const labels = {
   state: 'Prayer message',
   text: 'Text notice',
   ramadan: 'Meal sponsorships',
+  'prayer-space': 'Prayer-space appeal',
 };
 
 const prayerStyles = [
@@ -394,6 +395,7 @@ export default function TvDisplayLayoutEditor({
             <option value="brand">JIC logo</option>
             <option value="text">Text notice</option>
             {allowBlocks && <option value="ramadan">Meal sponsorships</option>}
+            {allowBlocks && <option value="prayer-space">Prayer-space appeal</option>}
           </select>
           {scene.layers.length >= 12 && (
             <small>This layout has the maximum of 12 content items.</small>
@@ -534,6 +536,7 @@ export default function TvDisplayLayoutEditor({
                   <option value="brand">JIC logo</option>
                   <option value="text">Text notice</option>
                   {allowBlocks && <option value="ramadan">Meal sponsorships</option>}
+                  {allowBlocks && <option value="prayer-space">Prayer-space appeal</option>}
                 </select>
               </label>
             )}

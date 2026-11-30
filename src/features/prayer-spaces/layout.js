@@ -13,6 +13,9 @@ export const DEFAULT_LAYOUT_OPTIONS = Object.freeze({
   aisleWidth: 0,
   aislePosition: 10.98,
   pillarClearance: 0.2,
+  frontRightChamferWidth: 0.9,
+  frontRightChamferDepth: 0.9,
+  conservatoryDepth: 2.4,
   measured: false,
 });
 
@@ -30,6 +33,9 @@ export const PRAYER_LAYOUT_LIMITS = Object.freeze({
   aisleWidth: [0, 3],
   aislePosition: [0, 28],
   pillarClearance: [0, 1],
+  frontRightChamferWidth: [0, 3],
+  frontRightChamferDepth: [0, 3],
+  conservatoryDepth: [0, 6],
 });
 export const PRAYER_LAYOUT_OBJECT_LIMITS = Object.freeze({ pillars: 32, windows: 24, doors: 16 });
 const WALLS = ['left', 'right', 'front', 'rear'];
@@ -53,6 +59,16 @@ const readRaw = (value) => {
 };
 const wallLength = (wall, options) =>
   wall === 'left' || wall === 'right' ? options.depth : options.width;
+const wallRange = (wall, options) => {
+  const cut = options.frontRightChamferWidth > 0 && options.frontRightChamferDepth > 0;
+  return {
+    start: wall === 'right' && cut ? options.frontRightChamferDepth : 0,
+    end:
+      wall === 'front' && cut
+        ? options.width - options.frontRightChamferWidth
+        : wallLength(wall, options),
+  };
+};
 const openingOffset = (item) =>
   item.offset ?? (item.wall === 'front' || item.wall === 'rear' ? item.x : item.z);
 
@@ -91,8 +107,20 @@ function defaultWindows(depth) {
     height: 1.15,
   }));
 }
-function defaultDoors(depth) {
+function defaultDoors(width, depth) {
   return [
+    ...[0.25, 0.75].map((position, index) => ({
+      id: `front-${index === 0 ? 'left' : 'right'}`,
+      label: `Front ${index === 0 ? 'left' : 'right'} double doors`,
+      wall: 'front',
+      offset: rounded(width * position - 0.85),
+      width: 1.7,
+      height: 2.3,
+      leaves: 2,
+      swing: 'outward',
+      approachDepth: 1.5,
+      approachPadding: 0.3,
+    })),
     {
       id: 'entrance',
       label: 'Glazed entrance',
@@ -147,6 +175,13 @@ export function normalisePrayerLayoutOptions(raw = {}) {
     result.width - result.aisleWidth / 2,
   );
   result.measured = source.measured === true;
+  // A newly introduced corner must be checked before an older saved plan can
+  // continue to describe itself as measured.
+  if (
+    source.measured === true &&
+    (source.frontRightChamferWidth === undefined || source.frontRightChamferDepth === undefined)
+  )
+    result.measured = false;
   const seen = new Set();
   const pillars = Array.isArray(source.pillars)
     ? source.pillars
@@ -168,14 +203,24 @@ export function normalisePrayerLayoutOptions(raw = {}) {
       ? source[kind]
       : kind === 'windows'
         ? defaultWindows(result.depth)
-        : defaultDoors(result.depth);
+        : defaultDoors(result.width, result.depth);
     result[kind] = sourceItems.slice(0, PRAYER_LAYOUT_OBJECT_LIMITS[kind]).map((rawItem, index) => {
       const item = object(rawItem);
       const isDoor = kind === 'doors';
       const wall = WALLS.includes(item.wall) ? item.wall : isDoor ? 'right' : 'left';
-      const length = wallLength(wall, result);
-      const width = finite(item.width, isDoor ? 1.7 : 2, isDoor ? 0.6 : 0.25, Math.min(6, length));
-      const offset = finite(openingOffset({ ...item, wall }), 0, 0, length - width);
+      const range = wallRange(wall, result);
+      const width = finite(
+        item.width,
+        isDoor ? 1.7 : 2,
+        isDoor ? 0.6 : 0.25,
+        Math.min(6, range.end - range.start),
+      );
+      const offset = finite(
+        openingOffset({ ...item, wall }),
+        range.start,
+        range.start,
+        range.end - width,
+      );
       const sill = isDoor ? 0 : finite(item.sill, 1.15, 0, result.height - 0.2);
       const height = finite(
         item.height,
@@ -195,6 +240,7 @@ export function normalisePrayerLayoutOptions(raw = {}) {
         ...opening,
         label: typeof item.label === 'string' ? item.label.trim().slice(0, 80) : 'Entrance',
         leaves: Number(item.leaves) === 1 ? 1 : 2,
+        swing: item.swing === 'outward' ? 'outward' : 'inward',
         approachDepth: finite(
           item.approachDepth,
           1.5,
@@ -262,6 +308,9 @@ export function validatePrayerLayoutOptions(raw = {}) {
   }
   if (source.measured !== undefined && typeof source.measured !== 'boolean')
     errors.measured = 'Choose whether these dimensions have been measured.';
+  if (value.frontRightChamferWidth > 0 !== value.frontRightChamferDepth > 0)
+    errors.frontRightChamferDepth =
+      'Enter both corner measurements, or set both to zero for a square corner.';
   if (numeric(source.rowPitch) && Number(source.rowPitch) < value.spaceDepth)
     errors.rowPitch = 'Row pitch must be at least the prayer-space depth.';
   if (value.leftClearance + value.rightClearance + value.spaceWidth > value.width)
@@ -305,8 +354,14 @@ export function validatePrayerLayoutOptions(raw = {}) {
         const opening = value[kind][index];
         if (item.wall !== undefined && !WALLS.includes(item.wall))
           errors[`${prefix}.wall`] = 'Choose left, right, front or rear.';
-        const length = wallLength(opening.wall, value);
-        checkNumber(openingOffset(item), `${prefix}.offset`, 0, rounded(length - opening.width));
+        const range = wallRange(opening.wall, value);
+        const length = range.end - range.start;
+        checkNumber(
+          openingOffset(item),
+          `${prefix}.offset`,
+          range.start,
+          rounded(range.end - opening.width),
+        );
         checkNumber(
           item.width,
           `${prefix}.width`,
@@ -324,6 +379,8 @@ export function validatePrayerLayoutOptions(raw = {}) {
         else {
           if (![1, 2].includes(Number(item.leaves)))
             errors[`${prefix}.leaves`] = 'Choose one or two door leaves.';
+          if (item.swing !== undefined && !['inward', 'outward'].includes(item.swing))
+            errors[`${prefix}.swing`] = 'Choose whether the door opens inward or outward.';
           if (item.approachDepth !== undefined)
             checkNumber(item.approachDepth, `${prefix}.approachDepth`, 0.6, 4);
           if (item.approachPadding !== undefined)
@@ -335,6 +392,9 @@ export function validatePrayerLayoutOptions(raw = {}) {
     });
   }
   value.pillars.forEach((pillar, index) => {
+    if (!rectangleInsidePrayerHall(pillar, value))
+      errors[`pillars.${index}.x`] ||=
+        'Keep the full pillar inside the hall, clear of the angled corner.';
     if (
       value.pillars.some(
         (other, otherIndex) => otherIndex < index && rectanglesOverlap(pillar, other),
@@ -372,7 +432,64 @@ export function validatePrayerLayoutOptions(raw = {}) {
     )
       errors[`${item.key}.offset`] ||= 'Wall openings must not overlap.';
   });
+  if (
+    value.conservatoryDepth > 0 &&
+    value.doors.some(
+      (door) =>
+        door.wall === 'front' &&
+        door.swing === 'outward' &&
+        door.width / door.leaves > value.conservatoryDepth,
+    )
+  )
+    errors.conservatoryDepth =
+      'The glazed space must be deep enough for the front door leaves to open.';
   return { valid: Object.keys(errors).length === 0, errors, value };
+}
+
+/** The angled front-right wall removes a triangular corner from the hall. */
+export function pointInsidePrayerHall(x, z, layout) {
+  const epsilon = 0.00001;
+  if (x < -epsilon || z < -epsilon || x > layout.width + epsilon || z > layout.depth + epsilon)
+    return false;
+  const cw = layout.frontRightChamferWidth || 0;
+  const cd = layout.frontRightChamferDepth || 0;
+  return !(cw > 0 && cd > 0) || cw * z - cd * (x - layout.width + cw) >= -epsilon;
+}
+
+export function rectangleInsidePrayerHall(rectangle, layout) {
+  return rectanglePoints(rectangle).every(([x, , z]) => pointInsidePrayerHall(x, z, layout));
+}
+
+/** Clip a horizontal polygon to the diagonal wall; retained y coordinates stay exact. */
+export function clipPrayerHallPolygon(vertices, layout, inset = 0) {
+  const cw = layout.frontRightChamferWidth || 0;
+  const cd = layout.frontRightChamferDepth || 0;
+  if (!(cw > 0 && cd > 0)) return vertices;
+  const distance = ([x, , z]) => cw * z - cd * (x - layout.width + cw) - inset * Math.hypot(cw, cd);
+  const output = [];
+  for (let index = 0; index < vertices.length; index += 1) {
+    const current = vertices[index];
+    const previous = vertices[(index + vertices.length - 1) % vertices.length];
+    const dc = distance(current),
+      dp = distance(previous);
+    if (dc >= 0 !== dp >= 0) {
+      const fraction = dp / (dp - dc);
+      output.push(previous.map((value, axis) => value + fraction * (current[axis] - value)));
+    }
+    if (dc >= 0) output.push(current);
+  }
+  return output;
+}
+
+export function prayerHallFootprint(layout, y = 0, inset = 0) {
+  return clipPrayerHallPolygon(
+    rectanglePoints(
+      { x: inset, z: inset, width: layout.width - inset * 2, depth: layout.depth - inset * 2 },
+      y,
+    ),
+    layout,
+    inset,
+  );
 }
 
 export function createPrayerLayout(options = {}) {
@@ -455,11 +572,12 @@ export function createPrayerLayout(options = {}) {
       };
       const aisle = aisles.find((area) => rectanglesOverlap(cell, area));
       const pillar = pillars.find((area) => rectanglesOverlap(cell, area, pillarClearance));
-      if (aisle || pillar)
+      const outsideWall = !rectangleInsidePrayerHall(cell, value);
+      if (aisle || pillar || outsideWall)
         exclusions.push({
           ...cell,
-          reason: aisle ? 'access' : 'column',
-          obstacleId: (aisle || pillar).id,
+          reason: outsideWall ? 'wall' : aisle ? 'access' : 'column',
+          obstacleId: outsideWall ? 'front-right-corner' : (aisle || pillar).id,
         });
       else slots.push(cell);
     }
@@ -469,7 +587,7 @@ export function createPrayerLayout(options = {}) {
 
 /** Orthographic camera shared by the hall and individual-space diagrams. */
 export function createProjection(
-  { width, depth, height },
+  { width, depth, height, conservatoryDepth = 0 },
   {
     yaw = -18,
     pitch = 38,
@@ -484,13 +602,13 @@ export function createProjection(
   const p = (pitch * Math.PI) / 180;
   const transform = ([x, y, z]) => {
     const dx = x - width / 2;
-    const dz = z - depth / 2;
+    const dz = z - (depth - conservatoryDepth) / 2;
     const rx = dx * Math.cos(a) - dz * Math.sin(a);
     const rz = dx * Math.sin(a) + dz * Math.cos(a);
     return [rx, rz * Math.sin(p) - y * Math.cos(p), rz * Math.cos(p) + y * Math.sin(p)];
   };
   const corners = [0, width].flatMap((x) =>
-    [0, height].flatMap((y) => [0, depth].map((z) => transform([x, y, z]))),
+    [0, height].flatMap((y) => [-conservatoryDepth, depth].map((z) => transform([x, y, z]))),
   );
   const minX = Math.min(...corners.map((point) => point[0]));
   const maxX = Math.max(...corners.map((point) => point[0]));

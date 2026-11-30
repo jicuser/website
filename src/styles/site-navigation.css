@@ -274,3 +274,12 @@ html[data-app-installed='true'] .jic-menu-utilities > .jic-drawer-appearance-lin
   .jic-unified-menu.jic-navigation-drawer[open] { animation: none; }
   .jic-switch-track > span { transition: none; }
 }
+
+/* Keep the page behind a menu from competing with its text. */
+.jic-unified-menu.jic-navigation-drawer { background:var(--jic-surface,#0d1a2b); -webkit-backdrop-filter:none; backdrop-filter:none; }
+.jic-menu-heading > span { font-size:.875rem; }
+.jic-menu-search,.jic-drawer-row > a { font-size:1rem; }
+.jic-drawer-expand { font-size:.875rem; }
+.jic-drawer-children:not([hidden]) { grid-template-columns:1fr; gap:3px; }
+.jic-drawer-children a { min-height:46px; font-size:1rem; line-height:1.45; padding:.7rem .9rem; color:var(--jic-text); }
+.jic-drawer-account a,.jic-drawer-account button { font-size:.9375rem; }

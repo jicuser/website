@@ -50,8 +50,8 @@ import { displayTime } from '@/lib/timetable';
 import { fromDateTimeLocal, toDateTimeLocal } from '@/lib/dateTime';
 import TeamEditor from '@/components/admin/TeamEditor';
 import { contactInboxDestination } from '@/lib/adminRoute';
-import { ADMIN_SECTIONS, ADMIN_GROUPS } from '@/content/adminNavigation';
-import { getAdminEntrySections } from '@/features/admin/taskNavigation';
+import { ADMIN_SECTIONS, ADMIN_GROUPS, canUseAdminSection } from '@/content/adminNavigation';
+import { adminTaskParams, getAdminEntrySections } from '@/features/admin/taskNavigation';
 import {
   activityActionLabel,
   activityAreaLabel,
@@ -67,7 +67,9 @@ const HallBookings = lazy(() => import('@/features/bookings/HallBookings'));
 const SiteVisibility = lazy(() => import('@/features/content/SiteVisibility'));
 const MenuEditor = lazy(() => import('@/features/content/MenuEditor'));
 const RamadanManager = lazy(() => import('@/features/ramadan/RamadanManager'));
+const FajrClubManager = lazy(() => import('@/features/fajr-club/FajrClubManager'));
 const CertificatesManager = lazy(() => import('@/features/certificates/Certificates'));
+const PrayerDisplayHub = lazy(() => import('@/features/admin/PrayerDisplayHub'));
 
 const input = 'admin-editor-input w-full rounded-lg border px-3 py-2 outline-none';
 const label = 'admin-field-label mb-1 block text-sm font-semibold';
@@ -82,6 +84,7 @@ const SECTION_ICONS = {
   visibility: Eye,
   hall: CalendarDays,
   ramadan: Moon,
+  fajr_club: Moon,
   finance: Wallet,
   fundraising: Heart,
   prayer_space: Building2,
@@ -90,6 +93,7 @@ const SECTION_ICONS = {
   app_content: FileText,
   dashboard: Activity,
   prayer: Clock3,
+  prayer_displays: Monitor,
   events: CalendarDays,
   posters: FileText,
   announcements: Megaphone,
@@ -1086,7 +1090,16 @@ export default function AdminPage() {
   const { user, profile, signOut, can } = useAuth();
   const { theme, toggleTheme } = useAppearance();
   const { saveCurrent, dirty, saving, label: saveLabel, status } = useAdminSave();
-  const allowed = useMemo(() => SECTIONS.filter(([, , , permission]) => can(permission)), [can]);
+  const allowed = useMemo(
+    () =>
+      SECTIONS.filter(([id]) =>
+        canUseAdminSection(
+          ADMIN_SECTIONS.find((section) => section.id === id),
+          can,
+        ),
+      ),
+    [can],
+  );
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [sectionBack, setSectionBack] = useState(null);
@@ -1102,14 +1115,20 @@ export default function AdminPage() {
   const active = allowed.some((item) => item[0] === params.get('section'))
     ? params.get('section')
     : defaultSection;
-  const setActive = (key) => setParams({ section: key });
-
-  const chooseSection = (key) => {
+  const chooseSection = (key, options = {}) => {
     if (saving) return;
-    if (key === active || !allowed.some((item) => item[0] === key)) return;
+    if (!allowed.some((item) => item[0] === key)) return;
+    const next = adminTaskParams(key, options);
+    if (
+      key === active &&
+      Object.entries(next).every(([name, value]) => params.get(name) === value) &&
+      !options.view &&
+      !options.tab
+    )
+      return;
     if (dirty && !window.confirm('Discard unsaved changes?')) return;
     setSectionBack(null);
-    setActive(key);
+    setParams(next);
   };
   const safeSignOut = async () => {
     if (saving || signOutPending.current) return;
@@ -1147,9 +1166,10 @@ export default function AdminPage() {
         <HallBookings />
       </Suspense>
     ),
+    fajr_club: <FajrClubManager />,
     ramadan: (
       <Suspense fallback={<p role="status">Opening Ramadan…</p>}>
-        <RamadanManager />
+        <RamadanManager key={params.get('view') || 'bookings'} initialTask={params.get('view')} />
       </Suspense>
     ),
     finance: (
@@ -1179,7 +1199,12 @@ export default function AdminPage() {
     ),
     tv: <TvSection registerBack={registerBack} />,
     dashboard: <AdminOverview onChoose={chooseSection} icons={SECTION_ICONS} />,
-    prayer: <PrayerEditor />,
+    prayer: <PrayerEditor key={params.get('view') || 'month'} initialView={params.get('view')} />,
+    prayer_displays: (
+      <Suspense fallback={<p role="status">Opening prayer and display tools…</p>}>
+        <PrayerDisplayHub onChoose={chooseSection} />
+      </Suspense>
+    ),
     events: <EventsSection />,
     posters: <PostersEditor key={user?.id} registerBack={registerBack} />,
     app_content: <MobileContentEditor />,
@@ -1440,6 +1465,17 @@ export default function AdminPage() {
           </nav>
         </aside>
         <main id="staff-content" tabIndex={-1} className="admin-main">
+          {['prayer', 'tv', 'ramadan', 'prayer_space'].includes(active) && (
+            <button
+              type="button"
+              className="admin-button mb-4"
+              disabled={saving}
+              onClick={() => chooseSection('prayer_displays')}
+            >
+              <Monitor size={16} aria-hidden="true" />
+              Prayer & display guide
+            </button>
+          )}
           {section}
         </main>
       </div>

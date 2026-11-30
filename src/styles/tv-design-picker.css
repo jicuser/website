@@ -486,6 +486,23 @@
   gap: 5%;
   padding: 3%;
 }
+.tv-design-mini-block.is-prayer-space {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8%;
+  padding: 4%;
+}
+.tv-mini-glass {
+  width: 22%;
+  height: 46%;
+  border: 1px solid var(--tv-accent, #d9bb78);
+  border-radius: 1px;
+  background: linear-gradient(to top, var(--tv-accent, #d9bb78) 40%, transparent 40%);
+  transform: skewY(-8deg);
+  opacity: 0.75;
+}
 .tv-design-mini-days {
   display: grid;
   grid-template-columns: repeat(5, 1fr);

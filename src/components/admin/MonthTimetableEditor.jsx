@@ -21,12 +21,12 @@ const extraFields = [
   ['sunset', 'Sunset fallback'],
 ];
 
-export default function MonthTimetableEditor({ onDirty, onSaved, weeklyJummah }) {
+export default function MonthTimetableEditor({ onDirty, onSaved, weeklyJummah, initialStep = 1 }) {
   const [month, setMonth] = useState(londonDate().slice(0, 7));
   const [rows, setRows] = useState([]);
   const [baseline, setBaseline] = useState('[]');
   const [day, setDay] = useState(0);
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(initialStep === 3 ? 3 : 1);
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [message, setMessage] = useState('');
@@ -67,7 +67,7 @@ export default function MonthTimetableEditor({ onDirty, onSaved, weeklyJummah })
     setRows([]);
     setBaseline('[]');
     setDay(0);
-    setStep(1);
+    setStep(initialStep === 3 ? 3 : 1);
     setDetailDraft({});
     setDetailBaseline({});
     setDetailSource('');
@@ -116,7 +116,7 @@ export default function MonthTimetableEditor({ onDirty, onSaved, weeklyJummah })
     return () => {
       active = false;
     };
-  }, [month, reload]);
+  }, [month, reload, initialStep]);
   const save = useCallback(async () => {
     if (!loaded || saveLock.current || !monthDirty) return false;
     saveLock.current = true;

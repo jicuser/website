@@ -82,6 +82,15 @@ test('short links keep one valid space ID and known section anchors without layo
     assert.equal(prayerSpaceShortLinkTarget(search, '#arbitrary').hash, '');
   }
   assert.equal(prayerSpaceShortLinkTarget('', '#space-design').hash, '#space-design');
+  assert.deepEqual(
+    prayerSpaceShortLinkTarget('?space=B-006&width=40&unitTargetPence=1', '#whole-space'),
+    {
+      pathname: '/fund-a-prayer-space',
+      search: '?space=B-006',
+      hash: '#whole-space',
+    },
+    'A shared selection opens the full glass detail without accepting campaign or layout overrides',
+  );
 });
 
 test('the main website remains reachable and short links share the appeal visibility setting', () => {

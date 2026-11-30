@@ -21,8 +21,12 @@ const CSV_TEMPLATE =
   'd_date,fajr_begins,fajr_jamah,sunrise,zuhr_begins,zuhr_jamah,asr_begins,asr_jamah,maghrib_begins,maghrib_jamah,isha_begins,isha_jamah,is_ramadan\r\n';
 const comparable = (value) => JSON.stringify(value || {});
 
-export default function PrayerEditor() {
-  const [view, setView] = useState('month');
+export default function PrayerEditor({ initialView = 'month' }) {
+  const [view, setView] = useState(() =>
+    ['month', 'daily', 'jummah', 'csv', 'additional', 'design'].includes(initialView)
+      ? initialView
+      : 'month',
+  );
   const [additionalDirty, setAdditionalDirty] = useState(false);
   const [monthDirty, setMonthDirty] = useState(false);
   const [date, setDate] = useState(londonDate);
@@ -286,6 +290,7 @@ export default function PrayerEditor() {
       <nav className="admin-actions prayer-task-views" aria-label="Timetable tasks">
         {[
           ['month', 'Create / edit month'],
+          ['design', 'Design & downloads'],
           ['daily', 'Daily times'],
           ['jummah', 'Jummah'],
           ['csv', 'CSV import'],
@@ -312,12 +317,13 @@ export default function PrayerEditor() {
         ))}
       </nav>
       {view === 'additional' && <AdditionalTimesEditor onDirty={setAdditionalDirty} />}
-      {view === 'month' && weeklyLoaded.current && !loadFailed && (
+      {['month', 'design'].includes(view) && weeklyLoaded.current && !loadFailed && (
         <MonthTimetableEditor
           onDirty={setMonthDirty}
           onSaved={onMonthSaved}
-          key={JSON.stringify(savedJummah)}
+          key={`${view}-${JSON.stringify(savedJummah)}`}
           weeklyJummah={savedJummah}
+          initialStep={view === 'design' ? 3 : 1}
         />
       )}
       <section

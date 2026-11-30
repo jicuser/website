@@ -6,6 +6,10 @@ import {
   normalisePrayerLayoutOptions,
   validatePrayerLayoutOptions,
   PRAYER_LAYOUT_OBJECT_LIMITS,
+  rectangleInsidePrayerHall,
+  pointInsidePrayerHall,
+  prayerHallFootprint,
+  createProjection,
 } from '../src/features/prayer-spaces/layout.js';
 
 test('selectable prayer spaces stay within the room and outside columns, their buffers and circulation', () => {
@@ -96,13 +100,14 @@ test('double-leaf entrances retain a full approach outside every selectable pray
     assert.equal(door.leaves, 2);
     const approach = layout.aisles.find((area) => area.id === `${door.id}-approach`);
     assert.ok(approach, 'Every opening needs an approach reservation');
-    assert.equal(approach.width, 1.5);
-    assert.ok(approach.z <= door.offset && approach.z + approach.depth >= door.offset + door.width);
+    const sideDoor = door.wall === 'left' || door.wall === 'right';
+    const depth = sideDoor ? approach.width : approach.depth;
+    const start = sideDoor ? approach.z : approach.x;
+    const width = sideDoor ? approach.depth : approach.width;
+    assert.equal(depth, 1.5);
+    assert.ok(start <= door.offset && start + width >= door.offset + door.width);
     assert.ok(layout.slots.every((space) => !rectanglesOverlap(space, approach)));
-    assert.ok(
-      door.width / 2 <= approach.width,
-      'Each modelled door leaf must fit the reserved approach',
-    );
+    assert.ok(door.width / 2 <= depth, 'Each modelled door leaf must fit the reserved approach');
   }
   assert.ok(!layout.aisles.some((area) => area.id === 'central'));
   assert.equal(layout.aisleWidth, 0);
@@ -124,6 +129,8 @@ test('saved pillars, openings on every wall and perimeter clearances drive the s
     width: 20,
     depth: 16,
     measured: true,
+    frontRightChamferWidth: 0.9,
+    frontRightChamferDepth: 0.9,
     leftClearance: 0.8,
     rightClearance: 1.4,
     frontClearance: 1.2,
@@ -270,4 +277,116 @@ test('a pillar outside the hall keeps its bounds error even when its clamped pre
   const result = validatePrayerLayoutOptions(candidate);
   assert.equal(result.valid, false);
   assert.equal(result.errors['pillars.0.x'], 'Enter a number from 0 to 18.56.');
+});
+
+test('front double doors are symmetric about the qibla wall and open into the separate glazed lobby', () => {
+  const layout = createPrayerLayout();
+  const doors = layout.doors.filter((door) => door.wall === 'front');
+  assert.equal(doors.length, 2);
+  assert.equal(doors[0].width, doors[1].width);
+  assert.equal(doors[0].offset + doors[1].offset + doors[0].width, layout.width);
+  assert.ok(doors.every((door) => door.leaves === 2 && door.swing === 'outward'));
+  assert.equal(layout.doors.filter((door) => door.wall === 'right').length, 2);
+  assert.ok(layout.conservatoryDepth > 0);
+  assert.ok(layout.slots.every((space) => space.z >= 0));
+  assert.equal(validatePrayerLayoutOptions(normalisePrayerLayoutOptions()).valid, true);
+  const tooShallow = normalisePrayerLayoutOptions({ conservatoryDepth: 0.5 });
+  assert.ok(validatePrayerLayoutOptions(tooShallow).errors.conservatoryDepth);
+});
+
+test('angled corner removes the exact triangular footprint and any intersecting prayer rectangle', () => {
+  const options = {
+    width: 18,
+    depth: 12.6,
+    frontRightChamferWidth: 2.5,
+    frontRightChamferDepth: 2,
+    leftClearance: 0,
+    rightClearance: 0,
+    frontClearance: 0,
+    rearClearance: 0,
+    pillars: [],
+    windows: [],
+    doors: [],
+  };
+  const layout = createPrayerLayout(options);
+  const footprint = prayerHallFootprint(layout);
+  assert.equal(footprint.length, 5);
+  const area =
+    Math.abs(
+      footprint.reduce((sum, [x, , z], index) => {
+        const [nextX, , nextZ] = footprint[(index + 1) % footprint.length];
+        return sum + x * nextZ - nextX * z;
+      }, 0),
+    ) / 2;
+  assert.ok(Math.abs(area - (layout.width * layout.depth - 2.5)) < 0.00001);
+  assert.ok(layout.exclusions.some((cell) => cell.reason === 'wall'));
+  assert.ok(layout.slots.every((space) => rectangleInsidePrayerHall(space, layout)));
+  assert.equal(pointInsidePrayerHall(layout.width, 0, layout), false);
+  assert.equal(pointInsidePrayerHall(layout.width, 2, layout), true);
+  const square = createPrayerLayout({
+    ...options,
+    frontRightChamferWidth: 0,
+    frontRightChamferDepth: 0,
+  });
+  assert.equal(prayerHallFootprint(square).length, 4);
+  assert.ok(square.slots.length > layout.slots.length);
+});
+
+test('structure and openings cannot be saved across the removed corner', () => {
+  const candidate = normalisePrayerLayoutOptions({
+    frontRightChamferWidth: 2,
+    frontRightChamferDepth: 2,
+    pillars: [],
+    windows: [],
+    doors: [],
+  });
+  candidate.pillars = [{ id: 'corner', x: 17.4, z: 0.1, width: 0.4, depth: 0.4 }];
+  candidate.doors = [
+    {
+      id: 'bad-front',
+      wall: 'front',
+      offset: 16,
+      width: 1.7,
+      height: 2.3,
+      leaves: 2,
+      swing: 'outward',
+    },
+    {
+      id: 'bad-right',
+      wall: 'right',
+      offset: 0.5,
+      width: 1.7,
+      height: 2.3,
+      leaves: 2,
+      swing: 'inward',
+    },
+  ];
+  const checked = validatePrayerLayoutOptions(candidate);
+  assert.equal(checked.valid, false);
+  assert.match(checked.errors['pillars.0.x'], /angled corner/);
+  assert.ok(checked.errors['doors.0.offset']);
+  assert.ok(checked.errors['doors.1.offset']);
+  assert.ok(
+    validatePrayerLayoutOptions({ frontRightChamferWidth: 0 }).errors.frontRightChamferDepth,
+  );
+});
+
+test('new corner measurements require confirmation and the camera includes the external lobby', () => {
+  assert.equal(normalisePrayerLayoutOptions({ measured: true }).measured, false);
+  const layout = createPrayerLayout({
+    measured: true,
+    frontRightChamferWidth: 0.9,
+    frontRightChamferDepth: 0.9,
+  });
+  assert.equal(layout.measured, true);
+  for (const yaw of [-100, -18, 100]) {
+    const project = createProjection(layout, { yaw });
+    for (const x of [0, layout.width])
+      for (const y of [0, layout.height])
+        for (const z of [-layout.conservatoryDepth, layout.depth]) {
+          const [sx, sy] = project([x, y, z]);
+          assert.ok(Number.isFinite(sx + sy));
+          assert.ok(sx >= 0 && sx <= 1000 && sy >= 0 && sy <= 590);
+        }
+  }
 });

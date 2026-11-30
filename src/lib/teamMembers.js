@@ -31,13 +31,23 @@ export function teamMemberDraft(member = {}) {
     image_url: member.image_url || '',
     member_group: member.member_group || '',
     sort_order: member.sort_order ?? 0,
-    published: member.published ?? true,
+    published: member.published ?? false,
   };
 }
 
 export function teamMemberPayload(form) {
   const draft = teamMemberDraft(form);
   if (!draft.name.trim()) throw new Error('Add a name first.');
+  if (
+    draft.name.trim().length > 120 ||
+    draft.role_title.trim().length > 120 ||
+    draft.bio.trim().length > 4000
+  )
+    throw new Error(
+      'Keep names and titles within 120 characters and biographies within 4,000 characters.',
+    );
+  if (typeof draft.published !== 'boolean')
+    throw new Error('Choose whether this profile is published.');
   if (!groupValues.has(draft.member_group)) throw new Error('Choose a team section.');
   const order = Number(draft.sort_order);
   if (!Number.isSafeInteger(order) || order < -2147483648 || order > 2147483647) {

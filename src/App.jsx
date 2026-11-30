@@ -16,6 +16,7 @@ import WebsiteLandingPage, { PrayerSpaceRoute } from '@/features/prayer-spaces/P
 import PageTitle from '@/components/shell/PageTitle';
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 const RamadanPage = lazy(() => import('@/features/ramadan/RamadanPage'));
+const FajrClubPage = lazy(() => import('@/features/fajr-club/FajrClubPage'));
 const RamadanDisplayPage = lazy(() => import('@/pages/RamadanDisplayPage'));
 
 const CommunityPortalPage = lazy(() => import('@/pages/CommunityPortalPage'));
@@ -189,6 +190,7 @@ function AppRoutes() {
             <Route path="services/community" element={<ServicesPage />} />
             <Route path="services/hall-booking" element={<HallBookingPage />} />
             <Route path="ramadan" element={<RamadanPage key="overview" />} />
+            <Route path="fajr-club" element={<FajrClubPage />} />
             <Route path="ramadan/suhoor" element={<RamadanPage key="suhoor" kind="suhoor" />} />
             <Route path="ramadan/iftar" element={<RamadanPage key="iftar" kind="iftar" />} />
             <Route path="ramadan/daily-giving" element={<RamadanPage key="daily" kind="daily" />} />

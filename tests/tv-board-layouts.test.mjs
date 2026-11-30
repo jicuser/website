@@ -22,7 +22,7 @@ test('all board layouts survive the existing server contract without replacing o
       assert.deepEqual(roundtrip, scene);
       assert.equal(
         scene.layers.filter((layer) => layer.type === 'times').length,
-        ['iftar', 'suhoor', 'daily-giving'].includes(id) ? 0 : 1,
+        ['iftar', 'suhoor', 'daily-giving', 'prayer-space'].includes(id) ? 0 : 1,
       );
       assert.equal(
         scene.layers.some((layer) => layer.type === 'poster'),

@@ -8,9 +8,34 @@ const normalise = (value) =>
 
 /** Common staff requests route to the existing permission-checked editor, not a write action. */
 const ACTION_INTENTS = [
+  {
+    id: 'team',
+    pattern:
+      /\b(founder|founders|committee|trustee|trustees|biography|team profile|staff profile)\b/,
+  },
+  { id: 'tv', pattern: /\b(tv|screen|screens|display|scene|broadcast)\b/ },
+  {
+    id: 'prayer_space',
+    tab: 'sponsors',
+    pattern:
+      /\b(assign|assigned|anonymous|anonymity|sponsor|sponsorship|funded)\b.*\b(space|spaces)\b|\b(prayer space|prayer spaces)\b.*\b(assign|assigned|anonymous|sponsor|sponsorship|funded)\b/,
+  },
   { id: 'prayer_space', pattern: /\b(prayer space|prayer spaces|appeal|landing page)\b/ },
-  { id: 'prayer', pattern: /\b(asr|fajr|dhuhr|zuhr|maghrib|isha|jamaat|jamaah|iqamah|adhan|azan|salah)\b/ },
-  { id: 'tv', pattern: /\b(tv|screen|display|scene|broadcast)\b/ },
+  {
+    id: 'prayer',
+    view: 'design',
+    pattern:
+      /\b(download|downloads|pdf|print|wallpaper)\b.*\b(timetable|prayer|salah|month)\b|\b(timetable|prayer|salah)\b.*\b(download|downloads|pdf|print|wallpaper|colour|colours|design)\b/,
+  },
+  { id: 'prayer', view: 'jummah', pattern: /\b(jummah|jumuah|friday prayer)\b/ },
+  { id: 'prayer', view: 'additional', pattern: /\b(zawal|zawwal|sunset)\b/ },
+  { id: 'prayer', view: 'csv', pattern: /\b(csv|import timetable)\b/ },
+  { id: 'prayer', view: 'month', pattern: /\b(timetable|monthly times|month times)\b/ },
+  {
+    id: 'prayer',
+    pattern: /\b(asr|fajr|dhuhr|zuhr|maghrib|isha|jamaat|jamaah|iqamah|adhan|azan|salah)\b/,
+  },
+  { id: 'ramadan', pattern: /\b(ramadan|iftar|suhoor|daily giving)\b/ },
   { id: 'forms', pattern: /\b(form|forms|response|responses|questionnaire|application)\b/ },
   { id: 'users', pattern: /\b(staff|teacher account|user|member|volunteer|permission|login)\b/ },
 ];
@@ -19,16 +44,45 @@ const ACTION_INTENTS = [
 export function findAdminTasks(sections, can, search = '') {
   const cleaned = normalise(search);
   const words = cleaned.split(/\s+/).filter(Boolean);
-  const isAction = /\b(add|create|make|change|edit|update|set|manage|remove|delete|show|publish|assign|open|find|new)\b/.test(cleaned);
-  const intent = isAction ? ACTION_INTENTS.find(({ pattern }) => pattern.test(cleaned)) : null;
-  return sections.filter((item) => {
-    if (item.id === 'dashboard' || !can(item.permission)) return false;
-    if (intent) return item.id === intent.id;
-    const text = normalise(
-      [item.name, item.description, item.group, ...(item.keywords || [])].join(' '),
+  const isAction =
+    /\b(add|create|make|change|edit|update|set|manage|remove|delete|show|publish|assign|open|find|new|download|print)\b/.test(
+      cleaned,
     );
-    return words.every((word) => text.includes(word));
-  });
+  const intent = ACTION_INTENTS.find(
+    ({ pattern, id }) =>
+      (isAction || ['prayer', 'prayer_space', 'ramadan', 'tv'].includes(id)) &&
+      pattern.test(cleaned),
+  );
+  return sections
+    .filter((item) => {
+      if (item.id === 'dashboard' || !canUseAdminSection(item, can)) return false;
+      if (intent) return item.id === intent.id;
+      const text = normalise(
+        [item.name, item.description, item.group, ...(item.keywords || [])].join(' '),
+      );
+      return words.every((word) => text.includes(word));
+    })
+    .map((item) =>
+      intent?.view || intent?.tab ? { ...item, view: intent.view, tab: intent.tab } : item,
+    );
+}
+
+/** Only known editor destinations become query parameters. */
+export function adminTaskParams(section, options = {}) {
+  const params = { section };
+  if (
+    section === 'prayer' &&
+    ['month', 'daily', 'jummah', 'csv', 'additional', 'design'].includes(options.view)
+  )
+    params.view = options.view;
+  if (section === 'prayer_space' && ['appeal', 'layout', 'sponsors'].includes(options.tab))
+    params.tab = options.tab;
+  if (
+    section === 'ramadan' &&
+    ['bookings', 'programme', 'setup', 'visibility'].includes(options.view)
+  )
+    params.view = options.view;
+  return params;
 }
 
 /** Keep entry links within the destinations available to this staff member. */
@@ -39,3 +93,4 @@ export function getAdminEntrySections(sectionIds) {
     overviewSection,
   };
 }
+import { canUseAdminSection } from '../../content/adminNavigation.js';

@@ -1,0 +1,476 @@
+@font-face {
+  font-family: 'JIC Quran Naskh';
+  src: url('/fonts/NotoNaskhArabic-Regular.woff') format('woff');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+.jic-quran-reading {
+  max-width: 920px;
+}
+.jic-quran-heading {
+  padding-bottom: 24px;
+}
+.jic-quran-heading .worship-back-link {
+  display: inline-flex;
+  gap: 4px;
+  font-size: 13px;
+}
+.jic-quran-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.jic-public-main.jic-inner-page .jic-quran-title-row h1,
+.jic-quran-title-row h1 {
+  margin: 3px 0 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(36px, 6vw, 54px);
+  font-weight: 500;
+  line-height: 1.18;
+}
+.jic-quran-eyebrow {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+  color: var(--jic-text-secondary);
+  font-weight: 750;
+  margin: 6px 0;
+}
+.jic-quran-title-icon {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  flex-shrink: 0;
+  color: #dcc392;
+  background: #153e47;
+  border-radius: 21px;
+  border: 1px solid #31575c;
+  transform: rotate(-3deg);
+}
+.jic-quran-heading > p {
+  margin: 12px 0 0;
+  max-width: 55ch;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--jic-text-secondary);
+}
+.jic-quran-reader {
+  border-radius: 23px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--jic-border);
+  background: var(--jic-surface);
+}
+.jic-quran-reader .worship-quran-navigation {
+  padding: clamp(16px, 3vw, 26px);
+  gap: 14px;
+  border-bottom: 1px solid var(--jic-border);
+  background: color-mix(in srgb, var(--jic-surface) 92%, #cad7cb);
+}
+.jic-quran-jump-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(100px, 0.65fr);
+  gap: 12px;
+}
+.jic-quran-jump-fields > label,
+.jic-quran-jump-fields form {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  font-weight: 700;
+  font-size: 13px;
+}
+.jic-quran-jump-fields form > div {
+  display: flex;
+  gap: 6px;
+}
+.jic-quran-jump-fields form input {
+  width: 100%;
+  padding-inline: 10px;
+}
+.jic-quran-jump-fields form button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #173e47;
+  color: #fff;
+  border: 1px solid #173e47;
+  cursor: pointer;
+}
+.jic-quran-reader :is(select, input[type='search'], input[type='number']) {
+  color: var(--jic-text);
+  background-color: var(--jic-surface);
+  font-size: 16px;
+}
+.jic-quran-reader select option {
+  color: #16383e;
+  background-color: #fff;
+}
+.jic-quran-reader .worship-surah-search {
+  max-height: 350px;
+  overflow-y: auto;
+  border: 1px solid var(--jic-border);
+  border-radius: 13px;
+  padding: 10px;
+  background: var(--jic-surface);
+}
+.jic-quran-reader .worship-surah-search > p {
+  margin: 2px 4px 8px;
+}
+.jic-quran-reader .worship-surah-search button {
+  border-radius: 6px;
+  line-height: 1.5;
+  font-size: 14px;
+}
+.jic-quran-reader .worship-continue {
+  border-color: #b6c6bb;
+  background: color-mix(in srgb, #d2e4d5 28%, var(--jic-surface));
+  color: var(--jic-text);
+  justify-self: stretch;
+  justify-content: flex-start;
+}
+.jic-quran-reader .worship-continue > svg:last-child {
+  margin-left: auto;
+}
+.jic-quran-reader .worship-save-hint {
+  margin: -3px 0 0;
+  font-size: 12px;
+}
+.jic-quran-portion-banner {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 18px 24px;
+  background: #193f48;
+  color: #fff;
+}
+.jic-quran-portion-banner > svg {
+  color: #ecd29a;
+  flex-shrink: 0;
+}
+.jic-quran-portion-banner > div {
+  flex: 1;
+  min-width: 0;
+}
+.jic-quran-portion-banner strong {
+  font-size: 14px;
+}
+.jic-quran-portion-banner p {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #cbd9d8;
+  margin: 4px 0 0;
+}
+.jic-quran-portion-banner button {
+  border: 1px solid #6a8488;
+  border-radius: 8px;
+  padding: 9px 12px;
+  color: #fff;
+  background: transparent;
+  font-size: 12px;
+  cursor: pointer;
+  min-height: 44px;
+}
+.jic-quran-reader .worship-preferences {
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--jic-border);
+  background: var(--jic-surface);
+  border-radius: 0;
+}
+.jic-quran-reader .worship-preferences > summary {
+  min-height: 51px;
+  padding: 15px 24px;
+  color: var(--jic-text);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.jic-quran-reader .worship-preferences > summary > span {
+  color: var(--jic-text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+  margin-left: 10px;
+}
+.jic-quran-reader .worship-display-controls {
+  border: 0;
+  border-top: 1px solid var(--jic-border);
+  margin: 0;
+  border-radius: 0;
+  padding-inline: 24px;
+}
+.jic-quran-reader .worship-surah-heading {
+  padding: 28px 18px 22px;
+  background: radial-gradient(
+    ellipse at top,
+    color-mix(in srgb, #d9bc82 12%, var(--jic-surface)),
+    var(--jic-surface) 72%
+  );
+}
+.jic-quran-reader .worship-surah-heading .jic-quran-surah-kicker {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.8;
+  color: var(--jic-text-secondary);
+  margin: 0;
+}
+.jic-quran-surah-kicker > span {
+  margin: 0 7px;
+  color: #ac8a4f;
+}
+.jic-quran-reader .jic-quran-arabic-heading {
+  font-family: 'JIC Quran Naskh', 'Traditional Arabic', serif;
+  font-size: clamp(30px, 5vw, 40px);
+  line-height: 2;
+  font-weight: 400;
+  margin: 12px 0 5px;
+  color: var(--jic-text);
+}
+.jic-quran-reader .worship-surah-heading h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--jic-text);
+}
+.jic-quran-page-turn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 15px;
+  border-bottom: 1px solid var(--jic-border);
+}
+.jic-quran-page-turn button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 42%;
+  min-height: 44px;
+  color: var(--jic-text);
+  padding: 5px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+}
+.jic-quran-page-turn button > svg {
+  flex-shrink: 0;
+}
+.jic-quran-page-turn button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jic-quran-page-turn button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.jic-quran-page-turn > span {
+  color: var(--jic-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.jic-quran-reading-position {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 24px;
+  color: var(--jic-text-secondary);
+  font-size: 12px;
+  background: color-mix(in srgb, #a8bba7 7%, var(--jic-surface));
+}
+.jic-quran-reading-position > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.jic-quran-position-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #799e7b;
+}
+.jic-quran-position-divider {
+  opacity: 0.45;
+}
+.jic-quran-reading-position button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  color: var(--jic-text);
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.jic-quran-reading-position button:disabled {
+  opacity: 0.45;
+}
+.jic-quran-notice:not(:empty) {
+  padding: 12px 24px;
+  margin: 0;
+  border-bottom: 1px solid var(--jic-border);
+  background: color-mix(in srgb, #f1ddab 18%, var(--jic-surface));
+}
+.jic-quran-reader .worship-quran-ayah {
+  padding: 23px clamp(18px, 5vw, 42px) 27px;
+}
+.jic-quran-reader .worship-verse-toolbar {
+  font-size: 12px;
+}
+.jic-quran-verse-number {
+  display: inline-flex;
+  align-items: center;
+  min-height: 33px;
+  padding: 3px 10px;
+  border: 1px solid var(--jic-border);
+  border-radius: 8px;
+  color: var(--jic-text-secondary);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+.jic-quran-reader .worship-verse-toolbar > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.jic-quran-reader .worship-verse-toolbar button {
+  min-height: 44px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--jic-text-secondary);
+  font-size: 12px;
+  padding: 8px 9px;
+}
+.jic-quran-reader .worship-verse-toolbar button[aria-pressed='true'] {
+  color: var(--jic-text);
+  background: color-mix(in srgb, #dfc88d 22%, var(--jic-surface));
+}
+.jic-quran-reader .worship-verse-toolbar .jic-quran-copy {
+  min-width: 44px;
+}
+.jic-quran-reader .worship-recitation-arabic {
+  font-family: 'JIC Quran Naskh', 'Traditional Arabic', serif;
+  line-height: 2.25;
+  font-weight: 400;
+  color: var(--jic-text);
+  margin-block: 20px 18px;
+  letter-spacing: normal;
+  font-kerning: normal;
+  font-feature-settings:
+    'rlig' 1,
+    'calt' 1;
+}
+.jic-quran-reader .worship-quran-translation {
+  font-size: 16px;
+  line-height: 1.9;
+  max-width: 72ch;
+  color: var(--jic-text-secondary);
+  margin: 0;
+}
+.jic-quran-reader .worship-quran-ayah.is-saved {
+  background: color-mix(in srgb, #dfc88d 6%, var(--jic-surface));
+  box-shadow: inset 3px 0 #b28b4b;
+}
+.jic-quran-page-turn--bottom {
+  padding: 18px 20px;
+  border-top: 1px solid var(--jic-border);
+}
+.jic-quran-finish {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 23px;
+  flex-wrap: wrap;
+  color: #173e47;
+  background: #eaf1e8;
+}
+.jic-quran-finish > div {
+  flex: 1 1 200px;
+}
+.jic-quran-finish strong {
+  font-size: 15px;
+}
+.jic-quran-finish p {
+  font-size: 13px;
+  line-height: 1.65;
+  margin: 4px 0 0;
+}
+.jic-quran-finish button {
+  border-radius: 10px;
+  border: 1px solid #173e47;
+  padding: 12px 16px;
+  color: white;
+  background: #173e47;
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 46px;
+  cursor: pointer;
+}
+.jic-quran-finish button[aria-pressed='true'] {
+  color: #173e47;
+  background: #cfdfce;
+  border-color: #a4bfa4;
+}
+@media (max-width: 580px) {
+  .jic-quran-jump-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(105px, 0.65fr);
+  }
+  .jic-quran-jump-fields > label:first-child {
+    grid-column: 1 / -1;
+  }
+  .jic-quran-title-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 17px;
+  }
+  .jic-quran-portion-banner {
+    flex-wrap: wrap;
+    padding: 16px;
+  }
+  .jic-quran-portion-banner > div {
+    flex-basis: calc(100% - 40px);
+  }
+  .jic-quran-portion-banner button {
+    margin-left: 34px;
+  }
+  .jic-quran-reader .worship-preferences > summary {
+    padding: 15px 16px;
+  }
+  .jic-quran-reader .worship-preferences > summary > span {
+    display: block;
+    margin: 5px 0 0;
+  }
+  .jic-quran-reading-position {
+    padding-inline: 15px;
+    font-size: 11px;
+  }
+  .jic-quran-reading-position button {
+    font-size: 11px;
+  }
+  .jic-quran-reader .worship-recitation-arabic {
+    line-height: 2.2;
+  }
+  .jic-quran-page-turn {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  .jic-quran-page-turn button {
+    font-size: 12px;
+  }
+}

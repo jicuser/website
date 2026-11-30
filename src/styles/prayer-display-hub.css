@@ -1,0 +1,171 @@
+.prayer-display-hub {
+  color: var(--jic-text);
+  max-width: 1200px;
+  margin-inline: auto;
+}
+.prayer-display-heading h1 {
+  margin-block: 6px 10px;
+  font-size: clamp(1.7rem, 3.4vw, 2.45rem);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+.prayer-display-heading > p:last-child {
+  color: var(--jic-text-secondary);
+  max-width: 650px;
+  line-height: 1.6;
+}
+.prayer-display-flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 28px;
+  margin-block: 26px;
+  padding: 18px 20px;
+  border: 1px solid var(--jic-border);
+  border-radius: 14px;
+  background: var(--jic-surface);
+}
+.prayer-display-flow span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.85rem;
+}
+.prayer-display-flow b {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  border: 1px solid var(--jic-border);
+  border-radius: 50%;
+  color: var(--jic-gold-strong);
+}
+.prayer-display-groups {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.prayer-display-group {
+  border: 1px solid var(--jic-border);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--jic-surface);
+}
+.prayer-display-group:first-child {
+  grid-row: span 3;
+}
+.prayer-display-group header {
+  display: flex;
+  gap: 12px;
+  padding: 20px;
+  border-bottom: 1px solid var(--jic-border);
+}
+.prayer-display-group header > svg {
+  flex: 0 0 22px;
+  color: var(--jic-gold-strong);
+  margin-top: 3px;
+}
+.prayer-display-group h2,
+.prayer-display-public h2 {
+  font-size: 1.05rem;
+  margin: 0;
+  font-weight: 700;
+}
+.prayer-display-group header p {
+  margin: 8px 0 0;
+  color: var(--jic-text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+.prayer-display-tasks {
+  display: grid;
+  padding: 6px 12px;
+}
+.prayer-display-tasks button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 80px;
+  padding: 14px 8px;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--jic-border);
+}
+.prayer-display-tasks button:last-child {
+  border-bottom: 0;
+}
+.prayer-display-tasks strong {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+.prayer-display-tasks small {
+  display: block;
+  margin-top: 5px;
+  color: var(--jic-text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.prayer-display-tasks button > svg {
+  flex-shrink: 0;
+  color: var(--jic-gold-strong);
+}
+.prayer-display-tasks button:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.prayer-display-tasks button:focus-visible,
+.prayer-display-public a:focus-visible {
+  outline: 2px solid var(--jic-gold-strong);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.prayer-display-public {
+  margin-top: 22px;
+  padding: 20px;
+  border: 1px solid var(--jic-border);
+  border-radius: 16px;
+}
+.prayer-display-public p {
+  margin-top: 7px;
+  color: var(--jic-text-secondary);
+  font-size: 0.85rem;
+}
+.prayer-display-public > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-top: 14px;
+}
+.prayer-display-public a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  font-size: 0.85rem;
+  color: var(--jic-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 800px) {
+  .prayer-display-groups {
+    grid-template-columns: 1fr;
+  }
+  .prayer-display-group:first-child {
+    grid-row: auto;
+  }
+}
+@media (max-width: 480px) {
+  .prayer-display-group header {
+    padding: 16px;
+  }
+  .prayer-display-flow {
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+  }
+}

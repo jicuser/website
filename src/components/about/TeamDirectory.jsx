@@ -1,15 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Users } from 'lucide-react';
+import { ArrowRight, ExternalLink, Users } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { supabase } from '@/lib/supabaseClient';
 import { groupPublishedTeamMembers, TEAM_GROUPS } from '@/lib/teamMembers';
+import { JIC_PUBLIC_SOURCES } from '@/content/jicHistory';
 
-function TeamProfiles({ people }) {
+function TeamProfiles({ people, groupLabel = 'the team' }) {
   if (!people.length)
     return (
       <p className="about-empty">
-        Profiles are not available yet.{' '}
+        For more information about {groupLabel.toLowerCase()}, please contact the centre.{' '}
         <Link to="/about#contact">
           Contact the centre <ArrowRight size={15} aria-hidden="true" />
         </Link>
@@ -87,13 +88,15 @@ export default function TeamDirectory() {
     TEAM_GROUPS[0].value;
   return (
     <>
-      {(loading || error || Object.values(groups).some((people) => people.length)) && (
+      {
         <Tabs value={selected} onValueChange={setActive}>
           <TabsList className="jic-team-tabs about-team-tabs" aria-label="Team sections">
             {TEAM_GROUPS.map(({ value, label }) => (
               <TabsTrigger key={value} value={value}>
                 {label}
-                {!loading && !error && <span>{groups[value].length}</span>}
+                {!loading && !error && groups[value].length > 0 && (
+                  <span>{groups[value].length}</span>
+                )}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -119,13 +122,22 @@ export default function TeamDirectory() {
                   </button>
                 </div>
               ) : (
-                <TeamProfiles people={groups[value]} />
+                <TeamProfiles people={groups[value]} groupLabel={label} />
+              )}
+              {value === 'trustees' && (
+                <a
+                  className="about-text-link"
+                  href={JIC_PUBLIC_SOURCES.register}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  View the official charity register <ExternalLink size={15} aria-hidden="true" />
+                </a>
               )}
             </TabsContent>
           ))}
         </Tabs>
-      )}
-      {!loading && !error && !team.length && <TeamProfiles people={[]} />}
+      }
       {!loading && !error && unassigned.length > 0 && (
         <section className="about-team-group" aria-labelledby="other-team-members">
           <h3 id="other-team-members">

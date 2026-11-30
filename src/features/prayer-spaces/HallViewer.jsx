@@ -1,6 +1,11 @@
 import React, { useId, useMemo, useRef, useState } from 'react';
 import { Eye, Layers, Minus, Plus, RotateCcw, RotateCw } from 'lucide-react';
-import { createProjection, rectanglePoints } from './layout';
+import {
+  createProjection,
+  rectanglePoints,
+  clipPrayerHallPolygon,
+  prayerHallFootprint,
+} from './layout';
 import './hall-viewer.css';
 
 const palette = {
@@ -100,6 +105,10 @@ function HallScene({
   idPrefix,
 }) {
   const { width: w, depth: d, height: h } = layout;
+  const hasChamfer = layout.frontRightChamferWidth > 0 && layout.frontRightChamferDepth > 0;
+  const frontEnd = w - (hasChamfer ? layout.frontRightChamferWidth : 0);
+  const rightStart = hasChamfer ? layout.frontRightChamferDepth : 0;
+  const conservatoryDepth = layout.conservatoryDepth || 0;
   const surfaces = [];
   const face = (key, vertices, fill, stroke = 'none', extra = {}) =>
     surfaces.push({ key, vertices, fill, stroke, ...extra });
@@ -107,18 +116,152 @@ function HallScene({
     cubeFaces(...box, colors).forEach((part, index) =>
       face(`${key}-${index}`, part.points, part.fill, 'rgba(255,255,255,.1)'),
     );
-  // Cutaway shell. The near wall is deliberately omitted to reveal the rows.
-  face(
-    'front-wall',
-    [
-      [0, 0, 0],
-      [w, 0, 0],
-      [w, h, 0],
-      [0, h, 0],
-    ],
-    '#b6b4a9',
-    '#d9d4c6',
-  );
+  // Openings are real gaps in the front wall, so the glazed space beyond
+  // remains visible through the two double doors.
+  const frontOpenings = [
+    ...layout.windows.map((opening) => ({ ...opening, sill: opening.sill || 0 })),
+    ...layout.doors.map((opening) => ({ ...opening, sill: 0 })),
+  ].filter((opening) => opening.wall === 'front');
+  const frontXs = [
+    ...new Set([
+      0,
+      frontEnd,
+      ...frontOpenings.flatMap((opening) => [opening.offset, opening.offset + opening.width]),
+    ]),
+  ].sort((a, b) => a - b);
+  const frontYs = [
+    ...new Set([
+      0,
+      1.02,
+      h,
+      ...frontOpenings.flatMap((opening) => [opening.sill, opening.sill + opening.height]),
+    ]),
+  ].sort((a, b) => a - b);
+  for (let xi = 0; xi < frontXs.length - 1; xi += 1) {
+    for (let yi = 0; yi < frontYs.length - 1; yi += 1) {
+      const x0 = frontXs[xi],
+        x1 = frontXs[xi + 1],
+        y0 = frontYs[yi],
+        y1 = frontYs[yi + 1];
+      const x = (x0 + x1) / 2,
+        y = (y0 + y1) / 2;
+      if (
+        frontOpenings.some(
+          (opening) =>
+            x > opening.offset &&
+            x < opening.offset + opening.width &&
+            y > opening.sill &&
+            y < opening.sill + opening.height,
+        )
+      )
+        continue;
+      face(
+        `front-wall-${xi}-${yi}`,
+        [
+          [x0, y0, 0],
+          [x1, y0, 0],
+          [x1, y1, 0],
+          [x0, y1, 0],
+        ],
+        y1 <= 1.02 ? '#aba89b' : '#b6b4a9',
+      );
+    }
+  }
+  if (hasChamfer) {
+    face(
+      'front-right-angled-wall',
+      [
+        [frontEnd, 0, 0],
+        [w, 0, rightStart],
+        [w, h, rightStart],
+        [frontEnd, h, 0],
+      ],
+      '#b9b8ab',
+      '#d9d4c6',
+    );
+    face(
+      'front-right-angled-plinth',
+      [
+        [frontEnd, 0, 0.02],
+        [w - 0.02, 0, rightStart],
+        [w - 0.02, 1.02, rightStart],
+        [frontEnd, 1.02, 0.02],
+      ],
+      '#b4ae9d',
+    );
+  }
+  if (conservatoryDepth > 0) {
+    face(
+      'glazed-lobby-floor',
+      rectanglePoints(
+        { x: 0, z: -conservatoryDepth, width: frontEnd, depth: conservatoryDepth },
+        -0.02,
+      ),
+      '#82918b',
+      '#b9cec8',
+      { opacity: 0.7 },
+    );
+    face(
+      'glazed-lobby-front',
+      [
+        [0, 0, -conservatoryDepth],
+        [frontEnd, 0, -conservatoryDepth],
+        [frontEnd, h, -conservatoryDepth],
+        [0, h, -conservatoryDepth],
+      ],
+      '#b3d8d4',
+      '#8fafad',
+      { opacity: 0.16 },
+    );
+    [0, frontEnd].forEach((x) =>
+      face(
+        `glazed-lobby-side-${x}`,
+        [
+          [x, 0, -conservatoryDepth],
+          [x, 0, 0],
+          [x, h, 0],
+          [x, h, -conservatoryDepth],
+        ],
+        '#b3d8d4',
+        '#8fafad',
+        { opacity: 0.15 },
+      ),
+    );
+    face(
+      'glazed-lobby-roof',
+      rectanglePoints(
+        { x: 0, z: -conservatoryDepth, width: frontEnd, depth: conservatoryDepth },
+        h,
+      ),
+      '#a5d5ce',
+      '#b5dad3',
+      { opacity: 0.1 },
+    );
+    const panels = Math.ceil(frontEnd / 1.7);
+    for (let index = 0; index <= panels; index += 1) {
+      const x = (frontEnd * index) / panels;
+      face(
+        `glazed-lobby-frame-${index}`,
+        [
+          [x, 0, -conservatoryDepth],
+          [x, h, -conservatoryDepth],
+        ],
+        'none',
+        '#7b9c9c',
+        { strokeWidth: 0.9, opacity: 0.8 },
+      );
+      face(
+        `glazed-lobby-roof-frame-${index}`,
+        [
+          [x, h, -conservatoryDepth],
+          [x, h, 0],
+        ],
+        'none',
+        '#7b9c9c',
+        { strokeWidth: 0.9, opacity: 0.8 },
+      );
+    }
+  }
   face(
     'left-wall',
     [
@@ -133,24 +276,14 @@ function HallScene({
   face(
     'right-wall',
     [
-      [w, 0, 0],
+      [w, 0, rightStart],
       [w, 0, d],
       [w, h, d],
-      [w, h, 0],
+      [w, h, rightStart],
     ],
     '#bfc0b7',
     '#d5d2c8',
     { opacity: 0.93 },
-  );
-  face(
-    'front-stone-plinth',
-    [
-      [0, 0, 0.025],
-      [w, 0, 0.025],
-      [w, 1.02, 0.025],
-      [0, 1.02, 0.025],
-    ],
-    '#aba89b',
   );
   face(
     'left-stone-plinth',
@@ -165,10 +298,10 @@ function HallScene({
   face(
     'right-stone-plinth',
     [
-      [w - 0.025, 0, 0],
+      [w - 0.025, 0, rightStart],
       [w - 0.025, 0, d],
       [w - 0.025, 1.02, d],
-      [w - 0.025, 1.02, 0],
+      [w - 0.025, 1.02, rightStart],
     ],
     '#b9b5a7',
   );
@@ -204,9 +337,9 @@ function HallScene({
     face(
       door.id,
       [at(door.offset, 0), at(end, 0), at(end, door.height), at(door.offset, door.height)],
-      '#697d79',
+      `url(#${idPrefix}-glass)`,
       '#263e42',
-      { strokeWidth: 3 },
+      { strokeWidth: 3, opacity: door.wall === 'front' ? 0.57 : 0.92 },
     );
     if (door.leaves === 2)
       face(
@@ -225,18 +358,33 @@ function HallScene({
     });
   });
   // Smooth stone with restrained joints; no ribbed or acoustic wall panels.
-  [0.9, 1.8].forEach((y) =>
-    face(
-      `tile-joint-${y}`,
-      [
-        [0, y, 0.035],
-        [w, y, 0.035],
-      ],
-      'none',
-      '#e5e1d6',
-      { opacity: 0.28 },
-    ),
-  );
+  [0.9, 1.8].forEach((y) => {
+    for (let index = 0; index < frontXs.length - 1; index += 1) {
+      const x0 = frontXs[index],
+        x1 = frontXs[index + 1],
+        x = (x0 + x1) / 2;
+      if (
+        frontOpenings.some(
+          (opening) =>
+            x > opening.offset &&
+            x < opening.offset + opening.width &&
+            y > opening.sill &&
+            y < opening.sill + opening.height,
+        )
+      )
+        continue;
+      face(
+        `tile-joint-${y}-${index}`,
+        [
+          [x0, y, 0.035],
+          [x1, y, 0.035],
+        ],
+        'none',
+        '#e5e1d6',
+        { opacity: 0.28 },
+      );
+    }
+  });
   const arch = [
     [w / 2 - 0.95, 0, 0.07],
     [w / 2 - 0.95, 1.5, 0.07],
@@ -262,11 +410,17 @@ function HallScene({
   );
 
   layout.aisles.forEach((area) =>
-    face(`aisle-${area.id}`, rectanglePoints(area, 0.014), '#87928b', '#b4c2b4', {
-      opacity: 0.64,
-      strokeDasharray: '6 5',
-      strokeWidth: 0.65,
-    }),
+    face(
+      `aisle-${area.id}`,
+      clipPrayerHallPolygon(rectanglePoints(area, 0.014), layout),
+      '#87928b',
+      '#b4c2b4',
+      {
+        opacity: 0.64,
+        strokeDasharray: '6 5',
+        strokeWidth: 0.65,
+      },
+    ),
   );
   layout.pillars.forEach((pillar) => {
     const { x, z, width, depth } = pillar;
@@ -346,6 +500,7 @@ function HallScene({
     project([selected.x + selected.width / 2, h + 0.24, selected.z + selected.depth / 2]);
   const aislePoint = project([w / 2, 0.05, d - Math.max(layout.rearClearance / 2, 0.25)]);
   const frontPoint = project([w / 2, h + 0.35, 0]);
+  const lobbyPoint = project([frontEnd / 2, 0.05, -conservatoryDepth / 2]);
   function handleKey(event, space) {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
@@ -386,7 +541,7 @@ function HallScene({
         </filter>
       </defs>
       <polygon
-        points={toPoints(rectanglePoints({ x: 0, z: 0, width: w, depth: d }, -0.09), project)}
+        points={toPoints(prayerHallFootprint(layout, -0.09), project)}
         fill="#102d3a"
         stroke="#bcb394"
         strokeWidth="2"
@@ -451,11 +606,7 @@ function HallScene({
       {[0.25, 0.47].map((inset) => (
         <path
           key={inset}
-          d={pathFor(
-            rectanglePoints({ x: inset, z: inset, width: w - inset * 2, depth: d - inset * 2 }, h),
-            project,
-            true,
-          )}
+          d={pathFor(prayerHallFootprint(layout, h, inset), project, true)}
           fill="none"
           stroke="#fff1c5"
           strokeWidth={ceiling ? 2.3 : 0.8}
@@ -466,7 +617,7 @@ function HallScene({
       {ceiling && (
         <g pointerEvents="none">
           <polygon
-            points={toPoints(rectanglePoints({ x: 0, z: 0, width: w, depth: d }, h), project)}
+            points={toPoints(prayerHallFootprint(layout, h), project)}
             fill="#f4f0dc"
             fillOpacity=".08"
             stroke="#e0cc9d"
@@ -556,6 +707,11 @@ function HallScene({
       >
         FRONT / QIBLA WALL
       </text>
+      {conservatoryDepth > 0 && (
+        <text x={lobbyPoint[0]} y={lobbyPoint[1]} textAnchor="middle" fill="#c9dfdc" fontSize="13">
+          Glazed lobby
+        </text>
+      )}
       {layout.rearClearance > 0 && (
         <text
           x={aislePoint[0]}
@@ -577,9 +733,16 @@ function HallScene({
 }
 
 function FloorPlan({ layout, selectedId, statusById, onSelect, showDimensions, noteId }) {
-  const scale = Math.min(850 / layout.width, 480 / layout.depth);
+  const conservatoryDepth = layout.conservatoryDepth || 0;
+  const scale = Math.min(850 / layout.width, 480 / (layout.depth + conservatoryDepth));
   const left = (1000 - layout.width * scale) / 2;
-  const top = 46;
+  const top = 46 + conservatoryDepth * scale;
+  const toPlan = (vertices) => vertices.map(([x, , z]) => [left + x * scale, top + z * scale]);
+  const frontEnd =
+    layout.width -
+    (layout.frontRightChamferWidth > 0 && layout.frontRightChamferDepth > 0
+      ? layout.frontRightChamferWidth
+      : 0);
   const wallPoint = (wall, offset, inset = 0) => {
     const [x, , z] = pointAtWall(layout, wall, offset, 0, inset);
     return [left + x * scale, top + z * scale];
@@ -594,23 +757,38 @@ function FloorPlan({ layout, selectedId, statusById, onSelect, showDimensions, n
       aria-label="Prayer-space floor plan"
       aria-describedby={!layout.measured ? noteId : undefined}
     >
-      <rect
-        x={left}
-        y={top}
-        width={layout.width * scale}
-        height={layout.depth * scale}
+      {conservatoryDepth > 0 && (
+        <g aria-label="Glazed lobby beyond the front doors">
+          <rect
+            x={left}
+            y="46"
+            width={frontEnd * scale}
+            height={conservatoryDepth * scale}
+            fill="#789a9729"
+            stroke="#8aaba5"
+            strokeDasharray="6 4"
+          />
+          <text
+            x={left + (frontEnd * scale) / 2}
+            y={46 + (conservatoryDepth * scale) / 2 + 4}
+            textAnchor="middle"
+            fill="#bcd2cd"
+            fontSize="14"
+          >
+            Glazed lobby
+          </text>
+        </g>
+      )}
+      <path
+        d={`${planPath(toPlan(prayerHallFootprint(layout)))} Z`}
         fill="#123443"
         stroke="#d2c4a0"
         strokeWidth="2"
-        rx="2"
       />
       {layout.aisles.map((area) => (
-        <rect
+        <path
           key={area.id}
-          x={left + area.x * scale}
-          y={top + area.z * scale}
-          width={area.width * scale}
-          height={area.depth * scale}
+          d={`${planPath(toPlan(clipPrayerHallPolygon(rectanglePoints(area), layout)))} Z`}
           fill="#7f9187"
           opacity=".4"
           stroke="#afc5b7"
@@ -650,11 +828,11 @@ function FloorPlan({ layout, selectedId, statusById, onSelect, showDimensions, n
             />
             {hinges.map(([offset, direction]) => {
               const swing = Array.from({ length: 9 }, (_, index) => {
-                const angle = (index * Math.PI) / 32;
+                const angle = (index * Math.PI) / 16;
                 return wallPoint(
                   door.wall,
                   offset + direction * leaf * Math.cos(angle),
-                  leaf * Math.sin(angle),
+                  leaf * Math.sin(angle) * (door.swing === 'outward' ? -1 : 1),
                 );
               });
               return (

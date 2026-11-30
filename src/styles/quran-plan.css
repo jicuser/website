@@ -1,0 +1,309 @@
+.jic-quran-plan-wrapper {
+  min-width: 0;
+}
+.jic-quran-plan {
+  --plan-ink: #143d46;
+  --plan-muted: #536c70;
+  --plan-border: #d8e2de;
+  border: 1px solid var(--plan-border);
+  border-radius: 22px;
+  background: #fbfcf9;
+  color: var(--plan-ink);
+  padding: clamp(18px, 3vw, 28px);
+  min-width: 0;
+}
+.jic-quran-plan-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.jic-quran-plan-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  color: #f0d08c;
+  background: var(--plan-ink);
+}
+.jic-quran-plan-heading > div {
+  min-width: 0;
+  flex: 1;
+}
+.jic-quran-plan-heading p {
+  margin: 0 0 3px;
+  color: #607469;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font-weight: 750;
+}
+.jic-quran-plan-heading h3 {
+  color: var(--plan-ink);
+  margin: 0;
+  font-size: clamp(18px, 2vw, 23px);
+  line-height: 1.3;
+}
+.jic-quran-plan-total {
+  font-size: 23px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+}
+.jic-quran-plan-total > span {
+  display: block;
+  font-size: 11px;
+  color: var(--plan-muted);
+  font-weight: 500;
+}
+.jic-quran-plan-progress {
+  height: 5px;
+  background: #e1e8e1;
+  border-radius: 99px;
+  margin-block: 20px;
+  overflow: hidden;
+}
+.jic-quran-plan-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #507f6b;
+}
+.jic-quran-plan-portion {
+  border: 1px solid var(--plan-border);
+  border-radius: 15px;
+  background: #fff;
+  padding: 16px;
+}
+.jic-quran-plan-day-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.jic-quran-plan-day-heading > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.jic-quran-plan-day-heading > div > span {
+  color: var(--plan-muted);
+  font-size: 13px;
+}
+.jic-quran-plan-day-heading strong {
+  font-size: 18px;
+}
+.jic-quran-plan-day-heading button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--plan-border);
+  background: #f8faf7;
+  color: var(--plan-ink);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.jic-quran-plan button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.jic-quran-plan-range {
+  text-align: center;
+  margin: 16px 0 5px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.jic-quran-plan-count {
+  color: var(--plan-muted);
+  text-align: center;
+  font-size: 13px;
+  margin: 0 0 16px;
+}
+.jic-quran-plan-actions {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.jic-quran-plan-actions > :is(a, button) {
+  flex: 1 1 130px;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid #c7d6d0;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 750;
+  text-decoration: none;
+  cursor: pointer;
+}
+.jic-quran-plan-actions .jic-quran-plan-read {
+  color: #fff;
+  background: var(--plan-ink);
+  border-color: var(--plan-ink);
+}
+.jic-quran-plan-complete {
+  background: #f5f8f3;
+  color: var(--plan-ink);
+}
+.jic-quran-plan-complete[aria-pressed='true'] {
+  background: #e3f0e5;
+  border-color: #94b39d;
+}
+.jic-quran-plan summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  min-height: 48px;
+  font-size: 14px;
+  font-weight: 700;
+  list-style: none;
+}
+.jic-quran-plan summary::-webkit-details-marker {
+  display: none;
+}
+.jic-quran-plan summary::after {
+  content: '+';
+  margin-left: auto;
+  font-size: 20px;
+  font-weight: 400;
+}
+.jic-quran-plan details[open] > summary::after {
+  content: '−';
+}
+.jic-quran-plan summary > span {
+  color: var(--plan-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.jic-quran-plan-segments {
+  margin-top: 9px;
+  border-top: 1px solid var(--plan-border);
+}
+.jic-quran-plan-segments ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.jic-quran-plan-segments a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 8px 0;
+  color: var(--plan-ink);
+  font-size: 14px;
+  text-decoration: none;
+  border-top: 1px solid #e9eeea;
+}
+.jic-quran-plan-segments a span {
+  font-variant-numeric: tabular-nums;
+  color: var(--plan-muted);
+}
+.jic-quran-plan-calendar {
+  margin-top: 10px;
+}
+.jic-quran-plan-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(43px, 1fr));
+  gap: 7px;
+  margin: 5px 0 12px;
+}
+.jic-quran-plan-days button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--plan-border);
+  background: #fff;
+  color: var(--plan-ink);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+}
+.jic-quran-plan-days button.is-complete {
+  background: #e4f0e6;
+  color: #2a6747;
+}
+.jic-quran-plan-days button > svg {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+}
+.jic-quran-plan-days button[aria-pressed='true'] {
+  background: var(--plan-ink);
+  color: #fff;
+  border-color: var(--plan-ink);
+}
+.jic-quran-plan-note,
+.jic-quran-plan-storage,
+.jic-quran-plan-notice {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--plan-muted);
+}
+.jic-quran-plan-storage {
+  margin-top: 3px;
+}
+.jic-quran-plan-notice:empty {
+  display: none;
+}
+.jic-quran-plan-pace {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--jic-text);
+}
+.jic-quran-plan-pace select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 46px;
+  border: 1px solid var(--jic-border);
+  border-radius: 10px;
+  padding: 10px;
+  color: var(--jic-text);
+  background: var(--jic-surface);
+  font-size: 14px;
+}
+.jic-quran-plan :is(button, a, summary):focus-visible,
+.jic-quran-plan-pace select:focus-visible {
+  outline: 3px solid #b38742;
+  outline-offset: 3px;
+}
+@media (max-width: 380px) {
+  .jic-quran-plan {
+    padding: 15px;
+  }
+  .jic-quran-plan-heading {
+    gap: 9px;
+  }
+  .jic-quran-plan-icon {
+    width: 38px;
+    height: 38px;
+  }
+  .jic-quran-plan-heading p {
+    font-size: 9px;
+  }
+  .jic-quran-plan-portion {
+    padding: 12px;
+  }
+}

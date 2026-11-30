@@ -41,6 +41,6 @@ export function prayerSpaceShortLinkTarget(search = '', hash = '') {
   return {
     pathname: PRAYER_SPACE_PATH,
     search: params.size ? `?${params}` : '',
-    hash: ['#explore-spaces', '#space-design'].includes(hash) ? hash : '',
+    hash: ['#explore-spaces', '#space-design', '#whole-space'].includes(hash) ? hash : '',
   };
 }

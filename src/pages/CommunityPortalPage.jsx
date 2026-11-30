@@ -1,13 +1,15 @@
 import React, { lazy, Suspense, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { Award, ShieldCheck, Users, Wallet } from 'lucide-react';
+import { Award, BookOpen, ShieldCheck, Users, Wallet } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { portalDestination } from '@/lib/portalDestination';
 import PortalSignIn from '@/features/portal/PortalSignIn';
 import PortalWorkspace from '@/features/portal/PortalWorkspace';
 import PortalAccountHome from '@/features/portal/PortalAccountHome';
 import useLearningAccess from '@/features/learning/useLearningAccess';
+import { AdminSaveProvider } from '@/context/AdminSaveContext';
 const LearningPortal = lazy(() => import('@/features/learning/LearningPortal'));
+const MemberForms = lazy(() => import('@/components/workspace/CustomFormsWorkspace'));
 const learningTabs = new Set(['learning', 'family', 'fees', 'manage', 'admissions']);
 import '@/styles/workspace.css';
 import '@/styles/portal.css';
@@ -20,6 +22,7 @@ export default function CommunityPortalPage() {
   const [error, setError] = useState('');
   const learning = useLearningAccess(auth);
   const learningRequested = learningTabs.has(params.get('tab'));
+  const formsRequested = params.get('tab') === 'forms';
   const next = portalDestination(params.get('next'));
   if (!auth.loading && auth.user && auth.profile?.is_active && next)
     return <Navigate to={next} replace />;
@@ -31,7 +34,7 @@ export default function CommunityPortalPage() {
         <header className="workspace-header">
           <div>
             <p className="workspace-kicker">Jamatia Islamic Centre</p>
-            <h1>{auth.user ? 'My JIC account' : 'JIC Portal'}</h1>
+            <h1>{auth.user ? 'My JIC account' : 'Your JIC account'}</h1>
           </div>
           <div className="workspace-actions">
             <Link to="/">Website</Link>
@@ -41,7 +44,7 @@ export default function CommunityPortalPage() {
           <nav className="portal-workspace-switch" aria-label="Account area">
             {!WORKSPACE_ENABLED && (
               <Link to="/portal" aria-current={!learningRequested ? 'page' : undefined}>
-                Portal home
+                My JIC
               </Link>
             )}
             {auth.isAdmin && <Link to="/admin">Staff home</Link>}
@@ -57,8 +60,17 @@ export default function CommunityPortalPage() {
             </div>
             <aside className="portal-entry-intro" aria-label="About your portal">
               <h2>After you sign in</h2>
-              <p>See the records shared with your account.</p>
+              <p>Your plans, family connections and activities in one place.</p>
               <ul>
+                <li>
+                  <BookOpen aria-hidden="true" />
+                  <span>
+                    <strong>Qur’an & personal goals</strong>
+                    <small>
+                      Continue reading, collect Fajr badges and keep private prayer plans.
+                    </small>
+                  </span>
+                </li>
                 <li>
                   <Wallet aria-hidden="true" />
                   <span>
@@ -66,7 +78,7 @@ export default function CommunityPortalPage() {
                     <small>View your invoices and payment records.</small>
                   </span>
                 </li>
-                {WORKSPACE_ENABLED && (
+                {
                   <li>
                     <Users aria-hidden="true" />
                     <span>
@@ -74,7 +86,7 @@ export default function CommunityPortalPage() {
                       <small>Linked children, classes and published progress.</small>
                     </span>
                   </li>
-                )}
+                }
                 <li>
                   <Award aria-hidden="true" />
                   <span>
@@ -111,7 +123,13 @@ export default function CommunityPortalPage() {
             </div>
           </section>
         ) : !WORKSPACE_ENABLED ? (
-          learningRequested && learning.loading ? (
+          formsRequested ? (
+            <Suspense fallback={<p role="status">Opening your forms and replies…</p>}>
+              <AdminSaveProvider>
+                <MemberForms key={auth.user.id} auth={auth} initialMine />
+              </AdminSaveProvider>
+            </Suspense>
+          ) : learningRequested && learning.loading ? (
             <p role="status">Checking learning access…</p>
           ) : learningRequested && learning.enabled ? (
             <Suspense fallback={<p role="status">Opening learning…</p>}>
@@ -119,6 +137,7 @@ export default function CommunityPortalPage() {
             </Suspense>
           ) : (
             <PortalAccountHome
+              key={auth.user.id}
               auth={auth}
               onSignOut={signOut}
               learningAvailable={learning.enabled}

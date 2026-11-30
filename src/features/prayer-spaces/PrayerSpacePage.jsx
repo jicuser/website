@@ -6,6 +6,12 @@ import { isPageVisible } from '@/lib/pageVisibility';
 import PageMetadata from '@/components/shell/PageMetadata';
 import { PRAYER_SPACE_ASSETS, PRAYER_SPACE_CONFIG_KEY, readPrayerSpaceConfig } from './model';
 import usePrayerSpaceCampaign from './usePrayerSpaceCampaign';
+import usePrayerSpaceFunding from './usePrayerSpaceFunding';
+import {
+  PRAYER_FUNDING_LABELS,
+  prayerSpaceFundingProgress,
+  prayerSpaceFundingStatuses,
+} from './fundingPresentation';
 import { createPrayerLayout } from './layout';
 import { prayerSpaceShareParams } from './share';
 import {
@@ -79,6 +85,7 @@ export default function PrayerSpacePage() {
   const [view, setView] = useState('3d');
   const [finish, setFinish] = useState('proposed');
   const [row, setRow] = useState('all');
+  const [fundingFilter, setFundingFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [showDimensions, setShowDimensions] = useState(false);
   const [amount, setAmount] = useState('100');
@@ -91,19 +98,11 @@ export default function PrayerSpacePage() {
   const [unavailableImages, setUnavailableImages] = useState(() => new Set());
   const exploreRef = useRef(null);
   const selectorRef = useRef(null);
+  const detailRef = useRef(null);
+  const selectionFrame = useRef(null);
   const showDock = useSelectionDock(exploreRef, selectorRef);
   const layout = useMemo(() => createPrayerLayout(config.layout), [config.layout]);
   const selected = layout.slots.find((space) => space.id === selectedId) || layout.slots[0];
-  const filtered = useMemo(
-    () =>
-      layout.slots.filter(
-        (space) =>
-          (row === 'all' || space.row === Number(row)) &&
-          space.id.toLowerCase().includes(query.trim().toLowerCase()),
-      ),
-    [layout.slots, row, query],
-  );
-  const viewerLayout = useMemo(() => ({ ...layout, slots: filtered }), [layout, filtered]);
   const rowNumbers = [...new Set(layout.slots.map((space) => space.row))];
   const showDonate = isPageVisible(getContent, '/donate');
   const showFundraise = isPageVisible(getContent, '/fundraise');
@@ -114,6 +113,38 @@ export default function PrayerSpacePage() {
     campaign: Boolean(campaign && isPageVisible(getContent, `/fundraise/${campaign.slug}`)),
   });
   const publicCampaign = giving.campaign;
+  const fundingState = usePrayerSpaceFunding(config.campaignSlug, Boolean(publicCampaign));
+  const selectedFunding = publicCampaign ? fundingState.byId[selected?.id] || null : null;
+  const fundingProgress = prayerSpaceFundingProgress(selectedFunding);
+  const statusById = useMemo(
+    () => prayerSpaceFundingStatuses(layout.slots, publicCampaign ? fundingState.byId : {}),
+    [layout.slots, publicCampaign, fundingState.byId],
+  );
+  const fundingCounts = useMemo(
+    () =>
+      Object.values(statusById).reduce((totals, status) => {
+        totals[status] = (totals[status] || 0) + 1;
+        return totals;
+      }, {}),
+    [statusById],
+  );
+  const hasFunding = Boolean(
+    fundingCounts.available || fundingCounts.partial || fundingCounts.funded,
+  );
+  const filtered = useMemo(
+    () =>
+      layout.slots.filter(
+        (space) =>
+          (row === 'all' || space.row === Number(row)) &&
+          (!hasFunding || fundingFilter === 'all' || statusById[space.id] === fundingFilter) &&
+          space.id.toLowerCase().includes(query.trim().toLowerCase()),
+      ),
+    [layout.slots, row, query, hasFunding, fundingFilter, statusById],
+  );
+  const viewerLayout = useMemo(() => ({ ...layout, slots: filtered }), [layout, filtered]);
+  const wholeSpaceAmount = fundingProgress
+    ? fundingProgress.remainingPence || null
+    : giving.unitTargetPence;
   const showCurrent = page.showCurrentImage && Boolean(page.currentImage);
   const currentFinish = showCurrent ? finish : 'proposed';
   const heroImage = currentFinish === 'current' ? page.currentImage : page.heroImage;
@@ -121,14 +152,22 @@ export default function PrayerSpacePage() {
   const shareUrl =
     typeof window === 'undefined'
       ? ''
-      : `${window.location.origin}/space${selected ? `?${prayerSpaceShareParams(config.layout, selected.id)}` : ''}`;
+      : `${window.location.origin}/space${selected ? `?${prayerSpaceShareParams(config.layout, selected.id)}#whole-space` : ''}`;
   const shortUrl = typeof window === 'undefined' ? '' : `${window.location.origin}/space`;
 
   useEffect(() => {
     setSelectedId(incomingSpace);
     setQuery('');
     setRow('all');
+    setFundingFilter('all');
   }, [incomingSpace]);
+
+  useEffect(
+    () => () => {
+      if (selectionFrame.current !== null) window.cancelAnimationFrame(selectionFrame.current);
+    },
+    [],
+  );
 
   // A campaign change must never leave stale bank instructions open.
   useEffect(() => {
@@ -138,6 +177,15 @@ export default function PrayerSpacePage() {
   function choose(id) {
     setSelectedId(id);
     setAmountError('');
+    if (selectionFrame.current !== null) window.cancelAnimationFrame(selectionFrame.current);
+    selectionFrame.current = window.requestAnimationFrame(() => {
+      detailRef.current?.focus({ preventScroll: true });
+      detailRef.current?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start',
+      });
+      selectionFrame.current = null;
+    });
   }
   function reviewContribution(event) {
     event.preventDefault();
@@ -366,6 +414,35 @@ export default function PrayerSpacePage() {
                 />
               </label>
             </div>
+            {hasFunding && (
+              <div className="ps-funding-filters" aria-label="Filter spaces by funding">
+                {[
+                  ['all', 'All spaces', layout.slots.length],
+                  ['available', 'Available', fundingCounts.available || 0],
+                  ['partial', 'Part funded', fundingCounts.partial || 0],
+                  ['funded', 'Fully funded', fundingCounts.funded || 0],
+                ].map(([value, label, count]) => (
+                  <button
+                    type="button"
+                    key={value}
+                    className={`ps-funding-filter ps-filter-${value}`}
+                    aria-pressed={fundingFilter === value}
+                    onClick={() => setFundingFilter(value)}
+                  >
+                    <span>{label}</span>
+                    <b>{count}</b>
+                  </button>
+                ))}
+              </div>
+            )}
+            {publicCampaign && fundingState.error && (
+              <p className="ps-fetch-note" role="status">
+                Space funding is temporarily unavailable.{' '}
+                <button type="button" onClick={fundingState.refresh}>
+                  Try again
+                </button>
+              </p>
+            )}
             {view === 'list' ? (
               <div className="ps-space-list" aria-label="Prayer spaces">
                 {filtered.map((space) => (
@@ -375,13 +452,13 @@ export default function PrayerSpacePage() {
                     aria-pressed={selected?.id === space.id}
                     onClick={() => choose(space.id)}
                   >
-                    <span
-                      className={`ps-status-mark ${selected?.id === space.id ? 'ps-selected' : 'ps-unallocated'}`}
-                    />
+                    <span className={`ps-status-mark ps-${statusById[space.id]}`} />
                     <strong>{space.id}</strong>
-                    <span>Row {String.fromCharCode(65 + space.row)}</span>
+                    <span>{PRAYER_FUNDING_LABELS[statusById[space.id]]}</span>
                     <small>
-                      {space.width.toFixed(2)} × {space.depth.toFixed(2)} m
+                      {publicCampaign && prayerSpaceFundingProgress(fundingState.byId[space.id])
+                        ? `${money(fundingState.byId[space.id].raisedPence)} / ${money(fundingState.byId[space.id].targetPence)}`
+                        : `${space.width.toFixed(2)} × ${space.depth.toFixed(2)} m`}
                     </small>
                   </button>
                 ))}
@@ -393,6 +470,7 @@ export default function PrayerSpacePage() {
                 onSelect={choose}
                 view={view}
                 showDimensions={showDimensions}
+                statusById={statusById}
               />
             )}
             {!filtered.length && (
@@ -403,6 +481,7 @@ export default function PrayerSpacePage() {
                   onClick={() => {
                     setQuery('');
                     setRow('all');
+                    setFundingFilter('all');
                   }}
                 >
                   Show all spaces
@@ -410,10 +489,19 @@ export default function PrayerSpacePage() {
               </p>
             )}
             <div className="ps-legend" aria-label="Map key">
-              <span>
-                <i className="ps-status-mark ps-unallocated" />
-                Prayer space
-              </span>
+              {hasFunding ? (
+                ['available', 'partial', 'funded'].map((status) => (
+                  <span key={status}>
+                    <i className={`ps-status-mark ps-${status}`} />
+                    {PRAYER_FUNDING_LABELS[status]}
+                  </span>
+                ))
+              ) : (
+                <span>
+                  <i className="ps-status-mark ps-unallocated" />
+                  Prayer space
+                </span>
+              )}
               <span>
                 <i className="ps-status-mark ps-selected" />
                 Selected space
@@ -447,6 +535,34 @@ export default function PrayerSpacePage() {
             <p className="ps-selected-intro">
               A place for prayer. A contribution to something shared.
             </p>
+            {fundingProgress && (
+              <div className={`ps-selected-funding ps-funding-${fundingProgress.status}`}>
+                <span>{PRAYER_FUNDING_LABELS[fundingProgress.status]}</span>
+                <p>
+                  <strong>{money(fundingProgress.raisedPence)}</strong> of{' '}
+                  {money(fundingProgress.targetPence)}
+                </p>
+                <div
+                  className="ps-progress"
+                  role="progressbar"
+                  aria-label={`${selected.id} funding`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(fundingProgress.percent)}
+                  aria-valuetext={`${money(fundingProgress.raisedPence)} received, ${money(fundingProgress.remainingPence)} remaining`}
+                >
+                  <span style={{ width: `${fundingProgress.percent}%` }} />
+                </div>
+                <small>
+                  {fundingProgress.remainingPence
+                    ? `${money(fundingProgress.remainingPence)} left to fund`
+                    : 'Thank you. This space is fully funded.'}
+                </small>
+              </div>
+            )}
+            <a className="ps-selected-detail-link" href="#whole-space">
+              View the full space, funding and sponsors
+            </a>
             <dl className="ps-selected-dimensions">
               <div>
                 <dt>Prayer space</dt>
@@ -467,9 +583,7 @@ export default function PrayerSpacePage() {
             </dl>
             {giving.canGive ? (
               <form onSubmit={reviewContribution}>
-                <fieldset
-                  className={`ps-amounts ${giving.unitTargetPence ? '' : 'ps-amounts-three'}`}
-                >
+                <fieldset className={`ps-amounts ${wholeSpaceAmount ? '' : 'ps-amounts-three'}`}>
                   <legend>{giving.campaign ? 'Contribute to the appeal' : 'Support JIC'}</legend>
                   {[25, 50, 100].map((value) => (
                     <button
@@ -484,18 +598,18 @@ export default function PrayerSpacePage() {
                       £{value}
                     </button>
                   ))}
-                  {giving.unitTargetPence && (
+                  {wholeSpaceAmount && (
                     <button
                       type="button"
-                      aria-pressed={parsePrayerContributionPence(amount) === giving.unitTargetPence}
+                      aria-pressed={parsePrayerContributionPence(amount) === wholeSpaceAmount}
                       onClick={() => {
-                        setAmount((giving.unitTargetPence / 100).toFixed(2));
+                        setAmount((wholeSpaceAmount / 100).toFixed(2));
                         setAmountError('');
                       }}
                     >
-                      Full space
+                      {fundingProgress?.raisedPence > 0 ? 'Remaining amount' : 'Full space'}
                       <br />
-                      <small>{money(giving.unitTargetPence)}</small>
+                      <small>{money(wholeSpaceAmount)}</small>
                     </button>
                   )}
                 </fieldset>
@@ -546,27 +660,39 @@ export default function PrayerSpacePage() {
       <section
         className="ps-whole-space ps-container"
         id="whole-space"
+        ref={detailRef}
+        tabIndex={-1}
         aria-labelledby="ps-whole-title"
       >
         <div className="ps-whole-copy">
-          <p className="ps-eyebrow">More than a piece of carpet</p>
+          <p className="ps-eyebrow">Your selected space · {selected?.id}</p>
           <h2 id="ps-whole-title">
-            One space.
+            A whole space.
             <br />
-            <em>Every layer matters.</em>
+            <em>A shared future.</em>
           </h2>
           <p>
             Your contribution helps create the whole setting for prayer: the floor beneath us, the
             carpet, the ceiling, lighting and shared services above.
           </p>
           <p className="ps-muted">
-            Rotate the space and separate its layers to take a closer look.
+            {fundingProgress
+              ? 'The glass fills from the floor towards the ceiling as confirmed contributions are allocated to this space.'
+              : 'Explore the whole volume from the floor to the ceiling. Rotate it or separate the layers to see what your support helps create.'}
           </p>
           <a href="#explore-spaces" className="ps-text-link">
             Return to the hall
           </a>
         </div>
-        <SpaceDetail space={selected} layout={layout} />
+        <SpaceDetail
+          space={selected}
+          layout={layout}
+          funding={
+            selectedFunding
+              ? { ...selectedFunding, loading: fundingState.loading, error: fundingState.error }
+              : { loading: fundingState.loading, error: fundingState.error }
+          }
+        />
       </section>
 
       <section
@@ -706,6 +832,14 @@ export default function PrayerSpacePage() {
             </p>
           </details>
           <details>
+            <summary>What do the fill level and sponsor names mean?</summary>
+            <p>
+              The fill shows received donations that JIC has matched to this space. A fundraiser
+              assignment shows who is helping raise support; it is separate from money received.
+              Sponsors can choose a public display name or remain anonymous. Every place is shared.
+            </p>
+          </details>
+          <details>
             <summary>How do donations and progress work?</summary>
             <p>
               {giving.campaign?.status === 'closed'
@@ -715,7 +849,8 @@ export default function PrayerSpacePage() {
                   : giving.canGive
                     ? 'Choose an amount to see JIC’s bank transfer details. Donations support JIC’s general charitable work.'
                     : 'Contact JIC to find out how you can support the masjid.'}{' '}
-              Selecting a space does not take a payment.
+              JIC matches confirmed contributions to spaces. Selecting a space does not take a
+              payment.
             </p>
           </details>
         </div>
@@ -727,7 +862,7 @@ export default function PrayerSpacePage() {
             <span>Prayer space</span>
             <strong>{selected.id}</strong>
           </div>
-          <a href="#selected-prayer-space">View space</a>
+          <a href="#whole-space">View space</a>
         </div>
       )}
       {review !== null && giving.canGive && (
@@ -741,6 +876,7 @@ export default function PrayerSpacePage() {
           <PrayerContribution
             amountPence={review}
             giving={giving}
+            spaceId={selectedFunding ? selected?.id : null}
             onClose={() => setReview(null)}
           />
         </Suspense>

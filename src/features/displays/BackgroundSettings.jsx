@@ -57,6 +57,7 @@ const contentTypes = {
   state: ['Prayer message', 'Automatic prayer content', Type],
   text: ['Text notice', 'Custom message', Type],
   ramadan: ['Meal sponsorships', 'Published sponsorship information', CalendarDays],
+  'prayer-space': ['Prayer-space appeal', 'Confirmed space funding and the appeal link', Layers],
 };
 
 function readLocalDraft(userId, screenId, data) {

@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Plus, Save, Trash2, User } from 'lucide-react';
+import { ExternalLink, Plus, Save, Trash2, User } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { useRegisterAdminSave } from '@/context/AdminSaveContext';
 import { TEAM_GROUPS, teamMemberDraft, teamMemberPayload } from '@/lib/teamMembers';
 import ProfilePhotoInput from './ProfilePhotoInput';
+import { JIC_PUBLIC_SOURCES } from '@/content/jicHistory';
 
 export default function TeamEditor({ uploadImage }) {
   const { can } = useAuth();
@@ -12,6 +13,8 @@ export default function TeamEditor({ uploadImage }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [groupFilter, setGroupFilter] = useState('all');
+  const [publicationFilter, setPublicationFilter] = useState('all');
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(teamMemberDraft);
@@ -36,7 +39,8 @@ export default function TeamEditor({ uploadImage }) {
       const { data, error: problem } = await supabase
         .from('team_members')
         .select('*')
-        .order('sort_order');
+        .order('sort_order')
+        .order('name');
       if (problem) throw problem;
       setRows(data || []);
     } catch (problem) {
@@ -61,7 +65,9 @@ export default function TeamEditor({ uploadImage }) {
   }, [editorOpen, busy]);
 
   function openEditor(member) {
-    const draft = teamMemberDraft(member);
+    const draft = teamMemberDraft(
+      member || { member_group: groupFilter === 'all' ? '' : groupFilter },
+    );
     setForm(draft);
     setBaseline(draft);
     setEditing(member?.id || null);
@@ -95,8 +101,9 @@ export default function TeamEditor({ uploadImage }) {
       const query = editing
         ? supabase.from('team_members').update(payload).eq('id', editing)
         : supabase.from('team_members').insert(payload);
-      const { error: problem } = await query;
+      const { data, error: problem } = await query.select('id');
       if (problem) throw problem;
+      if (data?.length !== 1) throw new Error('This profile was not saved. Reload and try again.');
       closeEditor();
       setMessage('Team member saved.');
       await load();
@@ -111,7 +118,7 @@ export default function TeamEditor({ uploadImage }) {
       setBusy(false);
     }
   }, [editorOpen, dirty, form, photoFile, editing, uploadImage, load]);
-  useRegisterAdminSave(save, dirty && !busy, 'Save team member');
+  useRegisterAdminSave(save, dirty, 'Save team member', busy);
 
   async function remove(member) {
     if (busy || !window.confirm(`Delete ${member.name} from the team?`)) return;
@@ -130,9 +137,22 @@ export default function TeamEditor({ uploadImage }) {
     }
   }
 
+  const visibleRows = rows.filter(
+    (member) =>
+      (groupFilter === 'all' || member.member_group === groupFilter) &&
+      (publicationFilter === 'all' || member.published === (publicationFilter === 'published')),
+  );
   return (
     <section className="admin-team-editor">
-      <h2>Meet the team</h2>
+      <div className="admin-team-heading">
+        <div>
+          <h2>People of JIC</h2>
+          <p>Founder members, management committee, trustees and staff.</p>
+        </div>
+        <a className="admin-button" href="/about#team" target="_blank" rel="noopener noreferrer">
+          View public profiles <ExternalLink size={16} aria-hidden="true" />
+        </a>
+      </div>
       {message && (
         <p className="admin-hint" role="status">
           {message}
@@ -171,6 +191,7 @@ export default function TeamEditor({ uploadImage }) {
               <input
                 ref={nameInput}
                 required
+                maxLength={120}
                 value={form.name}
                 placeholder="Full name"
                 onChange={(event) => setForm({ ...form, name: event.target.value })}
@@ -180,6 +201,7 @@ export default function TeamEditor({ uploadImage }) {
               <span className="jic-prompt">Title</span>
               <input
                 value={form.role_title}
+                maxLength={120}
                 placeholder="Role or title"
                 onChange={(event) => setForm({ ...form, role_title: event.target.value })}
               />
@@ -188,6 +210,7 @@ export default function TeamEditor({ uploadImage }) {
               <span className="jic-prompt">Description</span>
               <textarea
                 rows={3}
+                maxLength={4000}
                 value={form.bio}
                 placeholder="A short introduction"
                 onChange={(event) => setForm({ ...form, bio: event.target.value })}
@@ -209,6 +232,22 @@ export default function TeamEditor({ uploadImage }) {
                 ))}
               </select>
             </label>
+            <p className="admin-hint">
+              Use the person’s confirmed role and centre-approved introduction. Founder membership
+              and current committee roles should be checked against JIC’s records.
+            </p>
+            <details className="admin-team-preview">
+              <summary>Preview the public introduction</summary>
+              <article>
+                <h4>{form.name.trim() || 'Name'}</h4>
+                {form.role_title && <p className="admin-team-role">{form.role_title}</p>}
+                {form.bio && <p className="admin-team-bio">{form.bio}</p>}
+                <small>
+                  {TEAM_GROUPS.find((group) => group.value === form.member_group)?.label ||
+                    'Choose a team section'}
+                </small>
+              </article>
+            </details>
             <details>
               <summary>Display settings</summary>
               <label>
@@ -220,15 +259,18 @@ export default function TeamEditor({ uploadImage }) {
                   onChange={(event) => setForm({ ...form, sort_order: event.target.value })}
                 />
               </label>
-              <label className="admin-check">
-                <input
-                  type="checkbox"
-                  checked={form.published}
-                  onChange={(event) => setForm({ ...form, published: event.target.checked })}
-                />
-                Show on the website
-              </label>
             </details>
+            <label className="admin-check admin-team-publication">
+              <input
+                type="checkbox"
+                checked={form.published}
+                onChange={(event) => setForm({ ...form, published: event.target.checked })}
+              />
+              Publish this profile on the website
+            </label>
+            {!form.published && (
+              <p className="admin-hint">Saved as a draft until you switch on publication.</p>
+            )}
             <div className="admin-actions">
               <button
                 type="submit"
@@ -243,6 +285,7 @@ export default function TeamEditor({ uploadImage }) {
                 type="button"
                 className="admin-button"
                 onClick={() => {
+                  if (dirty && !window.confirm('Discard unsaved profile changes?')) return;
                   closeEditor();
                   setError('');
                 }}
@@ -263,8 +306,40 @@ export default function TeamEditor({ uploadImage }) {
               </button>
             </div>
           )}
+          <div className="admin-team-filters">
+            <label>
+              Team section
+              <select value={groupFilter} onChange={(event) => setGroupFilter(event.target.value)}>
+                <option value="all">All sections</option>
+                {TEAM_GROUPS.map((group) => (
+                  <option key={group.value} value={group.value}>
+                    {group.label} (
+                    {rows.filter((member) => member.member_group === group.value).length})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Publication
+              <select
+                value={publicationFilter}
+                onChange={(event) => setPublicationFilter(event.target.value)}
+              >
+                <option value="all">All profiles</option>
+                <option value="published">Published</option>
+                <option value="draft">Drafts</option>
+              </select>
+            </label>
+          </div>
+          {!loading && !loadError && !visibleRows.length && (
+            <p className="admin-hint">
+              {rows.length
+                ? 'No profiles match these filters.'
+                : 'Add a profile to begin. New profiles are saved as drafts so you can check the introduction and role before publication.'}
+            </p>
+          )}
           <div className="admin-team-grid">
-            {rows.map((member) => (
+            {visibleRows.map((member) => (
               <article key={member.id} className="admin-panel admin-team-card">
                 <div className="admin-profile-avatar">
                   {member.image_url ? (
@@ -315,6 +390,16 @@ export default function TeamEditor({ uploadImage }) {
               </span>
               <strong>Add team member</strong>
             </button>
+          </div>
+          <div className="admin-team-records">
+            <h3>Checking roles and history</h3>
+            <p>
+              Use JIC’s own records to confirm founder members and the current committee. The
+              charity register provides the charity’s trustee record.
+            </p>
+            <a href={JIC_PUBLIC_SOURCES.register} target="_blank" rel="noopener noreferrer">
+              Open the Charity Commission record <ExternalLink size={15} aria-hidden="true" />
+            </a>
           </div>
         </>
       )}

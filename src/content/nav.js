@@ -84,6 +84,7 @@ const SECTION_GROUPS = [
     children: [
       { name: 'Browse the Hub', path: '/services' },
       { name: 'Events & programmes', path: '/events' },
+      { name: 'Fajr Club', path: '/fajr-club' },
       { name: 'Support & Wellbeing', path: '/services/support' },
       { name: 'Marriage & Family', path: '/services/marriage-family' },
       { name: 'Skills & Careers', path: '/services/skills-careers' },

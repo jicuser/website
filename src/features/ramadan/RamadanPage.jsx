@@ -13,6 +13,7 @@ import SponsorshipKey from './SponsorshipKey';
 import SponsorshipRange from './SponsorshipRange';
 import SponsorshipTable from './SponsorshipTable';
 import useRamadanCalendar from './useRamadanCalendar';
+import RamadanHub from './RamadanHub';
 import SmartForm from '@/components/workspace/SmartForm';
 import '@/styles/workspace.css';
 import '@/styles/custom-forms.css';
@@ -166,6 +167,7 @@ export default function RamadanPage({ kind = null }) {
   }
   const title = kind ? RAMADAN_KINDS[kind] : 'Ramadan';
   const awaitingSeason = !state.loading && !state.error && !season;
+  if (!kind) return <RamadanHub state={state} />;
   return (
     <div className="booking-workspace sponsorship-page">
       <header>

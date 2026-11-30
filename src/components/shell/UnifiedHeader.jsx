@@ -52,7 +52,7 @@ export default function UnifiedHeader() {
   const installed = useInstalledApp();
   const { getContent } = useContent();
   const { user } = useAuth();
-  const accountLabel = user ? 'My portal' : 'Portal login';
+  const accountLabel = user ? 'My JIC' : 'Members & sign in';
   const addedPages = usePublishedPages();
   const menuGroups = visibleNavigation(PUBLIC_MENU_GROUPS, getContent, addedPages);
   const directoryGroups = compactMenuNavigation(menuGroups);

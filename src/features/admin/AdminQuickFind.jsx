@@ -47,7 +47,7 @@ export default function AdminQuickFind({ onChoose, active, disabled = false }) {
           <input
             ref={input}
             type="search"
-            placeholder="Search pages, forms, bookings…"
+            placeholder="Try timetable downloads, TV colours, sponsors…"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             autoComplete="off"
@@ -64,10 +64,13 @@ export default function AdminQuickFind({ onChoose, active, disabled = false }) {
               disabled={disabled}
               aria-current={active === item.id ? 'page' : undefined}
               onClick={() => {
-                if (active === item.id) {
+                if (active === item.id && !item.view && !item.tab) {
                   disclosure.current.open = false;
                   disclosure.current.querySelector('summary')?.focus();
-                } else onChoose(item.id);
+                } else {
+                  onChoose(item.id, { view: item.view, tab: item.tab });
+                  disclosure.current.open = false;
+                }
               }}
             >
               <span>

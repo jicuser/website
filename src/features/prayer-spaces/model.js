@@ -4,7 +4,7 @@ export const PRAYER_SPACE_CONFIG_KEY = 'prayer_space_appeal';
 export const PRAYER_SPACE_SHORT_PATH = '/space';
 export const PRAYER_SPACE_ASSETS = Object.freeze({
   current: '/images/prayer-spaces/hall-current.webp',
-  proposed: '/images/prayer-spaces/hall-proposed.webp',
+  proposed: '/images/prayer-spaces/hall-proposed-v2.webp',
   wudu: '/images/prayer-spaces/wudu-reference.webp',
 });
 export const PRAYER_SPACE_MATERIAL_KEYS = ['pillars', 'ceiling', 'carpet', 'qibla'];

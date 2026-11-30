@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadAdminOverview, summariseForms } from '../src/features/admin/overview.js';
 import { findAdminTasks, getAdminEntrySections } from '../src/features/admin/taskNavigation.js';
-import { ADMIN_SECTIONS, ADMIN_GROUPS } from '../src/content/adminNavigation.js';
+import { ADMIN_SECTIONS, ADMIN_GROUPS, canUseAdminSection } from '../src/content/adminNavigation.js';
 import { hasPermission } from '../supabase/functions/_shared/access.js';
 import {
   activityActionLabel,
@@ -214,7 +214,7 @@ test('malformed response totals stay unavailable instead of becoming an empty in
 
 test('every authorised staff role gets a home without gaining extra tools', () => {
   for (const [profile, ids] of [
-    [{ permissions: ['tv'] }, ['tv']],
+    [{ permissions: ['tv'] }, ['prayer_displays', 'tv']],
     [{ permissions: [], has_assigned_forms: true }, ['forms']],
     [{ permissions: ['forms_contact'] }, ['forms']],
     [{ permissions: ['media'] }, []],
@@ -225,7 +225,7 @@ test('every authorised staff role gets a home without gaining extra tools', () =
       tasks.map(({ id }) => id),
       ids,
     );
-    const available = ADMIN_SECTIONS.filter(({ permission }) => can(permission));
+    const available = ADMIN_SECTIONS.filter((section) => canUseAdminSection(section, can));
     const navigation = getAdminEntrySections(available.map(({ id }) => id));
     assert.equal(navigation.overviewSection, 'dashboard');
     assert.equal(navigation.defaultSection, 'dashboard');

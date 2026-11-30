@@ -29,6 +29,12 @@ test('profile drafts preserve editable details and leave database metadata behin
     published: false,
   });
   assert.equal(teamMemberDraft().image_url, '');
+  assert.equal(teamMemberDraft().published, false, 'new profiles start as drafts');
+  assert.equal(
+    teamMemberDraft({ published: true }).published,
+    true,
+    'published records stay published',
+  );
 });
 
 test('profile saves validate required details even when submitted from the global save button', () => {

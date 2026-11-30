@@ -27,6 +27,13 @@ export default function TvLayoutThumbnail({ layoutId, orientation, scene: suppli
             >
               {layer.type === 'brand' && <b>JIC</b>}
               {layer.type === 'clock' && <span>Clock</span>}
+              {layer.type === 'prayer-space' && (
+                <>
+                  <b>Fund a Prayer Space</b>
+                  <span className="tv-mini-glass" />
+                  <span>jicmasjid.org/space</span>
+                </>
+              )}
               {layer.type === 'ramadan' && (
                 <>
                   <b>

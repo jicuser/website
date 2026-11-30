@@ -31,6 +31,11 @@ export const TV_BOARD_LAYOUTS = [
     name: 'Daily Giving',
     description: 'Show the Ramadan Daily Giving sponsorship board.',
   },
+  {
+    id: 'prayer-space',
+    name: 'Prayer-space appeal',
+    description: 'Show a space filling as confirmed contributions are received, with a short appeal link.',
+  },
 ];
 
 export function tvBoardLayout(id, orientation = 'landscape') {
@@ -65,6 +70,8 @@ export function tvBoardLayout(id, orientation = 'landscape') {
           layer('poster', 52, 15, 45, 70),
           layer('next', 3, 88, 94, 7),
         ];
+  } else if (id === 'prayer-space') {
+    body = [layer('prayer-space', 3, portrait ? 11 : 15, 94, portrait ? 84 : 80)];
   } else if (['iftar', 'suhoor', 'daily-giving'].includes(id)) {
     const content = { ramadan_kind: id === 'daily-giving' ? 'daily' : id };
     body = [layer('ramadan', 3, portrait ? 11 : 15, 94, portrait ? 84 : 80, content)];

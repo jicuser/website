@@ -3,11 +3,9 @@ export const ADMIN_GROUPS = [
   'Workspace',
   'Forms & requests',
   'Website content',
-  'Prayer times',
-  'TV screens',
+  'Prayer & displays',
   'Livestream',
   'Hall bookings',
-  'Ramadan',
   'Finance & fundraising',
   'Staff & records',
 ];
@@ -67,8 +65,9 @@ export const ADMIN_SECTIONS = [
     id: 'prayer_space',
     name: 'Prayer-space appeal',
     permission: 'content',
+    anyPermissions: ['content', 'finance', 'fundraising'],
     group: 'Website content',
-    description: 'Edit the appeal, hall layout, campaign link and website landing page.',
+    description: 'Manage the appeal, hall layout, space sponsorships and landing page.',
     keywords: [
       'prayer space',
       'appeal',
@@ -80,6 +79,9 @@ export const ADMIN_SECTIONS = [
       'hall',
       'pillars',
       'carpet',
+      'anonymous',
+      'assigned',
+      'funded',
     ],
   },
   {
@@ -119,8 +121,18 @@ export const ADMIN_SECTIONS = [
     name: 'Team profiles',
     permission: 'team',
     group: 'Website content',
-    description: 'Edit the people shown on the Meet the Team page.',
-    keywords: ['staff', 'imam', 'photos'],
+    description:
+      'Manage founder, committee, trustee and staff profiles; preview before publishing.',
+    keywords: [
+      'staff',
+      'imam',
+      'photos',
+      'founder',
+      'committee',
+      'trustee',
+      'biography',
+      'profile',
+    ],
   },
   {
     id: 'projects',
@@ -143,20 +155,55 @@ export const ADMIN_SECTIONS = [
       ]
     : []),
   {
+    id: 'prayer_displays',
+    name: 'Prayer & display guide',
+    permission: 'prayer_times',
+    anyPermissions: ['prayer_times', 'tv', 'ramadan', 'content', 'finance', 'fundraising'],
+    group: 'Prayer & displays',
+    description: 'Find the right editor for times, downloads, Ramadan, appeals and TV screens.',
+    keywords: ['guide', 'workflow', 'connected', 'prayer', 'display', 'help'],
+  },
+  {
     id: 'prayer',
     name: 'Prayer times',
     permission: 'prayer_times',
-    group: 'Prayer times',
-    description: 'Update the timetable and Jummah times.',
-    keywords: ['edit', 'salah', 'namaz', 'jamaah', 'jumuah'],
+    group: 'Prayer & displays',
+    description: 'Edit daily or monthly times, Jummah, timetable colours and downloads.',
+    keywords: [
+      'edit',
+      'salah',
+      'namaz',
+      'jamaah',
+      'jumuah',
+      'timetable',
+      'month',
+      'pdf',
+      'print',
+      'download',
+      'wallpaper',
+      'design',
+      'colour',
+      'zawal',
+      'sunset',
+    ],
   },
   {
     id: 'tv',
     name: 'TV screens',
     permission: 'tv',
-    group: 'TV screens',
-    description: 'Choose each screen’s layout and posters, or start a presentation.',
-    keywords: ['display', 'boards', 'cast', 'tv'],
+    group: 'Prayer & displays',
+    description: 'Choose screen layouts, colours and rotation; show times, appeals or Ramadan.',
+    keywords: [
+      'display',
+      'boards',
+      'cast',
+      'tv',
+      'colours',
+      'theme',
+      'layout',
+      'rotation',
+      'poster',
+    ],
   },
   {
     id: 'livestream',
@@ -178,9 +225,17 @@ export const ADMIN_SECTIONS = [
     id: 'ramadan',
     name: 'Ramadan',
     permission: 'ramadan',
-    group: 'Ramadan',
+    group: 'Prayer & displays',
     description: 'Manage Iftar and Suhoor meal bookings, Daily Giving and screen displays.',
     keywords: ['iftar', 'suhoor', 'meal', 'sponsor', 'giving', 'donations'],
+  },
+  {
+    id: 'fajr_club',
+    name: 'Fajr Club',
+    permission: 'content',
+    group: 'Prayer & displays',
+    description: 'Edit the Fajr Club page, family journey and confirmed session details.',
+    keywords: ['fajr', 'morning', 'badges', 'children', 'campaign'],
   },
   {
     id: 'finance',
@@ -223,3 +278,9 @@ export const ADMIN_SECTIONS = [
     keywords: ['audit', 'history'],
   },
 ];
+
+/** Multi-area tools still enforce each action's permissions inside their editor. */
+export function canUseAdminSection(section, can) {
+  if (!section || typeof can !== 'function') return false;
+  return (section.anyPermissions || [section.permission]).some((permission) => can(permission));
+}

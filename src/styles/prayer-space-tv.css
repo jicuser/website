@@ -1,0 +1,183 @@
+.ps-tv-board {
+  container-type: size;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 2.2cqw 3cqw;
+  border: 1px solid var(--tv-border);
+  border-radius: 1.2cqw;
+  background: var(--tv-surface);
+  color: var(--tv-text);
+}
+.ps-tv-board header p {
+  color: var(--tv-accent);
+  margin: 0 0 0.6cqh;
+  font-size: 2.1cqh;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.ps-tv-board h2 {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-size: clamp(12px, 6.2cqh, 90px);
+  font-weight: 500;
+  line-height: 1.08;
+}
+.ps-tv-body {
+  display: grid;
+  grid-template-columns: 44% 56%;
+  min-height: 0;
+  align-items: center;
+}
+.ps-tv-glass {
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+.ps-tv-glass svg {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  overflow: visible;
+}
+.ps-tv-copy {
+  padding: 2cqw;
+  min-width: 0;
+}
+.ps-tv-space {
+  color: var(--tv-accent);
+  font-size: 3cqh;
+  font-weight: 700;
+  margin: 0 0 1cqh;
+}
+.ps-tv-amount {
+  margin: 0;
+  font-size: 7.6cqh;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.ps-tv-amount > span {
+  display: block;
+  font-size: 3.1cqh;
+  color: var(--tv-muted);
+  letter-spacing: 0;
+  margin-top: 1.2cqh;
+}
+.ps-tv-percent {
+  margin: 2cqh 0 0.8cqh;
+  font-size: 2.7cqh;
+  font-weight: 650;
+}
+.ps-tv-progress {
+  height: 1.5cqh;
+  border-radius: 99px;
+  background: var(--tv-raised);
+  overflow: hidden;
+}
+.ps-tv-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tv-accent);
+  transition: width 0.6s ease;
+}
+.ps-tv-remaining {
+  margin: 1.2cqh 0 2cqh;
+  font-size: 2.7cqh;
+  color: var(--tv-muted);
+}
+.ps-tv-sponsors {
+  margin: 0;
+  font-size: 2.9cqh;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.ps-tv-sponsors > span {
+  display: block;
+  font-size: 2.2cqh;
+  color: var(--tv-muted);
+  margin-bottom: 0.4cqh;
+}
+.ps-tv-copy h3 {
+  margin: 0;
+  font-size: 4.5cqh;
+  font-weight: 550;
+  line-height: 1.2;
+}
+.ps-tv-neutral {
+  color: var(--tv-muted);
+  font-size: 2.8cqh;
+  line-height: 1.4;
+}
+.ps-tv-board footer {
+  padding-top: 1.5cqh;
+  border-top: 1px solid var(--tv-border);
+  display: flex;
+  align-items: center;
+  gap: 3cqw;
+}
+.ps-tv-board footer strong {
+  color: var(--tv-accent);
+  font-size: 3.6cqh;
+  white-space: nowrap;
+}
+.ps-tv-board footer span {
+  color: var(--tv-muted);
+  font-size: 1.9cqh;
+  line-height: 1.4;
+  max-width: 55%;
+}
+.ps-tv-unavailable {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--tv-text);
+  font-size: 4cqw;
+}
+.ps-tv-board.is-portrait {
+  padding: 4cqw;
+}
+.ps-tv-board.is-portrait h2 {
+  font-size: 5.5cqh;
+}
+.ps-tv-board.is-portrait .ps-tv-body {
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.ps-tv-board.is-portrait .ps-tv-copy {
+  padding: 0 2cqw 2cqh;
+}
+.ps-tv-board.is-portrait .ps-tv-glass svg {
+  max-width: 75%;
+}
+.ps-tv-board.is-portrait .ps-tv-amount {
+  font-size: 6.2cqh;
+}
+.ps-tv-board.is-portrait .ps-tv-amount > span {
+  display: inline;
+  margin-left: 2cqw;
+  font-size: 2.5cqh;
+}
+.ps-tv-board.is-portrait .ps-tv-remaining {
+  margin-bottom: 1.2cqh;
+}
+.ps-tv-board.is-portrait footer {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7cqh;
+}
+.ps-tv-board.is-portrait footer span {
+  max-width: 100%;
+  font-size: 1.5cqh;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-tv-progress span {
+    transition: none;
+  }
+}

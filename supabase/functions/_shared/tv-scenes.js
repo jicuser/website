@@ -13,6 +13,7 @@ export const SOURCE_TYPES = [
   ['state', 'Preset content'],
   ['text', 'Text / notice'],
   ['ramadan', 'Meal sponsorships'],
+  ['prayer-space', 'Prayer-space appeal'],
 ];
 export const INPUT_SLOTS = ['input-1', 'input-2', 'input-3', 'input-4'];
 export const MAX_SCENES = 6;

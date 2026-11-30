@@ -5,6 +5,7 @@ export const TV_EVERYDAY_SCENES = [
   { id: 'iftar', name: 'Iftar sponsorships' },
   { id: 'suhoor', name: 'Suhoor sponsorships' },
   { id: 'daily-giving', name: 'Daily Giving' },
+  { id: 'prayer-space', name: 'Prayer-space appeal' },
 ];
 export const DEFAULT_TV_EVERYDAY_DISPLAY = {
   mode: 'fixed',
@@ -71,13 +72,13 @@ export function tvChangingContentRect(layers) {
 export function validateTvEverydayDisplay(value, layouts) {
   if (!object(value)) throw new Error('Choose valid everyday display settings.');
   if (value.rotation !== undefined && !Array.isArray(value.rotation))
-    throw new Error('Choose one to four scenes for the rotation.');
+    throw new Error('Choose one to five scenes for the rotation.');
   const programme = normaliseTvEverydayDisplay(value);
   if (!['fixed', 'rotation'].includes(programme.mode))
     throw new Error('Choose a fixed everyday display or a scene rotation.');
   if (!sceneName(programme.fixed_scene)) throw new Error('Choose a valid fixed scene.');
-  if (!Array.isArray(programme.rotation) || !programme.rotation.length || programme.rotation.length > 4)
-    throw new Error('Choose one to four scenes for the rotation.');
+  if (!Array.isArray(programme.rotation) || !programme.rotation.length || programme.rotation.length > TV_EVERYDAY_SCENES.length)
+    throw new Error('Choose one to five scenes for the rotation.');
   const kinds = new Set();
   const rotation = programme.rotation.map((item) => {
     if (!object(item) || !sceneName(item.kind) || kinds.has(item.kind))
@@ -133,15 +134,18 @@ export function resolveTvEverydayScene(settings, standby, now, orientation) {
   const persistent = tvPersistentLayers(programme, standby, orientation);
   if (kind !== 'classic' && persistent.length) {
     const area = tvChangingContentRect(persistent);
-    let contentId = 'everyday-ramadan';
+    const contentPrefix = kind === 'prayer-space' ? 'everyday-prayer-space' : 'everyday-ramadan';
+    let contentId = contentPrefix;
     for (let suffix = 1; persistent.some((layer) => layer.id === contentId); suffix++)
-      contentId = `everyday-ramadan-${suffix}`;
+      contentId = `${contentPrefix}-${suffix}`;
     // The shared validator requires clear space. Keep the saved layout as a safe
     // fallback if an older client supplies an incomplete draft while editing.
     scene = area ? {
       ...scene,
       layers: [
-        { id: contentId, type: 'ramadan', ramadan_kind: kind === 'daily-giving' ? 'daily' : kind, ...area },
+        kind === 'prayer-space'
+          ? { id: contentId, type: 'prayer-space', ...area }
+          : { id: contentId, type: 'ramadan', ramadan_kind: kind === 'daily-giving' ? 'daily' : kind, ...area },
         ...persistent,
       ],
     } : standby;

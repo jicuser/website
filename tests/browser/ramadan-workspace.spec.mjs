@@ -204,7 +204,7 @@ test('phone bookings show readable rows and expand private details while Setup s
   await expect(newSponsor.getByLabel('Amount (£)', { exact: true })).toHaveValue('200');
   await newSponsor.getByRole('button', { name: 'Close', exact: true }).click();
 
-  await workspace.getByRole('button', { name: 'Setup', exact: true }).click();
+  await workspace.getByRole('button', { name: 'Dates & amounts', exact: true }).click();
   await expect(workspace.getByLabel('First UK date · 1 Ramadan')).toHaveValue(
     state.season.start_date,
   );

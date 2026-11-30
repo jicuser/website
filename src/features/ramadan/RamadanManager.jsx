@@ -9,6 +9,7 @@ import SponsorshipBookings from './SponsorshipBookings';
 import SponsorshipEditor from './SponsorshipEditor';
 import RamadanOptions from './RamadanOptions';
 import RamadanSetup from './RamadanSetup';
+import RamadanProgrammeEditor from './RamadanProgrammeEditor';
 import { daysInRange, fullDate, seasonDays, seasonLength } from '@/lib/bookingCalendar';
 import { collectPages } from '@/lib/formDownloads';
 import { printTable } from '@/lib/printTable';
@@ -45,7 +46,7 @@ const blankSponsor = {
 };
 const mealLabels = { iftar: 'Iftar', suhoor: 'Suhoor', daily: 'Daily Giving' };
 
-export default function RamadanManager() {
+export default function RamadanManager({ initialTask = 'bookings' }) {
   const auth = useAuth(),
     allowed = auth.can('ramadan');
   const [seasons, setSeasons] = useState([]),
@@ -53,7 +54,12 @@ export default function RamadanManager() {
     [seasonsLoading, setSeasonsLoading] = useState(true),
     [records, setRecords] = useState([]),
     [setup, setSetup] = useState(blankSeason),
-    [task, setTask] = useState('bookings'),
+    [task, setTask] = useState(() =>
+      ['bookings', 'setup', 'programme', 'visibility'].includes(initialTask)
+        ? initialTask
+        : 'bookings',
+    ),
+    [programmeDirty, setProgrammeDirty] = useState(false),
     [kind, setKind] = useState('iftar'),
     [daySettings, setDaySettings] = useState([]),
     [selected, setSelected] = useState(''),
@@ -324,7 +330,11 @@ export default function RamadanManager() {
               <select
                 value={seasonId}
                 disabled={busy}
-                onChange={(event) => setSeasonId(event.target.value)}
+                onChange={(event) => {
+                  if (programmeDirty && !window.confirm('Discard unsaved programme changes?'))
+                    return;
+                  setSeasonId(event.target.value);
+                }}
               >
                 {seasons.map((value) => (
                   <option key={value.id} value={value.id}>
@@ -344,7 +354,8 @@ export default function RamadanManager() {
         <nav className="sponsorship-task-nav" aria-label="Ramadan tasks">
           {[
             ['bookings', 'Bookings'],
-            ['setup', 'Setup'],
+            ['programme', 'Page & programme'],
+            ['setup', 'Dates & amounts'],
             ['visibility', 'Website & screens'],
           ].map(([value, label]) => (
             <button
@@ -352,7 +363,11 @@ export default function RamadanManager() {
               key={value}
               aria-pressed={task === value}
               disabled={busy}
-              onClick={() => setTask(value)}
+              onClick={() => {
+                if (value === task) return;
+                if (programmeDirty && !window.confirm('Discard unsaved programme changes?')) return;
+                setTask(value);
+              }}
             >
               {label}
             </button>
@@ -362,6 +377,17 @@ export default function RamadanManager() {
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
       {seasonsLoading && <p role="status">Loading Ramadan…</p>}
+      {task === 'programme' && season && (
+        <RamadanProgrammeEditor
+          key={season.id}
+          season={season}
+          onSaved={loadSeasons}
+          onDirty={setProgrammeDirty}
+        />
+      )}
+      {task === 'programme' && !season && !seasonsLoading && (
+        <p>Add a Ramadan in Dates & amounts, then enter the programme here.</p>
+      )}
       {task === 'setup' && !seasonsLoading && (
         <RamadanSetup
           setup={setup}

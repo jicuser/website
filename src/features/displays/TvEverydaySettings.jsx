@@ -19,6 +19,7 @@ const labels = {
   'poster-next': 'Poster',
   text: 'Text notice',
   ramadan: 'Sponsorship board',
+  'prayer-space': 'Prayer-space appeal',
 };
 const durations = (value) =>
   [...new Set([10, 15, 20, 30, 60, 90, 120, 180, 300, value])].sort((a, b) => a - b);
@@ -80,7 +81,7 @@ export default function TvEverydaySettings({ settings, screenId, onChange, disab
       </div>
       <div className="tv-everyday-modes" role="group" aria-label="Everyday display mode">
         {[
-          ['fixed', 'Keep one scene', 'A timetable or sponsorship board'],
+          ['fixed', 'Keep one scene', 'A timetable, appeal or sponsorship board'],
           ['rotation', 'Rotate scenes', 'Change scenes in a repeating order'],
         ].map(([id, name, description]) => (
           <button

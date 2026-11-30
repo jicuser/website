@@ -26,6 +26,7 @@ const contentTypes = [
   ['clock', 'Clock'],
   ['text', 'Text notice'],
   ['ramadan', 'Meal sponsorships'],
+  ['prayer-space', 'Prayer-space appeal'],
 ];
 const typeOf = (layer) =>
   layer.type === 'input'

@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { layerStyle, layerImageStyle } from '../../../supabase/functions/_shared/tv-scenes.js';
 import TvMediaPanel from '@/components/tv/TvMediaPanel';
 import PrayerWidget from './PrayerWidget';
 import RamadanBoard from '@/features/ramadan/RamadanBoard';
 import { tvBoardLayoutId } from '@/lib/tvBoardLayouts';
 import { tvThemeId, tvThemeStyle } from '../../../supabase/functions/_shared/tv-themes.js';
+const PrayerSpaceTvBoard = lazy(() => import('./PrayerSpaceTvBoard'));
 
 function VideoContent({ url, stream, muted, title }) {
   const video = useRef(null);
@@ -124,6 +125,13 @@ export default function SceneCanvas({
                   kind={layer.ramadan_kind}
                   portrait={tv.settings.display_orientation === 'portrait'}
                 />
+              ) : layer.type === 'prayer-space' ? (
+                <Suspense fallback={<div className="jic-tv-empty">Fund a Prayer Space</div>}>
+                  <PrayerSpaceTvBoard
+                    now={now}
+                    portrait={tv.settings.display_orientation === 'portrait'}
+                  />
+                </Suspense>
               ) : layer.type === 'clock' ? (
                 <div className="scene-clock">
                   {boardLayout && (

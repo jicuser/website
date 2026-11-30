@@ -153,6 +153,14 @@
 .about-team-group {
   margin-top: 20px;
 }
+.about-history-source {
+  display: inline-block;
+  color: var(--jic-gold-strong);
+  font-size: 0.75rem;
+  text-underline-offset: 3px;
+  margin-top: 8px;
+  line-height: 1.5;
+}
 .about-team-group > h3 {
   display: flex;
   align-items: center;

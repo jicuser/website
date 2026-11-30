@@ -4,7 +4,7 @@ import { AdminSaveProvider } from '@/context/AdminSaveContext';
 import Tasks, { Notifications } from '@/components/workspace/Tasks';
 import { portalArea, portalAreas, portalSearch } from './model';
 import usePortalData from './usePortalData';
-import PortalHome from './PortalHome';
+import MemberHome from './MemberHome';
 import FamilyDashboard from './FamilyDashboard';
 const Learning = lazy(() => import('@/components/workspace/Learning'));
 const Manage = lazy(() => import('@/components/workspace/Manage'));
@@ -59,20 +59,21 @@ export default function PortalWorkspace({ auth }) {
       </nav>
       {failures.length > 0 && (
         <p role="alert" className="workspace-card">
-          Some records could not be loaded. You can still use the information shown. Select
-          Refresh to try again.
+          Some records could not be loaded. You can still use the information shown. Select Refresh
+          to try again.
         </p>
       )}
       {actionError && <p role="alert">{actionError}</p>}
       <Suspense fallback={<p role="status">Opening your area…</p>}>
         {area === 'home' && (
-          <PortalHome
-            data={data}
+          <MemberHome
             auth={auth}
-            params={params}
-            areas={areas}
-            busy={busy}
-            failures={failures}
+            learningAvailable
+            onSignOut={() =>
+              auth
+                .signOut()
+                .catch(() => setActionError('Sign out could not be confirmed. Please try again.'))
+            }
           />
         )}
         {area === 'family' && (

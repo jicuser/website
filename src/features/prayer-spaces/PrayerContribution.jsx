@@ -5,7 +5,7 @@ import { CAMPAIGN_PURPOSE } from '@/features/operations/model';
 import PrayerSpaceDialog from './PrayerSpaceDialog';
 import { formatPrayerMoney } from './giving';
 
-export default function PrayerContribution({ amountPence, giving, onClose }) {
+export default function PrayerContribution({ amountPence, giving, spaceId, onClose }) {
   return (
     <PrayerSpaceDialog title="Your contribution" onClose={onClose}>
       <p className="ps-dialog-amount">{formatPrayerMoney(amountPence)}</p>
@@ -14,6 +14,13 @@ export default function PrayerContribution({ amountPence, giving, onClose }) {
       </p>
       <p>Make your transfer through your banking app using the details below.</p>
       <BankDetails reference={giving.reference} />
+      {spaceId && giving.campaign && (
+        <p className="ps-space-transfer-note">
+          <strong>Your selected space: {spaceId}.</strong> Keep the bank reference shown above. When
+          confirming your contribution with JIC, mention {spaceId} so the team can match the
+          received donation to this space. Choosing a space does not reserve it.
+        </p>
+      )}
       <p className="ps-payment-note">{CAMPAIGN_PURPOSE}</p>
       {giving.campaign && (
         <p className="ps-payment-note">

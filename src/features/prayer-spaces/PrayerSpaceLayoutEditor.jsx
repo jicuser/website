@@ -101,6 +101,7 @@ export default function PrayerSpaceLayoutEditor({ value, onChange }) {
         width: 1.6,
         height: Math.min(2.3, layout.height),
         leaves: 2,
+        swing: 'inward',
         approachDepth: 1.5,
         approachPadding: 0.3,
       },
@@ -201,6 +202,40 @@ export default function PrayerSpaceLayoutEditor({ value, onChange }) {
             />
           )}
         </div>
+      </details>
+      <details className="ps-editor-disclosure">
+        <summary>Front wall & glazed lobby</summary>
+        <p className="ops-help">
+          Match the short angled corner at the front right. Measure how far the diagonal cuts along
+          the front and right walls. Set both to zero for a square corner.
+        </p>
+        <div className="ps-editor-grid ps-editor-grid--three">
+          <Measurement
+            label="Corner cut along front wall"
+            value={value.frontRightChamferWidth}
+            max={3}
+            error={errors.frontRightChamferWidth}
+            onChange={(next) => change('frontRightChamferWidth', next)}
+          />
+          <Measurement
+            label="Corner cut along right wall"
+            value={value.frontRightChamferDepth}
+            max={3}
+            error={errors.frontRightChamferDepth}
+            onChange={(next) => change('frontRightChamferDepth', next)}
+          />
+          <Measurement
+            label="Glazed lobby depth · 0 hides it"
+            value={value.conservatoryDepth}
+            max={6}
+            error={errors.conservatoryDepth}
+            onChange={(next) => change('conservatoryDepth', next)}
+          />
+        </div>
+        <p className="ops-help">
+          The glazed lobby is shown beyond the front double doors. It is separate from the numbered
+          prayer spaces.
+        </p>
       </details>
       <details className="ps-editor-disclosure">
         <summary>Pillars · {value.pillars.length}</summary>
@@ -382,6 +417,17 @@ export default function PrayerSpaceLayoutEditor({ value, onChange }) {
                   >
                     <option value="1">Single door</option>
                     <option value="2">Double door</option>
+                  </select>
+                </Field>
+                <Field label="Opens towards">
+                  <select
+                    value={door.swing || 'inward'}
+                    onChange={(event) => updateItem('doors', index, 'swing', event.target.value)}
+                  >
+                    <option value="inward">Into the prayer hall</option>
+                    <option value="outward">
+                      {door.wall === 'front' ? 'Into the glazed lobby' : 'Out of the prayer hall'}
+                    </option>
                   </select>
                 </Field>
               </div>
