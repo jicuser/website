@@ -37,9 +37,10 @@ async function openTimetable(page) {
   await page.getByRole('button', { name: 'View full month', exact: true }).click();
   const grid = page.locator('.monthly-timetable-grid');
   await expect(grid.getByRole('columnheader', { name: 'Zawal', exact: true })).toBeVisible();
-  await expect(grid.locator('td.monthly-timetable-column-zawal[title="11:46 AM"]')).toHaveText(
-    '11:4611:46 AM',
-  );
+  const zawal = grid.locator('td.monthly-timetable-column-zawal[title="11:46 AM"]');
+  await expect(zawal.locator('[aria-hidden="true"]')).toHaveText('11:46 AM');
+  await expect(zawal.locator('.sr-only')).toHaveText('11:46 AM');
+  await expect(zawal).toHaveAccessibleName('11:46 AM');
   await expect(
     page.getByRole('button', { name: 'Preview phone wallpaper', exact: true }),
   ).toBeVisible();

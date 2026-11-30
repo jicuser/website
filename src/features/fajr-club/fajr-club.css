@@ -119,6 +119,50 @@
   gap: 12px;
   margin-top: 28px;
 }
+.fajr-hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 22px;
+  margin-top: 12px;
+}
+.fajr-hero-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  color: #e8d2af;
+  font-size: 12px;
+  text-underline-offset: 4px;
+}
+#fajr-times {
+  scroll-margin-top: 90px;
+}
+#fajr-times:focus-visible {
+  outline: 3px solid #f0c993;
+  outline-offset: 4px;
+}
+.fajr-account-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 24px;
+  padding: 18px 20px;
+  border-radius: 12px;
+  background: #edf1eb;
+  color: #365a60;
+}
+.fajr-account-next > svg {
+  flex-shrink: 0;
+}
+.fajr-account-next > p {
+  flex: 1 1 230px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.fajr-account-next > a {
+  min-height: 44px;
+}
 .fajr-button {
   border: 1px solid #153e49;
   border-radius: 9px;

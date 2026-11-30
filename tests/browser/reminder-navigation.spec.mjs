@@ -81,14 +81,17 @@ test('home shortcuts fit small phones and the prayer card opens the timetable', 
   await expect(dock).toHaveCount(0);
   expect(
     await page.locator('.jic-home-prayer').evaluate((node) => node.getBoundingClientRect().height),
-  ).toBeLessThan(240);
-  await page.locator('.jic-mobile-prayer-content').click();
+  ).toBeLessThan(500);
+  await page
+    .getByRole('complementary', { name: 'Daily prayer timetable' })
+    .getByRole('link', { name: 'Full timetable', exact: true })
+    .click();
   await expect(page).toHaveURL('/prayer-times');
   await expect(page.getByRole('heading', { name: 'Salah times', exact: true })).toBeVisible();
   await expect(details).toBeHidden();
   await page
-    .getByRole('navigation', { name: 'Quick navigation' })
-    .getByRole('button', { name: 'Home' })
+    .getByRole('banner')
+    .getByRole('link', { name: 'Jamatia Islamic Centre home', exact: true })
     .click();
   await expect(page).toHaveURL('/');
   await expect(page.locator('.jic-hero')).toBeVisible();
@@ -97,11 +100,16 @@ test('home shortcuts fit small phones and the prayer card opens the timetable', 
     page.locator('.jic-hero').getByRole('link', { name: /My account|Sign in|portal/i }),
   ).toHaveCount(0);
   await expect(
-    page.locator('.jic-home-prayer').getByRole('link', { name: 'Set up Salah alerts' }),
+    page.locator('.jic-home-prayer').getByRole('link', { name: 'Salah alerts', exact: true }),
   ).toHaveAttribute('href', '/prayer-times/reminders');
   await expect(page.locator('.jic-header-portal')).toHaveCount(0);
-  await page.locator('.jic-menu-word').click();
-  await expect(page.locator('.jic-menu-account')).toHaveAttribute('href', '/portal');
+  await page.getByRole('button', { name: 'Open navigation menu', exact: true }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'Navigation menu' }).getByRole('link', {
+      name: 'Members & sign in',
+      exact: true,
+    }),
+  ).toHaveAttribute('href', '/portal');
   await page.keyboard.press('Escape');
 
   for (const width of [320, 390, 767]) {
@@ -113,18 +121,20 @@ test('home shortcuts fit small phones and the prayer card opens the timetable', 
       const prayer = document.querySelector('.jic-home-prayer').getBoundingClientRect();
       return {
         firstLinks: links.slice(0, 2).map((link) => link.getAttribute('href')),
-        servicesVisible: links.slice(0, 2).every((link) => {
-          const box = link.getBoundingClientRect();
-          return box.top >= 0 && box.bottom < innerHeight;
-        }),
-        servicesBeforePrayer: nav.getBoundingClientRect().bottom < prayer.top,
+        servicesAfterPrayer: nav.getBoundingClientRect().top >= prayer.bottom,
+        gap: nav.getBoundingClientRect().top - prayer.bottom,
+        height: nav.getBoundingClientRect().height,
+        tapTargets: links.every((link) => link.getBoundingClientRect().height >= 44),
       };
     });
     expect(servicePositions.firstLinks).toEqual(['/funerals', '/services/nikah']);
-    expect(servicePositions.servicesVisible, 'Janazah and Nikah visible without scrolling').toBe(
-      true,
-    );
-    expect(servicePositions.servicesBeforePrayer).toBe(true);
+    expect(
+      servicePositions.servicesAfterPrayer,
+      'Today’s Salah leads directly into the service shortcuts',
+    ).toBe(true);
+    expect(servicePositions.gap).toBeLessThanOrEqual(24);
+    expect(servicePositions.height).toBeLessThanOrEqual(160);
+    expect(servicePositions.tapTargets).toBe(true);
     const overflow = await page
       .locator('.jic-home-shortcuts')
       .evaluate(
@@ -146,7 +156,7 @@ test('home shortcuts fit small phones and the prayer card opens the timetable', 
   await expect(page).toHaveURL('/funerals');
 });
 
-test('desktop timetable stays compact and links to the next congregation', async ({
+test('desktop timetable keeps both time rows and the next prayer together', async ({
   page,
 }, testInfo) => {
   await page.clock.setFixedTime(new Date('2026-10-15T09:00:00Z'));
@@ -157,17 +167,23 @@ test('desktop timetable stays compact and links to the next congregation', async
     const dock = page.locator('.jic-home-prayer');
     await expect(page.locator('#jic-prayer-dock')).toHaveCount(0);
     await expect(dock).toBeVisible();
-    await expect(dock.locator('.jic-mini-prayer:not(.jic-mini-prayer-labels)')).toHaveCount(5);
-    await expect(dock.locator('.jic-mini-prayer.is-next')).toContainText('Dhuhr');
-    await expect(dock.locator('.jic-home-prayer-main')).toContainText('Dhuhr');
+    await expect(dock.getByRole('columnheader')).toHaveCount(6);
+    await expect(dock.getByRole('rowheader')).toHaveText(['Begins', 'Jamaat']);
+    await expect(dock.locator('thead [data-upcoming="true"]')).toContainText('Dhuhr');
+    await expect(dock.getByRole('region', { name: 'Next prayer', exact: true })).toContainText(
+      'Dhuhr',
+    );
+    await expect(
+      dock.getByRole('region', { name: 'Next prayer', exact: true }).locator('.prayer-clock'),
+    ).toHaveText(['1:05 PM', '1:30 PM']);
     const sizes = await dock.evaluate((node) => ({
       height: node.getBoundingClientRect().height,
       overflow: document.documentElement.scrollWidth > innerWidth + 1,
-      linksFit: [...node.querySelectorAll('.jic-mini-prayer:not(.jic-mini-prayer-labels)')].every(
+      linksFit: [...node.querySelectorAll('.jic-card-links > a')].every(
         (link) => link.scrollWidth <= link.clientWidth + 1,
       ),
     }));
-    expect(sizes.height).toBeLessThan(240);
+    expect(sizes.height).toBeLessThan(425);
     expect(sizes.overflow).toBe(false);
     expect(sizes.linksFit).toBe(true);
     if (width === 1440)
@@ -180,7 +196,10 @@ test('Nikah and Salah alert setup open the intended public pages', async ({ page
   await page.locator('.jic-home-shortcuts').getByRole('link', { name: /Nikah/ }).click();
   await expect(page).toHaveURL('/services/nikah');
   await page.goto('/');
-  await page.locator('.jic-home-prayer').getByRole('link', { name: 'Set up Salah alerts' }).click();
+  await page
+    .locator('.jic-home-prayer')
+    .getByRole('link', { name: 'Salah alerts', exact: true })
+    .click();
   await expect(page).toHaveURL('/prayer-times/reminders');
   await expect(page.getByRole('heading', { name: 'Salah alerts', exact: true })).toBeVisible();
   await expect(
@@ -229,8 +248,15 @@ test('mobile footer stays uncovered and Home returns to the prayer card', async 
 }, testInfo) => {
   await setup(page);
   await expect(
-    page.getByRole('navigation', { name: 'Quick navigation' }).getByRole('button'),
-  ).toHaveCount(1);
+    page
+      .getByRole('navigation', { name: 'Quick navigation' })
+      .getByRole('button', { name: 'Open navigation menu', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole('banner')
+      .getByRole('link', { name: 'Jamatia Islamic Centre home', exact: true }),
+  ).toBeVisible();
   await page.locator('.jic-site-footer').scrollIntoViewIfNeeded();
   const dock = page.locator('#jic-prayer-dock');
   await expect(dock).toHaveCount(0);
@@ -244,8 +270,8 @@ test('mobile footer stays uncovered and Home returns to the prayer card', async 
   expect(new Set(iconPositions).size).toBe(1);
   await page.screenshot({ path: testInfo.outputPath('compact-mobile-footer.png') });
   await page
-    .getByRole('navigation', { name: 'Quick navigation' })
-    .getByRole('button', { name: 'Home', exact: true })
+    .getByRole('banner')
+    .getByRole('link', { name: 'Jamatia Islamic Centre home', exact: true })
     .click();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   await expect(dock).toHaveCount(0);
@@ -265,13 +291,16 @@ test('Home cancels a prayer timetable navigation while its page is still loading
     await route.continue();
   });
   const loading = page.waitForRequest('**/src/pages/PrayerTimesPage.jsx*');
-  await page.locator('.jic-mobile-prayer-content').click();
+  await page
+    .getByRole('complementary', { name: 'Daily prayer timetable' })
+    .getByRole('link', { name: 'Full timetable', exact: true })
+    .click();
   await loading;
   await expect(page).toHaveURL('/prayer-times');
   try {
     await page
-      .getByRole('navigation', { name: 'Quick navigation' })
-      .getByRole('button', { name: 'Home', exact: true })
+      .getByRole('banner')
+      .getByRole('link', { name: 'Jamatia Islamic Centre home', exact: true })
       .click();
     await expect(page).toHaveURL('/');
   } finally {
@@ -280,7 +309,9 @@ test('Home cancels a prayer timetable navigation while its page is still loading
   await expect(page.locator('.jic-hero')).toBeVisible();
 });
 
-test('header Menu stays open until a slow Prayer Times route is ready', async ({ page }) => {
+test('the navigation menu closes while a slow destination keeps the current page usable', async ({
+  page,
+}) => {
   await setup(page);
   let releaseChunk;
   const gate = new Promise((resolve) => {
@@ -290,13 +321,19 @@ test('header Menu stays open until a slow Prayer Times route is ready', async ({
     await gate;
     await route.continue();
   });
-  await page.getByRole('banner').getByRole('button', { name: 'Menu', exact: true }).click();
+  const trigger = page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Open navigation menu', exact: true });
+  await trigger.click();
   const menu = page.getByRole('dialog', { name: 'Navigation menu' });
   const loading = page.waitForRequest('**/src/pages/PrayerTimesPage.jsx*');
-  await menu.getByRole('link', { name: 'Salah Times', exact: true }).click();
+  await menu.getByRole('link', { name: 'Salah timetable', exact: true }).click();
   await loading;
   try {
-    await expect(menu).toBeVisible();
+    await expect(menu).toBeHidden();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(trigger).toBeFocused();
+    await expect(page.locator('.jic-hero')).toBeVisible();
     await expect(page.locator('.jic-page-loading')).toHaveCount(0);
   } finally {
     releaseChunk();
@@ -311,10 +348,13 @@ test('Prayer Times shows already loaded times without another loading flash', as
   const api = await setup(page);
   api.hold();
   try {
-    await page.getByRole('banner').getByRole('button', { name: 'Menu', exact: true }).click();
+    await page
+      .getByRole('banner')
+      .getByRole('button', { name: 'Open navigation menu', exact: true })
+      .click();
     await page
       .getByRole('dialog', { name: 'Navigation menu' })
-      .getByRole('link', { name: 'Salah Times', exact: true })
+      .getByRole('link', { name: 'Salah timetable', exact: true })
       .click();
     await expect(page).toHaveURL('/prayer-times');
     await expect(page.getByRole('heading', { name: 'Salah times', exact: true })).toBeVisible({
@@ -322,7 +362,7 @@ test('Prayer Times shows already loaded times without another loading flash', as
     });
     await expect(
       page.getByRole('table', { name: /prayer starts and Jamaat times, 12-hour clock/ }),
-    ).toContainText('05:15');
+    ).toContainText('5:15 AM');
     await page.screenshot({ path: testInfo.outputPath('prayer-times.png') });
     const views = page.getByRole('navigation', { name: 'Salah timetable views' });
     await expect(views.getByRole('link')).toHaveText(['Today', 'Month']);
@@ -343,7 +383,7 @@ test('Prayer Times shows already loaded times without another loading flash', as
     });
     await expect(
       page.getByRole('table', { name: /prayer starts and Jamaat times, 12-hour clock/ }),
-    ).toContainText('05:15');
+    ).toContainText('5:15 AM');
   } finally {
     api.release();
   }
@@ -351,7 +391,10 @@ test('Prayer Times shows already loaded times without another loading flash', as
 
 test('selecting the current page still closes the header Menu', async ({ page }) => {
   await setup(page);
-  await page.getByRole('banner').getByRole('button', { name: 'Menu', exact: true }).click();
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Open navigation menu', exact: true })
+    .click();
   const menu = page.getByRole('dialog', { name: 'Navigation menu' });
   await menu.getByRole('link', { name: 'Home', exact: true }).click();
   await expect(menu).toBeHidden({ timeout: 500 });
@@ -377,23 +420,26 @@ test('the daily reminder follows home scrolling and yields to the Salah workspac
   const reminderTop = await reminder.evaluate((node) => node.getBoundingClientRect().top);
   expect(reminderTop).toBeGreaterThanOrEqual(0);
   expect(reminderTop).toBeLessThan(100);
-  await page.getByRole('banner').getByRole('button', { name: 'Menu', exact: true }).click();
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Open navigation menu', exact: true })
+    .click();
   await page
     .locator('#jic-site-menu')
-    .getByRole('link', { name: 'Salah Times', exact: true })
+    .getByRole('link', { name: 'Salah timetable', exact: true })
     .click();
   await expect(page.getByRole('heading', { name: 'Salah times', exact: true })).toBeVisible();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   await expect(reminder).toHaveCount(0);
   await page
-    .getByRole('navigation', { name: 'Quick navigation' })
-    .getByRole('button', { name: 'Home', exact: true })
+    .getByRole('banner')
+    .getByRole('link', { name: 'Jamatia Islamic Centre home', exact: true })
     .click();
   await expect(reminder).toHaveCSS('opacity', '1', { timeout: 100 });
 });
 
 for (const theme of ['light', 'dark']) {
-  test(`daily reminder is compact and transparent in ${theme} mode with a high-contrast fallback`, async ({
+  test(`daily reminder stays unboxed in ${theme} mode and readable without effects in high contrast`, async ({
     page,
   }) => {
     await page.addInitScript((mode) => {
@@ -418,8 +464,36 @@ for (const theme of ['light', 'dark']) {
     }
     await page.emulateMedia({ contrast: 'more', reducedMotion: 'reduce' });
     await expect(reminder).toHaveCSS('backdrop-filter', 'none');
-    const background = await reminder.evaluate((node) => getComputedStyle(node).backgroundColor);
-    expect(Number(background.match(/[\d.]+/g)?.[3] ?? 1)).toBe(1);
+    const contrast = await reminder.evaluate((node) => {
+      const route = node.closest('.jic-public-route');
+      const parse = (value) => value.match(/[\d.]+/g).map(Number);
+      const background = parse(getComputedStyle(route).backgroundColor);
+      const luminance = (rgb) =>
+        rgb
+          .slice(0, 3)
+          .map((channel) => {
+            const value = channel / 255;
+            return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+          })
+          .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+      const ratio = (color) => {
+        const levels = [luminance(parse(color)), luminance(background)].sort((a, b) => b - a);
+        return (levels[0] + 0.05) / (levels[1] + 0.05);
+      };
+      return {
+        canvasAlpha: background[3] ?? 1,
+        quote: ratio(getComputedStyle(node.querySelector('p')).color),
+        source: ratio(getComputedStyle(node.querySelector('small')).color),
+        halo: getComputedStyle(node.querySelector('p'), '::before').display,
+        photo: getComputedStyle(route.querySelector('.jic-page-backdrop')).display,
+      };
+    });
+    // The quote is deliberately unboxed; the opaque page and removed photo/halo provide contrast.
+    expect(contrast.canvasAlpha).toBe(1);
+    expect(contrast.quote).toBeGreaterThanOrEqual(7);
+    expect(contrast.source).toBeGreaterThanOrEqual(4.5);
+    expect(contrast.halo).toBe('none');
+    expect(contrast.photo).toBe('none');
     const duration = await page
       .locator('.jic-daily-reminder')
       .evaluate((node) => Number.parseFloat(getComputedStyle(node).transitionDuration));

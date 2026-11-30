@@ -77,7 +77,7 @@ for (const width of [320, 390]) {
             const title = node.querySelector('strong');
             return (
               rect.height >= 44 &&
-              rect.height <= 60 &&
+              rect.height <= 80 &&
               title.scrollWidth <= title.clientWidth + 1 &&
               title.getBoundingClientRect().height <=
                 parseFloat(getComputedStyle(title).lineHeight) + 1
@@ -85,21 +85,24 @@ for (const width of [320, 390]) {
           }),
         ),
       ).toBe(true);
-      const card = page.getByRole('complementary', { name: 'Prayer and radio' });
-      await expect(card.getByRole('heading', { name: 'Dhuhr', exact: true })).toBeVisible();
-      await expect(card.locator('.jic-home-prayer-time')).toContainText('1:45 PM');
-      const friday = card.getByRole('group', { name: 'Friday Jummah times' });
-      await expect(friday.getByRole('link').nth(0)).toContainText('1:20 PM');
-      await expect(friday.getByRole('link').nth(1)).toContainText('2:40 PM');
-      await expect(friday.getByRole('link').nth(1)).toHaveAttribute('href', '/prayer-times/jummah');
-      await expect(card.getByRole('link', { name: 'Set up Salah alerts' })).toHaveAttribute(
+      const card = page.getByRole('complementary', { name: 'Daily prayer timetable' });
+      await expect(card.getByRole('heading', { name: 'Today’s Salah', exact: true })).toBeVisible();
+      const next = card.getByRole('region', { name: 'Next prayer', exact: true });
+      await expect(next).toContainText('Dhuhr');
+      await expect(next.locator('.prayer-clock')).toHaveText('1:45 PM');
+      const friday = card.getByRole('navigation', { name: 'Prayer links' }).getByRole('link', {
+        name: /Jummah Jamaat/,
+      });
+      await expect(friday.locator('.prayer-clock')).toHaveText(['1:20 PM', '2:40 PM']);
+      await expect(friday).toHaveAccessibleName(/1st 1:20 PM, 2nd 2:40 PM/);
+      await expect(friday).toHaveAttribute('href', '/prayer-times/jummah');
+      await expect(card.getByRole('link', { name: 'Salah alerts', exact: true })).toHaveAttribute(
         'href',
         '/prayer-times/reminders',
       );
-      await expect(card.getByRole('link', { name: 'Listen to JIC Radio' })).toHaveAttribute(
-        'href',
-        '/radio',
-      );
+      await expect(
+        card.getByRole('link', { name: 'Download timetable', exact: true }),
+      ).toHaveAttribute('href', '/prayer-times/monthly#phone-wallpaper');
       const layout = await card.evaluate((node) => ({
         height: node.getBoundingClientRect().height,
         fits: [...node.querySelectorAll('a')].every(
@@ -107,21 +110,23 @@ for (const width of [320, 390]) {
         ),
         pageFits: document.documentElement.scrollWidth <= innerWidth + 1,
       }));
-      expect(layout.height).toBeLessThanOrEqual(240);
+      // The complete card now includes date controls, both time rows and sun times.
+      expect(layout.height).toBeLessThanOrEqual(500);
       await expect(page.locator('#jic-prayer-dock')).toHaveCount(0);
-      await expect(card.locator('.jic-mini-prayer:not(.jic-mini-prayer-labels)')).toHaveCount(5);
+      await expect(card.getByRole('columnheader')).toHaveCount(6);
+      await expect(card.getByRole('rowheader')).toHaveText(['Begins', 'Jamaat']);
       expect(layout.fits).toBe(true);
       expect(layout.pageFits).toBe(true);
       await page.screenshot({ path: testInfo.outputPath(`slim-home-${theme}-${width}.png`) });
-      await friday.getByRole('link').nth(1).click();
+      await friday.click();
       await expect(page).toHaveURL('/prayer-times#jummah-times');
       await expect(page.getByRole('region', { name: 'Jummah prayer times' })).toBeVisible();
       if (width === 390 && theme === 'light') {
         await page.clock.setFixedTime(new Date('2026-10-16T12:30:00Z'));
         await page.goto('/');
-        await expect(card.getByRole('heading', { name: 'Jummah 2', exact: true })).toBeVisible();
-        await expect(card.locator('.jic-home-prayer-time')).toContainText('2:40 PM');
-        await expect(friday.getByRole('link').nth(0)).toContainText('1:20 PM');
+        await expect(next).toContainText('Jummah 2');
+        await expect(next.locator('.prayer-clock')).toHaveText('2:40 PM');
+        await expect(friday.locator('.prayer-clock').first()).toHaveText('1:20 PM');
       }
     });
   }
@@ -175,12 +180,17 @@ for (const width of [320, 390, 1280]) {
   });
 }
 
-test('mobile prayer overview is a labelled link to the full timetable', async ({ page }) => {
+test('mobile prayer overview keeps a labelled full timetable link when times are unavailable', async ({
+  page,
+}) => {
   await openHome(page, 390);
-  const overview = page.getByRole('link', { name: /Today.s prayer times:.*View full timetable/ });
+  const card = page.getByRole('complementary', { name: 'Daily prayer timetable' });
+  const overview = card.getByRole('link', { name: 'Full timetable', exact: true });
   await expect(overview).toBeVisible();
-  await expect(overview).toContainText('Today’s prayer times');
-  await expect(page.locator('.jic-home-prayer')).toContainText('Timetable');
+  await expect(overview).toHaveAttribute('href', '/prayer-times');
+  await expect(card.getByRole('heading', { name: 'Today’s Salah', exact: true })).toBeVisible();
+  await expect(card.getByRole('status')).toHaveText('No published timetable for today.');
+  await expect(card.getByRole('table')).toHaveCount(0);
   await overview.click();
   await expect(page).toHaveURL('/prayer-times');
 });

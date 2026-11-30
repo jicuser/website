@@ -214,6 +214,13 @@ for (const width of [320, 390]) {
     const bounds = await signIn.boundingBox();
     expect(bounds.height).toBeLessThan(670);
     expect((await help.boundingBox()).y).toBeGreaterThan(bounds.y + bounds.height);
+    const createChoice = signIn
+      .getByRole('group', { name: 'Account options', exact: true })
+      .getByRole('button', { name: 'Create account', exact: true });
+    await expect(createChoice).toBeVisible();
+    expect((await createChoice.boundingBox()).y).toBeLessThan(
+      (await signIn.getByLabel('Email address', { exact: true }).boundingBox()).y,
+    );
     const controlHeights = await signIn
       .locator('button, input, .portal-signin-help a')
       .evaluateAll((controls) => controls.map((control) => control.getBoundingClientRect().height));
@@ -257,3 +264,52 @@ for (const width of [320, 390]) {
     expect(errors).toEqual([]);
   });
 }
+
+test('explicit signup preserves entered details after failure and waits for email verification', async ({
+  page,
+}) => {
+  const attempts = [];
+  await page.addInitScript(() => sessionStorage.setItem('jic-salawat-shown', '1'));
+  await page.route('**/preview-api/**', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/auth/v1/otp')) {
+      attempts.push({
+        body: route.request().postDataJSON(),
+        redirect: url.searchParams.get('redirect_to'),
+      });
+      await route.fulfill({
+        status: attempts.length === 1 ? 503 : 200,
+        contentType: 'application/json',
+        body: attempts.length === 1 ? '{"message":"Temporary service failure"}' : '{}',
+      });
+      return;
+    }
+    await route.fulfill({
+      contentType: 'application/json',
+      body: url.pathname.endsWith('/auth/v1/settings') ? '{"external":{"google":false}}' : '[]',
+    });
+  });
+  await page.goto('/portal?mode=create');
+  const form = page.getByRole('form', { name: 'Create a JIC account', exact: true });
+  await expect(form).toBeVisible();
+  await form.getByLabel('Your name', { exact: true }).fill('New member');
+  await form.getByLabel('Email address', { exact: true }).fill('new@example.test');
+  await form.getByRole('button', { name: 'Email my account link', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('account service is temporarily unavailable');
+  await expect(page.getByRole('status').filter({ hasText: 'Check your email' })).toHaveCount(0);
+  await expect(form.getByLabel('Your name', { exact: true })).toHaveValue('New member');
+  await expect(form.getByLabel('Email address', { exact: true })).toHaveValue('new@example.test');
+  await form.getByRole('button', { name: 'Email my account link', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Check your email' })).toContainText(
+    'verify your address',
+  );
+  await expect(page.getByRole('main', { name: 'My JIC member home', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(attempts).toHaveLength(2);
+  for (const attempt of attempts) {
+    expect(attempt.body.create_user).toBe(true);
+    expect(attempt.body.data).toEqual({ display_name: 'New member' });
+    expect(attempt.redirect).toBe('http://127.0.0.1:4319/portal');
+  }
+  await expect(form.getByRole('button', { name: /Request another link in/ })).toBeDisabled();
+});

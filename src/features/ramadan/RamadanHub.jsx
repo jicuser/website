@@ -72,7 +72,10 @@ export default function RamadanHub({ state }) {
       )
     : '';
   const choices = Object.entries(RAMADAN_KINDS).filter(
-    ([kind]) => ramadanOpen(state.data, kind) && isPageVisible(getContent, RAMADAN_PATHS[kind]),
+    ([kind]) =>
+      Boolean(season) &&
+      ramadanOpen(state.data, kind) &&
+      isPageVisible(getContent, RAMADAN_PATHS[kind]),
   );
   const appeal = readPrayerSpaceConfig(getContent(PRAYER_SPACE_CONFIG_KEY, '{}'));
   const showAppeal =
@@ -242,6 +245,22 @@ export default function RamadanHub({ state }) {
             {!programme.dates_confirmed ? ' · Dates await confirmation' : ''}
           </p>
         )}
+        {selectedDay && (
+          <div className="ramadan-selected-day">
+            <p aria-live="polite" aria-atomic="true">
+              <strong>
+                {selectedDay.date === today ? 'Today · ' : ''}
+                {selectedDay.number} Ramadan
+              </strong>
+              <span>{fullDate(selectedDay.date)}</span>
+            </p>
+            {currentDay && selectedDay.date !== today && (
+              <button type="button" onClick={() => setChosenDate('')}>
+                Back to today <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        )}
         <div className="ramadan-day-times">
           {[
             ['Suhoor ends', 'Fajr begins', selected?.fajr_begins, Sun],
@@ -257,6 +276,12 @@ export default function RamadanHub({ state }) {
             </article>
           ))}
         </div>
+        {!selected && timetable.rows.length > 0 && !timetable.loading && (
+          <p className="ramadan-hub-feedback" role="status">
+            Times for this day have not been published. Choose another day or{' '}
+            <Link to="/prayer-times">check the regular prayer timetable</Link>.
+          </p>
+        )}
         {timetable.error && (
           <p className="ramadan-hub-feedback" role="alert">
             {timetable.error}{' '}

@@ -208,7 +208,7 @@ export default function PrayerTimesPage({ initialTab = 'today' }) {
               <summary>About these times</summary>
               <p>
                 Prayer times use the centre’s published timetable and the UK clock. Starts and
-                Jamaat are shown in the 24-hour clock.
+                Jamaat are shown with AM and PM.
               </p>
               <p>
                 Ishraq is shown approximately 20 minutes after sunrise. Published Zawal times are

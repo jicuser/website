@@ -56,7 +56,9 @@ for (const [theme, width] of [
     await expect(page.getByRole('navigation', { name: 'Current section' })).toBeHidden();
     const sectionLinks = page.locator('.jic-unified-subnav');
     await expect(sectionLinks).toBeVisible();
-    await expect(sectionLinks.locator('a[href="/education/courses"]')).toContainText('Adult courses');
+    await expect(sectionLinks.locator('a[href="/education/courses"]')).toContainText(
+      'Adult courses',
+    );
     await expect(sectionLinks.locator('a[href="/madrassah"]')).toHaveCount(0);
     const choices = page.getByRole('navigation', { name: 'Education choices' });
     await expect(choices.locator('a[href="/madrassah"]')).toHaveCount(0);
@@ -64,25 +66,32 @@ for (const [theme, width] of [
     const row = choices.locator('a').first();
     await row.focus();
     await expect(row).toHaveCSS('outline-style', 'solid');
-    await expect(row).toHaveCSS('backdrop-filter', 'none');
     expect((await row.boundingBox()).height).toBeLessThan(150);
+    // Default tiles use the shared glass material; increased contrast must
+    // still remove it and retain the same keyboard focus treatment.
+    await page.emulateMedia({ contrast: 'more' });
+    await expect(row).toHaveCSS('backdrop-filter', 'none');
+    await expect(row).toHaveCSS('outline-style', 'solid');
+    await page.emulateMedia({ contrast: 'no-preference' });
     await picker.locator('summary').click();
     const pages = picker.getByRole('navigation');
     await expect(pages.locator('a[href="/education/courses"]')).toHaveText('Adult courses');
     await pages.locator('a[href="/education/courses"]').click();
     await expect(page).toHaveURL('/education/courses');
     await page.goto('/services');
-    const directory = page.locator('.service-explorer--full');
+    const directory = page.locator('.community-hub');
     await expect(directory.locator('a[href="/madrassah"]')).toHaveCount(0);
     await directory.getByRole('searchbox').fill('nikah');
-    await expect(directory.locator('.service-explorer-card')).toHaveCount(2);
-    await expect(directory.locator('a[href="/services/nikah"]')).toContainText('Nikah');
+    await expect(directory.locator('.community-hub-results > a')).toHaveCount(2);
+    await expect(
+      directory.locator('.community-hub-results a[href="/services/nikah"]'),
+    ).toContainText('Nikah');
     await directory.getByRole('button', { name: 'Clear service search', exact: true }).click();
     await directory.getByRole('button', { name: /^Learning/ }).click();
-    await expect(directory.locator('.service-explorer-card')).toHaveCount(2);
+    await expect(directory.locator('.community-hub-card')).toHaveCount(2);
     await expect(directory.locator('a[href="/education"]')).toContainText('Education & Madrassah');
     await page.emulateMedia({ contrast: 'more', reducedMotion: 'reduce' });
-    await expect(directory.locator('.service-explorer-card').first()).toHaveCSS(
+    await expect(directory.locator('.community-hub-card').first()).toHaveCSS(
       'backdrop-filter',
       'none',
     );

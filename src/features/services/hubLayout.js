@@ -36,7 +36,7 @@ export const HUB_GROUPS = [
     category: 'community',
     icon: 'users',
     tone: 'teal',
-    members: ['youth'],
+    members: ['youth', 'fajr'],
   },
   {
     id: 'support',

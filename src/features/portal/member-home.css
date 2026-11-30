@@ -344,15 +344,24 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 1rem;
 }
+.member-quick-section {
+  margin-block: 2rem;
+}
 .member-record-shortcuts a {
   display: flex;
   gap: 0.75rem;
   align-items: center;
   padding: 1rem;
+  min-height: 44px;
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: inherit;
   border: 1px solid var(--jic-border, #ccd9db);
   border-radius: 12px;
   text-decoration: none;
+}
+.member-record-shortcuts svg {
+  flex-shrink: 0;
 }
 .member-footer {
   display: flex;

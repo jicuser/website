@@ -699,6 +699,25 @@ html[data-theme='light'] .jic-home-route :is(.jic-rail-heading h2, .jic-upcoming
   font-size: 0.85rem;
   font-weight: 600;
 }
+.jic-home-community-links > .jic-home-destination {
+  flex: 1 1 280px;
+  min-height: 112px;
+  margin-block: 8px;
+}
+.jic-home-community-link-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  padding-block: 6px;
+  overflow-wrap: anywhere;
+}
+.jic-home-community-link-copy small {
+  max-width: 34ch;
+  color: var(--jic-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
 
 /* Mobile hero rhythm: keep the introductory content, services and prayer
    panel visually connected without reducing tap targets below 44px. */

@@ -4,7 +4,10 @@ test('mobile bars fit the viewport on other pages and yield to the Salah workspa
   page,
   browserName,
 }, testInfo) => {
-  await page.addInitScript(() => sessionStorage.setItem('jic-salawat-shown', '1'));
+  await page.addInitScript(() => {
+    sessionStorage.setItem('jic-salawat-shown', '1');
+    localStorage.setItem('jic-theme', 'dark');
+  });
   await page.route('**/preview-api/**', (route) =>
     route.fulfill({ contentType: 'application/json', body: '[]' }),
   );
@@ -14,8 +17,12 @@ test('mobile bars fit the viewport on other pages and yield to the Salah workspa
   await expect(page.locator('.jic-mobile-prayer-summary')).toContainText('Today’s prayer times');
   await expect(page.locator('.jic-mobile-info-banner')).toBeVisible();
   await expect(page.locator('.jic-mobile-jummah')).toHaveCount(0);
-  await expect(page.locator('.jic-mobile-controls > *')).toHaveCount(1);
-  await expect(page.locator('.jic-mobile-controls a[href="/portal"]')).toHaveCount(0);
+  const navigation = page.getByRole('navigation', { name: 'Quick navigation' });
+  await expect(navigation.getByRole('link', { name: 'Search site' })).toBeVisible();
+  await expect(navigation.getByRole('button')).toHaveCount(2);
+  await expect(navigation.getByRole('button', { name: 'Appearance settings' })).toBeVisible();
+  await expect(navigation.getByRole('button', { name: 'Open navigation menu' })).toBeVisible();
+  await expect(navigation.locator('a[href="/portal"]')).toHaveCount(0);
   await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
     'content',
     /viewport-fit=cover/,
@@ -26,9 +33,8 @@ test('mobile bars fit the viewport on other pages and yield to the Salah workspa
     const size = await page.evaluate(() => {
       const strip = document.querySelector('.jic-mobile-info-banner').getBoundingClientRect();
       const pill = document.querySelector('#jic-prayer-dock').getBoundingClientRect();
-      const menu = document.querySelector('.jic-menu-word').getBoundingClientRect();
-      const nav = document.querySelector('.jic-mobile-controls').getBoundingClientRect();
-      const actions = document.querySelector('.jic-floating-tools');
+      const brand = document.querySelector('.jic-free-brand').getBoundingClientRect();
+      const nav = document.querySelector('.jic-header-actions').getBoundingClientRect();
       return {
         top: strip.top,
         innerWidth,
@@ -42,18 +48,16 @@ test('mobile bars fit the viewport on other pages and yield to the Salah workspa
         bottomGap:
           (visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight) -
           pill.bottom,
-        homeBesideMenu:
-          nav.left >= menu.right &&
-          Math.abs(nav.top + nav.height / 2 - menu.top - menu.height / 2) < 1,
+        brandBesideNavigation:
+          nav.left >= brand.right &&
+          Math.abs(nav.top + nav.height / 2 - brand.top - brand.height / 2) < 1,
         pillBelowNav: pill.top >= nav.bottom + 7,
+        pillFits: pill.left >= 0 && pill.right <= innerWidth + 1,
         pillHeight: pill.height,
-        floating: getComputedStyle(actions).position,
-        unboxed: getComputedStyle(actions).backgroundColor,
-        controlsHidden: actions.getBoundingClientRect().width === 0,
         overflow: document.documentElement.scrollWidth > innerWidth + 1,
         targets: [
           ...document.querySelectorAll(
-            '.jic-mobile-controls > *, .jic-mobile-prayer-summary button, .jic-mobile-info-banner button',
+            '.jic-header-actions > *, .jic-mobile-prayer-summary a, .jic-mobile-info-banner button',
           ),
         ].every((el) => el.getBoundingClientRect().height >= 44),
       };
@@ -61,11 +65,10 @@ test('mobile bars fit the viewport on other pages and yield to the Salah workspa
     expect(size.top).toBe(0);
     expect(size.stripHeight).toBeLessThanOrEqual(46);
     expect(Math.abs(size.bottomGap), JSON.stringify(size)).toBeLessThanOrEqual(1);
-    expect(size.homeBesideMenu).toBe(true);
+    expect(size.brandBesideNavigation).toBe(true);
     expect(size.pillBelowNav, JSON.stringify(size)).toBe(true);
-    expect(size.pillHeight).toBeLessThanOrEqual(72);
-    expect(size.controlsHidden).toBe(true);
-    expect(size.floating).toBe('fixed');
+    expect(size.pillFits).toBe(true);
+    expect(size.pillHeight).toBeLessThanOrEqual(100);
     expect(size.overflow).toBe(false);
     expect(size.targets).toBe(true);
   }
@@ -73,7 +76,10 @@ test('mobile bars fit the viewport on other pages and yield to the Salah workspa
   await expect(page.locator('.jic-ticker-track')).toHaveCSS('animation-name', 'none');
   await expect(page.getByRole('button', { name: 'Resume rolling updates' })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('mobile-ticker-timetable-pill.png') });
-  await page.locator('.jic-mobile-prayer-content').click();
+  await page
+    .locator('#jic-prayer-dock')
+    .getByRole('link', { name: 'Full timetable', exact: true })
+    .click();
   await expect(page).toHaveURL('/prayer-times');
   await expect(page.getByRole('heading', { name: 'Salah times', exact: true })).toBeVisible();
   await expect(page.locator('#jic-prayer-dock')).toHaveCount(0);
@@ -90,14 +96,27 @@ test('mobile bars fit the viewport on other pages and yield to the Salah workspa
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.getByRole('button', { name: 'Resume rolling updates' }).click();
   await expect(page.locator('.jic-ticker-track')).toHaveCSS('animation-name', 'jic-info-roll');
-  await page.locator('.jic-menu-word').click();
+  await navigation.getByRole('button', { name: 'Open navigation menu' }).click();
   await expect(page.locator('#jic-site-menu a[href="/search"]')).toHaveCount(1);
-  await page.getByRole('button', { name: /^Switch to (light|dark) mode$/ }).click();
+  await page
+    .getByRole('dialog', { name: 'Navigation menu' })
+    .getByRole('button', { name: 'Appearance', exact: true })
+    .click();
+  const appearance = page.getByRole('dialog', { name: 'Appearance settings' });
+  await appearance.getByRole('button', { name: 'Light', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(appearance.getByRole('button', { name: 'Light', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await page.keyboard.press('Escape');
+  await expect(navigation.getByRole('button', { name: 'Open navigation menu' })).toBeFocused();
   await page.screenshot({ path: testInfo.outputPath('mobile-ticker-alternate-theme.png') });
-  await page.locator('.jic-menu-word').click();
+  await navigation.getByRole('button', { name: 'Open navigation menu' }).click();
   await expect(page.locator('#jic-site-menu a[href="/portal"]')).toBeVisible();
   await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Show prayer times', exact: true }).click();
+  await expect(page.locator('#jic-prayer-dock')).toBeVisible();
   if (browserName === 'chromium') {
     const client = await page.context().newCDPSession(page);
     await client.send('Emulation.setSafeAreaInsetsOverride', {
@@ -106,7 +125,7 @@ test('mobile bars fit the viewport on other pages and yield to the Salah workspa
     const safe = await page.evaluate(() => {
       const strip = document.querySelector('.jic-mobile-info-banner');
       const dock = document.querySelector('#jic-prayer-dock').getBoundingClientRect();
-      const nav = document.querySelector('.jic-mobile-controls').getBoundingClientRect();
+      const nav = document.querySelector('.jic-header-actions').getBoundingClientRect();
       const button = strip.querySelector('button').getBoundingClientRect();
       return {
         topPadding: Number.parseFloat(getComputedStyle(strip).paddingTop),

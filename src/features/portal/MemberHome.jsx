@@ -245,9 +245,13 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
               <BookOpen size={30} />
               <h3 id="member-next-title">Continue your Qur’an plan.</h3>
               <p>
-                {complete.length
-                  ? `${complete.length} of ${quran.activeDays} portions complete.`
-                  : 'Choose a pace that works for you, with a clear portion to read each day.'}
+                {journey.loading
+                  ? 'Loading your saved reading progress…'
+                  : journey.error
+                    ? 'Open your plan to reload your saved progress.'
+                    : complete.length
+                      ? `${complete.length} of ${quran.activeDays} portions complete.`
+                      : 'Choose a pace that works for you, with a clear portion to read each day.'}
               </p>
               <button type="button" onClick={() => go('quran')}>
                 Open my reading plan
@@ -257,22 +261,48 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
               <Sunrise size={31} />
               <h3>A brighter start.</h3>
               <p>
-                {fajr.days.length
-                  ? `${fajr.days.length} daily steps saved. Your progress stays with you.`
-                  : 'Learn a little, build a morning routine and collect your first badge.'}
+                {journey.loading
+                  ? 'Loading your saved Fajr progress…'
+                  : journey.error
+                    ? 'Open your journey to reload your saved progress.'
+                    : fajr.days.length
+                      ? `${fajr.days.length} daily steps saved. Your progress stays with you.`
+                      : 'Learn a little, build a morning routine and collect your first badge.'}
               </p>
-              <span className="member-badge-summary">
-                <Award size={19} />
-                {earnedFajrBadges(fajr).length} badges earned
-              </span>
+              {!journey.loading && !journey.error && (
+                <span className="member-badge-summary">
+                  <Award size={19} />
+                  {earnedFajrBadges(fajr).length} badges earned
+                </span>
+              )}
               <button type="button" onClick={() => go('fajr')}>
                 My Fajr journey
               </button>
             </article>
           </section>
+          {subject === 'self' && (
+            <section className="member-quick-section" aria-labelledby="member-quick-title">
+              <h3 id="member-quick-title">Useful tasks</h3>
+              <div className="member-record-shortcuts">
+                {records.map(([to, label, Icon]) => (
+                  <Link to={to} key={to}>
+                    <Icon size={22} aria-hidden="true" />
+                    {label}
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
           <section className="member-centre-section">
             <h3>At the centre</h3>
             <div className="member-centre-links">
+              <Link to="/prayer-times">
+                <CalendarDays />
+                <span>
+                  <strong>Your prayer timetable</strong>
+                  <small>Today’s times and the monthly download.</small>
+                </span>
+              </Link>
               {isPageVisible(getContent, '/ramadan') && (
                 <Link to="/ramadan">
                   <Moon />
@@ -300,13 +330,6 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
                   </span>
                 </Link>
               )}
-              <Link to="/prayer-times">
-                <CalendarDays />
-                <span>
-                  <strong>Your prayer timetable</strong>
-                  <small>Today’s times and the monthly download.</small>
-                </span>
-              </Link>
             </div>
           </section>
         </>

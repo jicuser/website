@@ -67,7 +67,7 @@ test('facility editing previews photos and visibility before publishing through 
   ).toBeVisible();
   await expect(preview.getByRole('img', { name: 'Test collection photo' })).toBeVisible();
   expect(writes).toEqual([]);
-  await editor.getByLabel('Facility', { exact: true }).selectOption('cold-room');
+  await editor.getByRole('combobox', { name: 'Facility', exact: true }).selectOption('cold-room');
   await editor.getByLabel('Show on the website', { exact: true }).uncheck();
   await expect(preview.locator('.funeral-facility')).toHaveCount(5);
   await expect(preview.getByRole('heading', { name: 'Cold room', exact: true })).toHaveCount(0);

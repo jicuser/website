@@ -56,7 +56,12 @@ export default function CommunityPortalPage() {
           <div className="portal-entry-layout">
             <div>
               {auth.loading && <p role="status">Checking your account…</p>}
-              <PortalSignIn auth={auth} returnTo={next} />
+              <PortalSignIn
+                key={params.get('mode') === 'create' ? 'create' : 'signin'}
+                auth={auth}
+                returnTo={next}
+                initialMode={params.get('mode') === 'create' ? 'create' : 'password'}
+              />
             </div>
             <aside className="portal-entry-intro" aria-label="About your portal">
               <h2>After you sign in</h2>
@@ -72,21 +77,19 @@ export default function CommunityPortalPage() {
                   </span>
                 </li>
                 <li>
+                  <Users aria-hidden="true" />
+                  <span>
+                    <strong>Family & learning</strong>
+                    <small>Linked children, classes and published progress.</small>
+                  </span>
+                </li>
+                <li>
                   <Wallet aria-hidden="true" />
                   <span>
                     <strong>Invoices & payments</strong>
                     <small>View your invoices and payment records.</small>
                   </span>
                 </li>
-                {
-                  <li>
-                    <Users aria-hidden="true" />
-                    <span>
-                      <strong>Family & learning</strong>
-                      <small>Linked children, classes and published progress.</small>
-                    </span>
-                  </li>
-                }
                 <li>
                   <Award aria-hidden="true" />
                   <span>

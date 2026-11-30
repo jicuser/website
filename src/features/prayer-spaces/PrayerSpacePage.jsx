@@ -249,6 +249,14 @@ export default function PrayerSpacePage() {
         </div>
       </header>
 
+      <nav className="ps-page-nav ps-container" aria-label="Prayer space page">
+        <a href="#explore-spaces">Choose a space</a>
+        <a href="#whole-space">Selected space</a>
+        {publicCampaign && <a href="#appeal-progress">Appeal progress</a>}
+        <a href="#space-design">Hall design</a>
+        <a href="#appeal-questions">Questions</a>
+      </nav>
+
       <section className="ps-hero ps-container" aria-label="Our prayer hall">
         <div className="ps-photo-stage">
           {unavailableImages.has(heroImage) ? (
@@ -306,7 +314,11 @@ export default function PrayerSpacePage() {
       </section>
 
       {publicCampaign && (
-        <section className="ps-live-progress ps-container" aria-label="Campaign progress">
+        <section
+          className="ps-live-progress ps-container"
+          id="appeal-progress"
+          aria-label="Campaign progress"
+        >
           <div>
             <p className="ps-eyebrow">Together, we’re making it happen</p>
             <h2>{publicCampaign.title}</h2>
@@ -582,7 +594,12 @@ export default function PrayerSpacePage() {
               )}
             </dl>
             {giving.canGive ? (
-              <form onSubmit={reviewContribution}>
+              <form
+                id="prayer-contribution"
+                tabIndex={-1}
+                onSubmit={reviewContribution}
+                aria-label={giving.campaign ? 'Contribute to the appeal' : 'Support JIC'}
+              >
                 <fieldset className={`ps-amounts ${wholeSpaceAmount ? '' : 'ps-amounts-three'}`}>
                   <legend>{giving.campaign ? 'Contribute to the appeal' : 'Support JIC'}</legend>
                   {[25, 50, 100].map((value) => (
@@ -680,9 +697,16 @@ export default function PrayerSpacePage() {
               ? 'The glass fills from the floor towards the ceiling as confirmed contributions are allocated to this space.'
               : 'Explore the whole volume from the floor to the ceiling. Rotate it or separate the layers to see what your support helps create.'}
           </p>
-          <a href="#explore-spaces" className="ps-text-link">
-            Return to the hall
-          </a>
+          <div className="ps-whole-actions">
+            {giving.canGive && (
+              <a href="#prayer-contribution" className="ps-button ps-button-gold">
+                <Heart size={18} aria-hidden="true" /> Choose a contribution
+              </a>
+            )}
+            <a href="#explore-spaces" className="ps-text-link">
+              Return to the hall
+            </a>
+          </div>
         </div>
         <SpaceDetail
           space={selected}
@@ -795,7 +819,7 @@ export default function PrayerSpacePage() {
           </Link>
         </div>
       </section>
-      <section className="ps-faq ps-container" aria-labelledby="ps-faq-title">
+      <section className="ps-faq ps-container" id="appeal-questions" aria-labelledby="ps-faq-title">
         <div>
           <p className="ps-eyebrow">A few helpful answers</p>
           <h2 id="ps-faq-title">About the appeal.</h2>

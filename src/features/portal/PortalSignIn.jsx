@@ -2,11 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
 import GoogleSignInButton from '@/components/account/GoogleSignInButton';
-import { magicLinkOptions } from './model';
-import { emailLinkWait, isEmailRateLimit, signInReturnLabel } from './signInFeedback';
+import {
+  emailLinkErrorMessage,
+  emailLinkWait,
+  isEmailRateLimit,
+  portalEmailOptions,
+  signInReturnLabel,
+} from './signInFeedback';
 
-export default function PortalSignIn({ auth, returnTo = '' }) {
-  const [mode, setMode] = useState('password');
+export default function PortalSignIn({ auth, returnTo = '', initialMode = 'password' }) {
+  const [mode, setMode] = useState(initialMode === 'create' ? 'create' : 'password');
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -30,6 +35,16 @@ export default function PortalSignIn({ auth, returnTo = '' }) {
     event.preventDefault();
     if (pending.current) return;
     const form = new FormData(event.currentTarget);
+    let options;
+    if (mode !== 'password') {
+      try {
+        options = portalEmailOptions(mode, email, name, window.location.origin, returnTo);
+      } catch (failure) {
+        setNotice('');
+        setError(failure.message);
+        return;
+      }
+    }
     pending.current = true;
     setBusy(true);
     setError('');
@@ -39,43 +54,34 @@ export default function PortalSignIn({ auth, returnTo = '' }) {
         await auth.signInMember(email.trim(), String(form.get('password') || ''));
       } else {
         const remaining = emailLinkWait(lastSent.current, email);
-        if (remaining)
-          throw new Error(
+        if (remaining) {
+          setError(
             `Your last link request was recent. You can request another in ${remaining} seconds.`,
           );
-        const options = magicLinkOptions(email, window.location.origin, returnTo);
-        if (mode === 'create') {
-          if (name.trim().length < 2)
-            throw new Error('Enter your name using at least two characters.');
-          options.options.shouldCreateUser = true;
-          options.options.data = { display_name: name.trim() };
+          return;
         }
         const result = await supabase.auth.signInWithOtp(options);
         if (result.error) {
           if (isEmailRateLimit(result.error)) {
             lastSent.current = { email: email.trim().toLowerCase(), sentAt: Date.now() };
             setClock(Date.now());
-            throw new Error(
-              'Email links are temporarily limited. Wait at least a minute, then try again. You can also sign in with your existing password.',
-            );
           }
-          throw new Error(
-            'The email link could not be sent. Check your address and try again later, or contact the JIC office.',
-          );
+          setError(emailLinkErrorMessage(result.error, mode));
+          return;
         }
         lastSent.current = { email: email.trim().toLowerCase(), sentAt: Date.now() };
         setClock(Date.now());
         setNotice(
           mode === 'create'
-            ? 'Check your inbox and spam folder. Open the secure email link to verify your address and enter your account. Use the newest link if you requested more than one.'
-            : 'If this email has an eligible account, a sign-in link will arrive shortly. Check your inbox and spam folder, then open the newest link.',
+            ? 'Check your inbox and spam folder. Open the newest link to verify your address and finish setting up your account.'
+            : 'If this email has an eligible account, check your inbox and spam folder for a sign-in link. Open the newest link.',
         );
       }
     } catch (failure) {
       setError(
         mode === 'password'
           ? 'Sign-in failed. Check your details or use password recovery.'
-          : failure.message,
+          : emailLinkErrorMessage(failure, mode),
       );
     } finally {
       pending.current = false;
@@ -84,15 +90,33 @@ export default function PortalSignIn({ auth, returnTo = '' }) {
   }
   return (
     <section className="portal-signin workspace-card" aria-labelledby="portal-signin-title">
+      <div className="portal-account-choices" role="group" aria-label="Account options">
+        <button
+          type="button"
+          disabled={busy || auth.loading}
+          aria-pressed={mode !== 'create'}
+          onClick={() => changeMode('password')}
+        >
+          {mode === 'create' ? 'Back to sign in' : 'Existing account'}
+        </button>
+        <button
+          type="button"
+          disabled={busy || auth.loading}
+          aria-pressed={mode === 'create'}
+          onClick={() => changeMode('create')}
+        >
+          Create account
+        </button>
+      </div>
       <h2 id="portal-signin-title">
         {mode === 'create' ? 'Create your JIC account' : 'Welcome to your JIC account'}
       </h2>
       <p>
         {mode === 'create'
-          ? 'Start with your name and email. We’ll send a secure link to confirm it is you.'
+          ? 'Start with your name and email. Confirm your email to get started.'
           : mode === 'email'
-            ? 'Use a secure email link to open your account. You do not need a password for this method.'
-            : 'Sign in to find your learning, family updates, requests and account records.'}
+            ? 'No password needed. Request a link to open your existing account.'
+            : 'Sign in to your plans, family updates and account records.'}
       </p>
       {mode !== 'create' && (
         <div className="portal-signin-modes" aria-label="Sign-in method">
@@ -112,7 +136,11 @@ export default function PortalSignIn({ auth, returnTo = '' }) {
           ))}
         </div>
       )}
-      <form className="workspace-form" onSubmit={submit} aria-label="Portal sign in">
+      <form
+        className="workspace-form"
+        onSubmit={submit}
+        aria-label={mode === 'create' ? 'Create a JIC account' : 'Portal sign in'}
+      >
         <fieldset disabled={busy || auth.loading}>
           {mode === 'create' && (
             <label className="workspace-field">
@@ -133,11 +161,15 @@ export default function PortalSignIn({ auth, returnTo = '' }) {
             <input
               name="email"
               type="email"
-              autoComplete="username"
+              autoComplete={mode === 'create' ? 'email' : 'username'}
               maxLength={254}
               required
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                setNotice('');
+                setError('');
+              }}
             />
           </label>
           {mode === 'password' && (
@@ -159,35 +191,27 @@ export default function PortalSignIn({ auth, returnTo = '' }) {
           </button>
         </fieldset>
       </form>
-      {mode !== 'password' && wait > 0 && (
-        <p className="workspace-meta">
-          A short pause protects your email from repeated requests. Your current link may already be
-          in your inbox.
-        </p>
+      {mode !== 'password' && wait > 0 && notice && (
+        <p className="workspace-meta">You can request another link when the countdown ends.</p>
       )}
-      {notice && <p role="status">{notice}</p>}
+      {notice && (
+        <div className="portal-signin-feedback" role="status">
+          <strong>Check your email</strong>
+          <p>{notice}</p>
+        </div>
+      )}
       {error && <p role="alert">{error}</p>}
       <GoogleSignInButton returnTo={returnTo} disabled={busy || auth.loading} />
       <div className="portal-signin-help">
         {mode === 'password' && <Link to="/account/recovery">Forgot password?</Link>}
         <Link to="/account/request" state={{ email }}>
-          Need access? Contact the office
+          Account help
         </Link>
-      </div>
-      <div className="portal-signin-account">
-        <span>{mode === 'create' ? 'Already have an account?' : 'New to the portal?'}</span>
-        <button
-          type="button"
-          disabled={busy || auth.loading}
-          onClick={() => changeMode(mode === 'create' ? 'password' : 'create')}
-        >
-          {mode === 'create' ? 'Back to sign in' : 'Create account'}
-        </button>
       </div>
       {mode === 'create' && (
         <p className="workspace-meta">
-          We’ll email a secure link to verify your address. Family and staff access are approved
-          separately. Read our <Link to="/privacy">privacy information</Link>.
+          Family links and staff access are approved separately.{' '}
+          <Link to="/privacy">Privacy information</Link>.
         </p>
       )}
       {returnTo && (

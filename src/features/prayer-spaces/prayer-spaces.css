@@ -1644,6 +1644,42 @@ html[data-theme] .jic-public-route .ps-page input::placeholder {
   gap: 0.8rem;
   flex-shrink: 0;
 }
+.ps-page-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  padding-bottom: 20px;
+}
+.ps-page-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #245462;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.ps-whole-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-top: 24px;
+}
+.ps-whole-actions .ps-button {
+  font-size: 0.875rem;
+}
+#appeal-progress,
+#appeal-questions,
+#space-design,
+#prayer-contribution {
+  scroll-margin-top: 110px;
+}
+#prayer-contribution:focus-visible {
+  outline: 3px solid #f0c993;
+  outline-offset: 8px;
+}
 .ps-image-unavailable {
   display: grid;
   place-content: center;

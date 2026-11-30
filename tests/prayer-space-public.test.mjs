@@ -126,6 +126,32 @@ test('public appeal is usable without displaying invented donations, design inst
   assert.match(html, /href="\/space"/);
 });
 
+test('appeal section shortcuts lead to existing targets and the glass detail keeps a permitted next action', () => {
+  const general = renderPage();
+  assert.ok(
+    general.indexOf('aria-label="Prayer space page"') <
+      general.indexOf('aria-label="Our prayer hall"'),
+  );
+  for (const target of [
+    'explore-spaces',
+    'whole-space',
+    'space-design',
+    'appeal-questions',
+    'prayer-contribution',
+  ]) {
+    assert.match(general, new RegExp(`href="#${target}"`));
+    assert.match(general, new RegExp(`id="${target}"`));
+  }
+  assert.doesNotMatch(general, /href="#appeal-progress"/);
+  const linked = renderPage(approvedConfig, campaign);
+  assert.match(linked, /href="#appeal-progress"/);
+  assert.match(linked, /id="appeal-progress"/);
+  const closed = renderPage(approvedConfig, { ...campaign, status: 'closed' });
+  assert.doesNotMatch(closed, /href="#prayer-contribution"|id="prayer-contribution"/);
+  const noGiving = renderPage({}, null, { hidden: ['/donate', '/fundraise'] });
+  assert.doesNotMatch(noGiving, /href="#prayer-contribution"|id="prayer-contribution"/);
+});
+
 test('saved page content and geometry are used together; old shared dimensions cannot override staff settings', () => {
   const html = renderPage(
     {

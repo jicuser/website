@@ -31,67 +31,109 @@ async function setup(page, theme, friday = false) {
     });
   });
   await page.goto('/');
-  await expect(page.locator('.jic-mini-prayer-start').nth(1)).toHaveText('6:15am');
+  await expect(
+    page
+      .getByRole('complementary', { name: 'Daily prayer timetable' })
+      .locator('tbody tr')
+      .first()
+      .locator('.prayer-clock')
+      .first(),
+  ).toHaveText('6:15 AM');
 }
 
 for (const width of [320, 390]) {
   for (const theme of ['light', 'dark']) {
-    test(`start and jama’ah rows align at ${width}px in ${theme}`, async ({ page }, testInfo) => {
+    test(`begins and Jamaat rows align at ${width}px in ${theme}`, async ({ page }, testInfo) => {
       await page.setViewportSize({ width, height: 844 });
       await setup(page, theme);
-      const pill = page.locator('.jic-mobile-prayer-content');
-      await expect(pill.locator('.jic-mini-prayer-start')).toHaveText([
-        'Start',
-        '6:15am',
-        '12:58pm',
-        '4:14pm',
-        '6:09pm',
-        '7:21pm',
+      const card = page.getByRole('complementary', { name: 'Daily prayer timetable' });
+      const table = card.getByRole('table', {
+        name: /prayer begins and Jamaat times, 12-hour clock, AM\/PM/,
+      });
+      await expect(table.getByRole('columnheader')).toHaveCount(6);
+      await expect(table.getByRole('rowheader')).toHaveText(['Begins', 'Jamaat']);
+      await expect(table.locator('tbody tr').first().locator('.prayer-clock')).toHaveText([
+        '6:15 AM',
+        '12:58 PM',
+        '4:14 PM',
+        '6:09 PM',
+        '7:21 PM',
       ]);
-      await expect(pill.locator('.jic-mini-prayer-time')).toHaveText([
-        'Jama’ah',
-        '7:00am',
-        '1:45pm',
-        '4:45pm',
-        '6:09pm',
-        '8:00pm',
+      await expect(table.locator('tbody tr').last().locator('.prayer-clock')).toHaveText([
+        '7:00 AM',
+        '1:45 PM',
+        '4:45 PM',
+        '6:09 PM',
+        '8:00 PM',
       ]);
-      await expect(pill).toHaveAccessibleName(/Fajr: start 6:15 AM, jama’ah 7:00 AM/);
-      const layout = await pill.evaluate((node) => {
-        const cells = [...node.querySelectorAll('.jic-mini-prayer')];
+      const layout = await table.evaluate((node) => {
+        const rows = [...node.querySelectorAll('tbody tr')];
+        const cells = [...node.querySelectorAll('td')];
         return {
           height: node.getBoundingClientRect().height,
-          rows: ['.jic-mini-prayer-start', '.jic-mini-prayer-time'].map(
-            (selector) =>
-              new Set(cells.map((cell) => cell.querySelector(selector).getBoundingClientRect().top))
-                .size,
+          rowOffsets: rows.map((row) => {
+            const tops = [...row.querySelectorAll('td')].map(
+              (cell) => cell.getBoundingClientRect().top,
+            );
+            return Math.max(...tops) - Math.min(...tops);
+          }),
+          columnsAlign: [...rows[0].querySelectorAll('td')].every(
+            (cell, index) =>
+              Math.abs(
+                cell.getBoundingClientRect().left -
+                  rows[1].querySelectorAll('td')[index].getBoundingClientRect().left,
+              ) < 1,
           ),
-          fits: cells.every((cell) =>
-            [...cell.children].every((child) => child.scrollWidth <= cell.clientWidth + 1),
+          fits: cells.every(
+            (cell) =>
+              cell.querySelector('.prayer-clock').getBoundingClientRect().width <=
+              cell.clientWidth + 1,
           ),
+          tableFits: node.scrollWidth <= node.parentElement.clientWidth + 1,
+          pageFits: document.documentElement.scrollWidth <= innerWidth + 1,
         };
       });
-      expect(layout.rows).toEqual([1, 1]);
+      expect(layout.rowOffsets).toEqual([0, 0]);
+      expect(layout.columnsAlign).toBe(true);
       expect(layout.fits).toBe(true);
-      expect(layout.height).toBeLessThanOrEqual(76);
+      expect(layout.tableFits).toBe(true);
+      expect(layout.pageFits).toBe(true);
+      expect(layout.height).toBeLessThanOrEqual(145);
       const nav = page.getByRole('navigation', { name: 'Quick navigation' });
-      await expect(nav.getByRole('button')).toHaveText(['Home']);
-      await expect(pill.locator('button, [aria-expanded]')).toHaveCount(0);
-      await expect(pill).toContainText('Today’s prayer times');
+      await expect(nav.getByRole('link', { name: 'Search site' })).toHaveAttribute(
+        'href',
+        '/search',
+      );
+      await expect(nav.getByRole('button', { name: 'Appearance settings' })).toBeVisible();
+      await expect(nav.getByRole('button', { name: 'Open navigation menu' })).toBeVisible();
+      await expect(card.getByRole('heading', { name: 'Today’s Salah', exact: true })).toBeVisible();
       await expect(page.locator('#jic-prayer-dock')).toHaveCount(0);
-      await pill.click();
+
+      // Changing the day preserves the published rows and makes returning to today explicit.
+      await card.getByRole('button', { name: 'Next day', exact: true }).click();
+      await expect(card.getByRole('heading', { name: 'Timetable', exact: true })).toBeVisible();
+      await expect(card.getByLabel('Choose timetable date', { exact: true })).toHaveValue(
+        '2026-10-16',
+      );
+      await expect(card.getByRole('button', { name: 'Next day', exact: true })).toBeDisabled();
+      await card.getByRole('button', { name: 'Back to today', exact: true }).click();
+      await expect(card.getByLabel('Choose timetable date', { exact: true })).toHaveValue(
+        '2026-10-15',
+      );
+      await expect(card.getByRole('button', { name: 'Previous day', exact: true })).toBeDisabled();
+
+      await card.getByRole('link', { name: 'Full timetable', exact: true }).click();
       await expect(page).toHaveURL('/prayer-times');
       await expect(page.getByRole('heading', { name: 'Salah times', exact: true })).toBeVisible();
       await expect(page.locator('#jic-prayer-details')).toBeHidden();
-      const home = nav.getByRole('button', { name: 'Home' });
+      const home = page
+        .getByRole('banner')
+        .getByRole('link', { name: 'Jamatia Islamic Centre home', exact: true });
       await home.click();
       await expect(page).toHaveURL('/');
       await expect(page.locator('.jic-hero')).toBeVisible();
-      await expect(home).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-      await expect(home).toHaveCSS('border-top-width', '0px');
-      await expect(home).toHaveCSS('box-shadow', 'none');
       expect((await home.boundingBox()).y + (await home.boundingBox()).height).toBeLessThan(
-        (await pill.boundingBox()).y,
+        (await card.boundingBox()).y,
       );
       const documentPosition = () =>
         home.evaluate((node) => {
@@ -110,11 +152,11 @@ for (const width of [320, 390]) {
       expect(await documentPosition()).toEqual(before);
       await page.evaluate(() => scrollTo(0, 400));
       await expect(page.locator('html')).not.toHaveAttribute('data-prayer-dock-hidden', 'true');
-      await nav.getByRole('button', { name: 'Home' }).click();
+      await home.click();
       await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
       await page.screenshot({ path: testInfo.outputPath(`prayer-pill-${theme}-${width}.png`) });
       await page.goto('/team');
-      await nav.getByRole('button', { name: 'Home' }).click();
+      await home.click();
       await expect(page).toHaveURL('/');
     });
   }
@@ -122,7 +164,15 @@ for (const width of [320, 390]) {
 
 test('Friday keeps the Dhuhr start alongside the first Jummah congregation', async ({ page }) => {
   await setup(page, 'dark', true);
-  const prayer = page.locator('.jic-mini-prayer').filter({ hasText: 'Jummah' });
-  await expect(prayer.locator('.jic-mini-prayer-start')).toHaveText('12:58pm');
-  await expect(prayer.locator('.jic-mini-prayer-time')).toHaveText('1:20pm');
+  const table = page
+    .getByRole('complementary', { name: 'Daily prayer timetable' })
+    .getByRole('table');
+  await expect(table.getByRole('columnheader', { name: /^Dhuhr/ })).toBeVisible();
+  await expect(
+    table.locator('tbody tr').first().getByRole('cell').nth(1).locator('.prayer-clock'),
+  ).toHaveText('12:58 PM');
+  const jummah = table.locator('tbody tr').last().getByRole('cell').nth(1).getByRole('link');
+  await expect(jummah).toHaveAccessibleName('Jummah Jamaat: 1st 1:20 PM, 2nd not published');
+  await expect(jummah.locator('.prayer-clock')).toHaveText(['1:20 PM', '—']);
+  await expect(jummah).toHaveAttribute('href', '/prayer-times/jummah');
 });

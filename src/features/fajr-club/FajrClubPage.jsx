@@ -400,7 +400,7 @@ export function FajrBadges({ controller }) {
 
 export default function FajrClubPage() {
   const { getContent } = useContent();
-  const { can } = useAuth();
+  const { can, user, loading: accountLoading } = useAuth();
   const config = readFajrClubConfig(getContent(FAJR_CLUB_CONFIG_KEY, ''));
   const controller = useFajrProgress(config.defaultGoal);
   const prayers = usePublicPrayerTimes();
@@ -451,13 +451,24 @@ export default function FajrClubPage() {
             <div className="fajr-hero-actions">
               {config.showJourney && (
                 <a className="fajr-button fajr-button-gold" href="#fajr-journey">
-                  Explore the family journey
+                  {controller.progress.days.length ? 'Continue my journey' : 'Start my journey'}
                 </a>
               )}
               <button className="fajr-button fajr-button-ghost" type="button" onClick={sharePage}>
                 <Share2 size={17} />
                 Invite someone
               </button>
+            </div>
+            <div className="fajr-hero-links">
+              <a href="#fajr-times">
+                Fajr times <ArrowRight size={15} aria-hidden="true" />
+              </a>
+              {!accountLoading && config.showJourney && (
+                <Link to="/portal?view=fajr">
+                  {user ? 'My JIC & family journeys' : 'Create an account or sign in'}
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              )}
             </div>
             <p className="fajr-hero-footnote">Friends, families and a place in the congregation.</p>
             <p className="fajr-share-feedback" role="status">
@@ -475,7 +486,12 @@ export default function FajrClubPage() {
             <span className="fajr-art-caption">FAJR AT JAMATIA ISLAMIC CENTRE</span>
           </div>
         </div>
-        <div id="fajr-times" className="fajr-times-bar" aria-label="Fajr prayer times">
+        <div
+          id="fajr-times"
+          tabIndex={-1}
+          className="fajr-times-bar"
+          aria-label="Fajr prayer times"
+        >
           <div className="fajr-times-intro">
             <Sunrise size={26} />
             <span>
@@ -506,11 +522,35 @@ export default function FajrClubPage() {
       </section>
       <div className="fajr-page-body">
         <nav className="fajr-page-nav" aria-label="On this page">
+          <a href="#fajr-times">Fajr times</a>
           {config.showJourney && <a href="#fajr-journey">My journey</a>}
           {config.showLearning && <a href="#fajr-learn">Learn a little</a>}
           {config.showBadges && <a href="#fajr-badges">My badges</a>}
           <a href="#fajr-together">Come together</a>
         </nav>
+        <fieldset className="fajr-journey-fieldset" disabled={controller.disabled}>
+          {config.showJourney && <FajrJourney controller={controller} />}
+          {config.showLearning && <FajrLearning controller={controller} />}
+        </fieldset>
+        {controller.storageError && controller.refresh && (
+          <button type="button" className="fajr-text-button" onClick={controller.refresh}>
+            Refresh my saved progress
+          </button>
+        )}
+        {!accountLoading && config.showJourney && (
+          <div className="fajr-account-next">
+            <Lock size={18} aria-hidden="true" />
+            <p>
+              {user
+                ? 'Your journey is linked to your JIC account. Manage your own progress and linked family profiles in My JIC.'
+                : 'Trying the journey here? Steps stay on this browser. Create a JIC account for a separate, private journey you can return to on another device.'}
+            </p>
+            <Link to="/portal?view=fajr" className="fajr-text-button">
+              {user ? 'Open My JIC' : 'Create account / sign in'}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+        )}
         <section className="fajr-call-to-prayer" aria-labelledby="fajr-prayer-call">
           <div>
             <p className="fajr-eyebrow">BEGIN WITH PRAYER</p>
@@ -529,20 +569,6 @@ export default function FajrClubPage() {
             </a>
           </div>
         </section>
-        <fieldset className="fajr-journey-fieldset" disabled={controller.disabled}>
-          {config.showJourney && <FajrJourney controller={controller} />}
-          {config.showLearning && <FajrLearning controller={controller} />}
-        </fieldset>
-        {controller.storageError && controller.refresh && (
-          <button type="button" className="fajr-text-button" onClick={controller.refresh}>
-            Refresh my saved progress
-          </button>
-        )}
-        {controller.storageKind === 'account' && (
-          <Link className="fajr-text-button" to="/portal?view=fajr">
-            Open my member profile and family badges
-          </Link>
-        )}
         {config.showBadges && <FajrBadges controller={controller} />}
         <section
           id="fajr-together"

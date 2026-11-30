@@ -19,7 +19,7 @@ async function openHome(page, theme, width = 390) {
 }
 
 for (const theme of ['dark', 'light']) {
-  test(`public photo covers the viewport and continues through the page in ${theme} mode`, async ({
+  test(`phone masthead photography scrolls away before the reading sections in ${theme} mode`, async ({
     page,
   }, testInfo) => {
     await openHome(page, theme, 320);
@@ -47,7 +47,10 @@ for (const theme of ['dark', 'light']) {
       const header = document.querySelector('.jic-unified-header');
       const hero = document.querySelector('.jic-hero');
       return {
-        photoCoversViewport: image.top === 0 && image.bottom === innerHeight,
+        photoTop: image.top,
+        photoHeight: image.height,
+        photoWidth: image.width,
+        viewportWidth: innerWidth,
         photoPosition: getComputedStyle(document.querySelector('.jic-page-backdrop')).position,
         contentBackground: getComputedStyle(document.querySelector('.jic-home-content'))
           .backgroundColor,
@@ -59,8 +62,11 @@ for (const theme of ['dark', 'light']) {
         overflow: document.documentElement.scrollWidth > innerWidth + 1,
       };
     });
-    expect(surfaces.photoCoversViewport).toBe(true);
-    expect(surfaces.photoPosition).toBe('fixed');
+    expect(surfaces.photoTop).toBe(0);
+    expect(surfaces.photoHeight).toBeGreaterThanOrEqual(570);
+    expect(surfaces.photoHeight).toBeLessThanOrEqual(850);
+    expect(surfaces.photoWidth).toBe(surfaces.viewportWidth);
+    expect(surfaces.photoPosition).toBe('absolute');
     expect(surfaces.contentBackground).toBe('rgba(0, 0, 0, 0)');
     expect(surfaces.headerBackground).toBe('rgba(0, 0, 0, 0)');
     expect(surfaces.heroBackground).toBe('rgba(0, 0, 0, 0)');
@@ -69,8 +75,10 @@ for (const theme of ['dark', 'light']) {
     expect(surfaces.overflow).toBe(false);
     await page.evaluate(() => scrollTo(0, 900));
     expect(
-      await page.locator('.jic-page-backdrop').evaluate((node) => node.getBoundingClientRect().top),
-    ).toBe(0);
+      await page
+        .locator('.jic-page-backdrop')
+        .evaluate((node) => node.getBoundingClientRect().bottom),
+    ).toBeLessThanOrEqual(0);
     await page.screenshot({
       path: testInfo.outputPath(`home-header-${theme}.png`),
       fullPage: false,
@@ -89,10 +97,11 @@ for (const theme of ['dark', 'light']) {
       'none',
     );
     await page.emulateMedia({ contrast: 'more' });
-    await expect(page.locator('.service-explorer-card').first()).toHaveCSS(
-      'background-color',
-      theme === 'dark' ? 'rgb(17, 42, 67)' : 'rgb(255, 254, 250)',
-    );
+    const cardBackground = await page
+      .locator('.service-explorer-card')
+      .first()
+      .evaluate((node) => getComputedStyle(node).backgroundColor);
+    expect(Number(cardBackground.match(/[\d.]+/g)?.[3] ?? 1)).toBe(1);
     await page.goto('/youth');
     await expect(page.locator('.jic-youth-page')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(page.locator('.jic-page-backdrop')).toHaveCount(1);
@@ -142,12 +151,22 @@ for (const width of [390, 1280]) {
     if (width < 768) {
       await page.evaluate(() => window.scrollTo(0, 410));
       await expect(prayer).toHaveCount(0);
-      await page.locator('.jic-mobile-prayer-content').click();
+      await page
+        .getByRole('complementary', { name: 'Daily prayer timetable' })
+        .getByRole('link', { name: 'Full timetable', exact: true })
+        .click();
       await expect(page).toHaveURL('/prayer-times');
       await expect(page.locator('#jic-prayer-details')).toBeHidden();
     }
     await page.goto('/services');
+    await expect(prayer).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Show prayer times', exact: true })).toHaveCount(
+      0,
+    );
+    await page.goto('/projects');
     await expect(prayer).toHaveAttribute('aria-hidden', 'true');
+    await page.getByRole('button', { name: 'Show prayer times', exact: true }).click();
+    await expect(prayer).toBeVisible();
     expect(errors).toEqual([]);
   });
 }

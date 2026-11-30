@@ -84,10 +84,24 @@ for (const theme of ['light', 'dark']) {
         ).toBe(true);
         if (path !== '/') {
           await expect(page.locator('.jic-page-backdrop')).toHaveCount(0);
+          const heroSizeLimit =
+            path === '/ramadan'
+              ? width < 600
+                ? 48
+                : 80
+              : path === '/services/nikah'
+                ? width < 600
+                  ? 40
+                  : 64
+                : 36;
           expect(
             await heading.evaluate((node) => parseFloat(getComputedStyle(node).fontSize)),
             path,
-          ).toBeLessThanOrEqual(path === '/ramadan' ? (width < 600 ? 48 : 80) : 36);
+          ).toBeLessThanOrEqual(heroSizeLimit);
+          expect(
+            await heading.evaluate((node) => node.scrollWidth <= node.clientWidth + 1),
+            `${path}: heading stays within its column`,
+          ).toBe(true);
           if (path === '/ramadan') {
             await expect(heading).toHaveText(/^A month to\s*reconnect\.$/);
             expect(

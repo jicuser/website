@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 for (const width of [390, 1280]) {
-  test(`content edges, section gaps and service cards stay balanced at ${width}px`, async ({
+  test(`content edges, section gaps and service shortcuts stay balanced at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -10,10 +10,15 @@ for (const width of [390, 1280]) {
       route.fulfill({ contentType: 'application/json', body: '[]' }),
     );
     await page.goto('/');
-    await expect(page.locator('.service-explorer-grid')).toBeVisible();
+    const shortcuts = page.getByRole('navigation', { name: 'Services and learning' });
+    await expect(shortcuts).toBeVisible();
+    await expect(shortcuts.getByRole('link')).toHaveCount(6);
+    const community = page.getByRole('navigation', { name: 'More from JIC' });
+    await expect(community.getByRole('link')).toHaveCount(4);
+    await expect(community.locator('.jic-home-destination')).toHaveCount(0);
     const edges = await page
       .locator(
-        '.jic-hero-inner, .service-explorer--compact, .community-programme-feed, .jic-home-community-grid',
+        '.jic-hero-inner, .community-programme-feed, .jic-home-community-links, .jic-home-footer-strip',
       )
       .evaluateAll((nodes) =>
         nodes.map((node) => {
@@ -37,17 +42,20 @@ for (const width of [390, 1280]) {
             section.getBoundingClientRect().top - sections[index].getBoundingClientRect().bottom,
         );
     });
+    expect(gaps.length).toBeGreaterThanOrEqual(3);
+    const expectedGap = width < 768 ? 20 : 32;
     for (const gap of gaps) {
-      expect(gap).toBeGreaterThanOrEqual(31);
-      expect(gap).toBeLessThanOrEqual(33);
+      expect(gap).toBeGreaterThanOrEqual(expectedGap - 1);
+      expect(gap).toBeLessThanOrEqual(expectedGap + 1);
     }
     if (width > 1000) {
-      const cards = await page.locator('.service-explorer-card').evaluateAll((nodes) =>
+      const cards = await shortcuts.locator('.jic-home-destination').evaluateAll((nodes) =>
         nodes.slice(0, 3).map((node) => ({
           height: node.getBoundingClientRect().height,
-          action: node.querySelector('h3').getBoundingClientRect().bottom,
+          action: node.querySelector('strong').getBoundingClientRect().bottom,
         })),
       );
+      expect(cards).toHaveLength(3);
       expect(
         Math.max(...cards.map((card) => card.height)) -
           Math.min(...cards.map((card) => card.height)),

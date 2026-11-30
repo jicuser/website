@@ -25,7 +25,10 @@ test('the exact www production alias returns to the canonical apex origin', () =
   assert.equal(accountReturnUrl('/admin/setup', alias), `${production}/admin/setup`);
   assert.equal(accountReturnOrigin(production, { VITE_ACCOUNT_RETURN_ORIGIN: alias }), production);
   assert.equal(accountReturnOrigin(alias, { VITE_ACCOUNT_RETURN_ORIGIN: alias }), production);
-  assert.equal(accountReturnOrigin(undefined, { VITE_ACCOUNT_RETURN_ORIGIN: `${alias}/` }), production);
+  assert.equal(
+    accountReturnOrigin(undefined, { VITE_ACCOUNT_RETURN_ORIGIN: `${alias}/` }),
+    production,
+  );
   for (const origin of [
     'https://other.jicmasjid.org',
     'https://evilwww.jicmasjid.org',
@@ -109,7 +112,12 @@ test('readiness makes only a public settings GET and distinguishes visibility fr
       assert.equal(url, 'https://readiness-test.supabase.co/auth/v1/settings');
       assert.equal(options.method, 'GET');
       assert.equal(options.headers.apikey, validEnv.VITE_SUPABASE_ANON_KEY);
-      return Response.json({ external: { google: true, email: true }, secret: 'never-print-this' });
+      return Response.json({
+        external: { google: true, email: true },
+        disable_signup: false,
+        mailer_autoconfirm: false,
+        secret: 'never-print-this',
+      });
     },
   });
   assert.equal(result.publicConfiguration, 'valid');
@@ -117,12 +125,29 @@ test('readiness makes only a public settings GET and distinguishes visibility fr
   assert.equal(result.publicAuthSettings, 'reachable');
   assert.equal(result.googleProvider, 'enabled');
   assert.equal(result.emailProvider, 'enabled');
+  assert.equal(result.publicSignup, 'enabled');
+  assert.equal(result.emailVerification, 'required');
   assert.equal(result.oauthCredentials, 'manual_verification_required');
   assert.equal(result.smtpDelivery, 'manual_verification_required');
   assert.equal(result.hostedRedirectAllowlist, 'manual_verification_required');
   assert.equal(result.hostedEmailTemplates, 'manual_verification_required');
   assert.ok(!JSON.stringify(result).includes('never-print-this'));
   assert.ok(!JSON.stringify(result).includes(validEnv.VITE_SUPABASE_ANON_KEY));
+});
+
+test('readiness distinguishes closed signup and unverified email accounts without inferring missing values', async () => {
+  const disabled = await accountReadiness(validEnv, {
+    fetchImpl: async () => Response.json({ disable_signup: true, mailer_autoconfirm: true }),
+  });
+  assert.equal(disabled.publicSignup, 'disabled');
+  assert.equal(disabled.emailVerification, 'disabled');
+  for (const settings of [{}, { disable_signup: 'false', mailer_autoconfirm: 'false' }]) {
+    const unknown = await accountReadiness(validEnv, {
+      fetchImpl: async () => Response.json(settings),
+    });
+    assert.equal(unknown.publicSignup, 'unknown');
+    assert.equal(unknown.emailVerification, 'unknown');
+  }
 });
 
 test('readiness fails closed for disabled, malformed and unavailable provider settings', async () => {

@@ -1,42 +1,102 @@
 # Account email configuration
 
-## Prepared in the repository
+## Member account flow
 
-- `supabase/email-templates/invite.html`: branded invitation.
-- `supabase/email-templates/recovery.html`: branded password setup/reset.
-- `manage-user/site-url.mjs`: the default production destination is
-  `https://jicmasjid.org/admin/setup`. `JIC_SITE_URL` remains a server-only override.
+Members can choose **Create account** at `/portal`, or arrive directly at
+`/portal?mode=create`. They enter a name and email address and request a verification
+link. Opening the link verifies the address and signs them in. Existing members
+can request a sign-in link without creating another account; existing password
+sign-in remains available.
 
-## Hosted configuration still requires verification
+The Auth trigger creates a basic member profile. It does not accept staff roles,
+owner status, permissions or family links from signup metadata. Those are approved
+separately through **People & access**. A successful email request is not proof of
+inbox delivery or completed verification.
 
-HTML files in this repository do not change hosted Auth templates automatically.
-Deploying an Edge Function does not update Auth's Site URL, redirect allowlist,
-sender identity or SMTP settings. The available project connector does not expose
-those settings. Do not claim the email flow is repaired until a fresh email is tested.
+## Verified production checks — 30 November 2026
 
-1. Confirm the production HTTPS domain and `/admin/setup` route. Resolve the browser
-   security warning before entering real credentials. Do not change DNS as part of
-   this task or disable certificate checks.
-2. Check the existing `JIC_SITE_URL` Edge secret. It must be the intended production
-   origin, not a Vercel preview or a retired temporary host.
-3. In Supabase Authentication URL Configuration, use the intended production Site
-   URL and explicitly allow `https://jicmasjid.org/admin/setup`. Preserve any valid
-   mobile deep links and other approved redirects. Do not broadly allow `*` or
-   all Vercel previews. Investigate old entries before removing them.
-4. Back up the current invitation/recovery template and subject settings privately.
-   Set the Invite user subject to `Jamatia Islamic Centre — set up your account` and
-   use `invite.html`. Set Reset password to
-   `Jamatia Islamic Centre — password reset` and use `recovery.html`.
-5. Keep the action link as `{{ .ConfirmationURL }}`. It verifies the token before
-   redirecting; replacing it with a plain website link would skip verification.
-6. Set the sender name to `Jamatia Islamic Centre` using an already approved,
-   organisation-controlled sending address and configured SMTP provider. No new
-   mailbox, provider, paid subscription or DNS change is assumed. Disable link
-   rewriting/click tracking for authentication emails at the chosen provider.
-7. Send a new invitation to a consenting test recipient, open it in a signed-out
-   browser and complete password setup. Test reset, expiry, reuse and mobile email
-   browser behaviour. Staff must not need a Vercel/hosting account. Old emails do
-   not prove the new configuration works and may already be expired or consumed.
+Read-only checks of the production public Auth settings confirmed:
+
+- Email authentication enabled.
+- Public signup enabled (`disable_signup: false`).
+- Email confirmation required (`mailer_autoconfirm: false`).
+- The enabled `on_auth_user_created` trigger inserts the ID and display name only.
+- New profiles default to `member`, active, with no owner status or staff permissions.
+
+`npm run check:account` repeats the public configuration, return-origin, provider,
+signup and confirmation checks without creating an account or sending an email.
+The output deliberately reports SMTP delivery, hosted templates and the redirect
+allowlist as requiring separate verification. The available project connector
+does not expose those hosted settings; the dashboard requires sign-in.
+
+A recent Auth log showed a confirmation mail-send event. That event does not
+prove inbox delivery or establish which SMTP configuration is active. No real
+signup, invitation or recovery email was sent as part of these checks.
+
+## Prepared email templates
+
+HTML files in the repository do not automatically update hosted Auth templates.
+Back up the existing hosted subjects and HTML privately before applying changes.
+
+| Auth template | Repository file | Subject |
+| --- | --- | --- |
+| Confirm signup | `supabase/email-templates/confirmation.html` | Jamatia Islamic Centre — confirm your email |
+| Magic link | `supabase/email-templates/magic-link.html` | Jamatia Islamic Centre — your sign-in link |
+| Invite user | `supabase/email-templates/invite.html` | Jamatia Islamic Centre — set up your account |
+| Reset password | `supabase/email-templates/recovery.html` | Jamatia Islamic Centre — password reset |
+
+Keep every action link as `{{ .ConfirmationURL }}`. This verifies the token before
+redirecting. Do not replace it with the website URL or expose raw tokens in copy.
+
+## Hosted configuration to finish
+
+1. In Authentication URL Configuration, confirm Site URL `https://jicmasjid.org`
+   and the exact allowed redirect URLs below. The website normalises its `www` alias to
+   the canonical return origin. Preserve valid mobile deep links and other
+   approved redirects; do not add broad wildcards or unapproved preview hosts.
+2. Keep **Allow new users to sign up** and **Confirm email** enabled. Leave staff
+   and family access approval in place. Do not disable confirmation to work around
+   email-delivery problems.
+3. Inspect the existing SMTP or Send Email Hook configuration. Supabase's built-in
+   sender is restricted to project-organisation recipients and a small rate limit;
+   ordinary community signup requires a production email provider. Reuse an
+   approved organisation-controlled sender and existing provider if available.
+   Sender name: `Jamatia Islamic Centre`. SMTP credentials belong in hosted Auth
+   settings, never frontend variables, repository files or chat. Provider setup,
+   paid subscriptions and DNS changes require their own concrete review.
+4. Apply the four prepared templates. Disable email link rewriting/click tracking
+   for authentication emails at the sending provider.
+5. Check the existing `JIC_SITE_URL` Edge secret only where an override is set. The
+   `manage-user/site-url.mjs` production fallback is already `https://jicmasjid.org`
+   with `/admin/setup` as its invitation/recovery destination.
+6. With a consenting test recipient, verify a fresh account email from request to
+   inbox to signed-in `/portal`, and confirm that its profile has no staff access.
+   Test an existing member's sign-in link and a staff invitation/recovery link.
+   Check an expired/reused link and mobile email-browser handling. Never use an
+   old email as proof that newly saved configuration works.
+
+Website deployment and the account database are already in place. Deploying
+another frontend build or Edge Function will not itself configure SMTP, hosted
+templates or the Auth redirect allowlist.
+
+### Account return allowlist
+
+The member flow can restore one of seven approved destinations through `next`.
+Verify these full values as well as the two base routes; testing only `/portal`
+does not verify certificate, invoice or fundraiser continuations. All values come
+from `portalDestination()` and `magicLinkOptions()`; external destinations are rejected.
+
+```text
+https://jicmasjid.org/portal
+https://jicmasjid.org/admin/setup
+https://jicmasjid.org/portal?next=%2Faccount%2Fcertificates
+https://jicmasjid.org/portal?next=%2Faccount%2Finvoices
+https://jicmasjid.org/portal?next=%2Ffundraise%2Fnew
+https://jicmasjid.org/portal?next=%2Faccount%2Fcertificates%3Frequest%3Dnikah
+https://jicmasjid.org/portal?next=%2Faccount%2Fcertificates%3Frequest%3Dshahadah
+https://jicmasjid.org/portal?next=%2Faccount%2Fcertificates%3Frequest%3Dcourse
+https://jicmasjid.org/portal?next=%2Faccount%2Fcertificates%3Frequest%3Dijazah
+```
 
 ## Owner-only deletion
 

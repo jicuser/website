@@ -65,13 +65,14 @@ Use the **actual live HTTPS website origin** consistently. For a release on `htt
 | Setting                                    | Value                                    |
 | ------------------------------------------ | ---------------------------------------- |
 | Supabase Auth Site URL                     | `https://jicmasjid.org`                  |
+| Supabase Auth member Redirect URL          | `https://jicmasjid.org/portal`           |
 | Supabase Auth exact allowed Redirect URL   | `https://jicmasjid.org/admin/setup`      |
 | `manage-user` server secret `JIC_SITE_URL` | `https://jicmasjid.org`                  |
 | Public forgotten-password page             | `https://jicmasjid.org/account/recovery` |
 
-If the current live site still uses its temporary Hostinger address, use that origin consistently until the domain change is ready. The legacy `manage-user` fallback remains the temporary address; explicitly set `JIC_SITE_URL` for the intended release. Do not silently point already-sent emails at a different host. Add only intentional production redirect paths; avoid broad production wildcards. [Supabase redirect guidance](https://supabase.com/docs/guides/auth/redirect-urls).
+The live website uses `jicmasjid.org` and its `www` alias. The `manage-user` fallback and browser account returns use the canonical apex origin above. Check any existing `JIC_SITE_URL` override before changing it. Preserve approved mobile deep links and add only intentional production redirect paths; avoid broad production wildcards. [Supabase redirect guidance](https://supabase.com/docs/guides/auth/redirect-urls).
 
-Configure custom SMTP before inviting staff, students or guardians outside the Supabase project team. Supabase's default sender restricts recipients and is unsuitable for ordinary production invitations. This authentication email setup is separate from the optional form reply email worker. Keep public signup disabled. The account setup screen sends staff to Admin and members to the portal. Forgotten-password requests display the same confirmation for any supplied address. [Supabase SMTP guidance](https://supabase.com/docs/guides/auth/auth-smtp).
+Use an approved production email provider for members, staff, students or guardians outside the Supabase project team. Supabase's default sender restricts recipients and is unsuitable for ordinary community accounts. This authentication email setup is separate from the optional form reply email worker. Public signup is enabled for basic member accounts; keep email confirmation enabled and approve family/staff access separately. The account setup screen sends staff to Admin and members to the portal. Forgotten-password requests display the same confirmation for any supplied address. The [account email configuration](auth-email-configuration.md) records current checks, prepared templates and hosted settings that still need verification. [Supabase SMTP guidance](https://supabase.com/docs/guides/auth/auth-smtp).
 
 ## Verify the published site
 

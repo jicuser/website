@@ -99,14 +99,15 @@ function useHomeTiles() {
       return DEFAULT_CARDS.map((base) => {
         const edit = saved.find((item) => item.key === base.key);
         if (!edit) return base;
+        const savedTitle = typeof edit.title === 'string' ? edit.title.trim() : '';
+        const savedText = typeof edit.text === 'string' ? edit.text.trim() : '';
         return {
           ...base,
-          title:
-            base.key === 'projects' && edit.title === 'Projects'
-              ? base.title
-              : edit.title || base.title,
-          text: edit.text || base.text,
-          img: typeof edit.image === 'string' ? edit.image : base.img,
+          title: savedTitle || base.title,
+          text: savedText || base.text,
+          img: typeof edit.image === 'string' ? edit.image.trim() : base.img,
+          savedTitle,
+          savedText,
         };
       });
     } catch {
@@ -252,12 +253,19 @@ export default function HomePage() {
           <Link to="/contact#map">
             Plan your visit <ArrowRight size={16} aria-hidden="true" />
           </Link>
-          {communityCards.map((card) => (
-            <Link key={card.key} to={card.to}>
-              {card.key === 'projects' ? 'Our projects' : 'Youth'}{' '}
-              <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          ))}
+          {communityCards.map(({ key, ...card }) =>
+            card.img ? (
+              <HomeDestination key={key} {...card} />
+            ) : (
+              <Link key={key} to={card.to}>
+                <span className="jic-home-community-link-copy">
+                  <span>{card.savedTitle || (key === 'projects' ? 'Our projects' : 'Youth')}</span>
+                  {card.savedText && <small>{card.savedText}</small>}
+                </span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            ),
+          )}
         </nav>
 
         {renderNotices('after-community')}

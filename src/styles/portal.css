@@ -147,6 +147,52 @@
   border: 1px solid var(--jic-border);
   border-radius: 10px;
 }
+.portal-account-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  border: 1px solid var(--jic-border);
+  border-radius: 12px;
+  background: var(--jic-bg-secondary);
+}
+.jic-member-portal .portal-account-choices button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  background: transparent;
+}
+/* Keep the chosen account path distinct from the shared workspace glass controls. */
+html[data-theme]
+  .jic-member-portal
+  .portal-signin
+  .portal-account-choices
+  > button[aria-pressed='true'] {
+  color: #081222;
+  background: var(--jic-action);
+  box-shadow:
+    inset 0 0 0 1px #805b21,
+    inset 0 -3px #805b21;
+  font-weight: 700;
+}
+.portal-signin-feedback {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--jic-border);
+  border-radius: 10px;
+  background: var(--jic-bg-secondary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.portal-signin-feedback p {
+  margin: 6px 0 0;
+}
 .jic-member-portal .portal-signin-modes button {
   min-width: 0;
   padding: 8px 4px;
@@ -172,25 +218,6 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.portal-signin-account {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0 8px;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--jic-border);
-  font-size: 0.875rem;
-}
-.jic-member-portal .portal-signin-account button {
-  border: 0;
-  background: transparent;
-  padding: 8px 0;
-  color: var(--jic-gold);
-  font-size: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
 }

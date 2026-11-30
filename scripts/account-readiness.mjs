@@ -14,6 +14,8 @@ export async function accountReadiness(
     publicAuthSettings: 'not_checked',
     googleProvider: 'unknown',
     emailProvider: 'unknown',
+    publicSignup: 'unknown',
+    emailVerification: 'unknown',
     oauthCredentials: 'manual_verification_required',
     smtpDelivery: 'manual_verification_required',
     hostedRedirectAllowlist: 'manual_verification_required',
@@ -55,6 +57,18 @@ export async function accountReadiness(
       const enabled = settings.external?.[provider];
       result[field] = enabled === true ? 'enabled' : enabled === false ? 'disabled' : 'unknown';
     }
+    result.publicSignup =
+      settings.disable_signup === false
+        ? 'enabled'
+        : settings.disable_signup === true
+          ? 'disabled'
+          : 'unknown';
+    result.emailVerification =
+      settings.mailer_autoconfirm === false
+        ? 'required'
+        : settings.mailer_autoconfirm === true
+          ? 'disabled'
+          : 'unknown';
   } catch {
     result.publicAuthSettings = 'unavailable';
   }
@@ -68,7 +82,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (
     result.publicConfiguration !== 'valid' ||
     result.accountReturns !== 'valid' ||
-    result.publicAuthSettings === 'unavailable'
+    result.publicAuthSettings === 'unavailable' ||
+    (result.publicAuthSettings === 'reachable' &&
+      (result.emailProvider !== 'enabled' ||
+        result.publicSignup !== 'enabled' ||
+        result.emailVerification !== 'required'))
   )
     process.exitCode = 1;
 }

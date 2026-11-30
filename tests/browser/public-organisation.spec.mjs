@@ -98,14 +98,14 @@ test('portal access is in the menu, Read & Learn keeps reading links, and volunt
   const writes = await prepare(page);
   await page.goto('/');
   await expect(page.locator('.jic-unified-header a[href="/portal"]')).toHaveCount(0);
-  await expect(page.locator('.jic-mobile-prayer-heading > span').first()).toHaveText(
-    'Today’s prayer times',
-  );
+  const prayer = page.getByRole('complementary', { name: 'Daily prayer timetable' });
+  await expect(prayer.getByRole('heading', { name: 'Today’s Salah', exact: true })).toBeVisible();
   await expect(
     page.locator('.jic-home-prayer').getByRole('link', { name: 'Full timetable', exact: true }),
   ).toBeVisible();
   await expect(page.locator('#jic-prayer-dock')).toHaveCount(0);
-  await expect(page.locator('.jic-mobile-prayer-heading small')).toHaveCount(0);
+  await expect(prayer.getByRole('status')).toHaveText('No published timetable for today.');
+  await expect(prayer.getByLabel('Choose timetable date', { exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'Open navigation menu', exact: true }).click();
   await expect(
     page.locator('#jic-site-menu').getByRole('link', { name: 'Members & sign in', exact: true }),
@@ -181,10 +181,27 @@ test('Salah alerts enable the default in one action and preserve custom settings
   await expect(page.getByRole('switch', { name: 'Jama’ah time' })).toBeHidden();
   const enable = page.getByRole('button', { name: 'Enable Salah alerts', exact: true });
   await expect(enable).toBeEnabled();
-  await expect(page.locator('#jic-prayer-dock')).toBeHidden();
-  const buttonBox = await enable.boundingBox();
-  const navBox = await page.locator('.jic-mobile-dock').boundingBox();
-  expect(buttonBox.y + buttonBox.height).toBeLessThanOrEqual(navBox.y);
+  await expect(
+    page.locator('#jic-prayer-dock, .jic-mobile-dock, .jic-mobile-info-banner'),
+  ).toHaveCount(0);
+  await enable.scrollIntoViewIfNeeded();
+  const buttonLayout = await enable.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    return {
+      height: box.height,
+      fits:
+        box.left >= 0 &&
+        box.right <= innerWidth + 1 &&
+        box.top >= 0 &&
+        box.bottom <= innerHeight + 1,
+      uncovered: node.contains(
+        document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2),
+      ),
+    };
+  });
+  expect(buttonLayout.height).toBeGreaterThanOrEqual(44);
+  expect(buttonLayout.fits).toBe(true);
+  expect(buttonLayout.uncovered).toBe(true);
   expect(writes).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath('salah-alerts-default.png') });
   await enable.click();
@@ -245,5 +262,5 @@ test('certificates are found through the portal rather than offered as a service
   await expect(results.locator('a[href="/services/certificates"]')).toHaveCount(0);
   await results.getByRole('link', { name: /My certificates/ }).click();
   await expect(page).toHaveURL('/portal?next=%2Faccount%2Fcertificates');
-  await expect(page.getByRole('heading', { name: 'Sign in to your Portal' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Welcome to your JIC account' })).toBeVisible();
 });

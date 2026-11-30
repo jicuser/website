@@ -1,5 +1,17 @@
 import { test, expect } from '@playwright/test';
 
+function contrast(foreground, background) {
+  const luminance = (colour) => {
+    const channels = colour.match(/[\d.]+/g).slice(0, 3).map((value) => {
+      const unit = Number(value) / 255;
+      return unit <= 0.04045 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
+    });
+    return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+  };
+  const [lighter, darker] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
 async function openPublic(page, theme, path) {
   await page.addInitScript((value) => {
     localStorage.setItem('jic-theme', value);
@@ -27,6 +39,7 @@ for (const theme of ['light', 'dark']) {
     };
     const action = page.getByRole('button', { name: 'One off', exact: true });
     await expect(action).toBeVisible();
+    await expect(action).toHaveAttribute('aria-pressed', 'true');
     const navigation = await action.evaluate(material);
     expect(navigation.sheen).toBe('none');
     await page.goto('/services');
@@ -34,10 +47,15 @@ for (const theme of ['light', 'dark']) {
     const choice = page
       .getByRole('group', { name: 'Filter services' })
       .getByRole('button', { name: 'Learning' });
+    await expect(choice).toHaveAttribute('aria-pressed', 'false');
+    const unselected = await choice.evaluate(material);
     await choice.click();
-    expect((await choice.evaluate(material)).sheen).toBe('none');
-    await expect(choice).toHaveCSS('color', navigation.colour);
-    await expect(choice).toHaveCSS('background-color', navigation.background);
+    await expect(choice).toHaveAttribute('aria-pressed', 'true');
+    const selected = await choice.evaluate(material);
+    expect(selected.sheen).toBe('none');
+    expect(selected.background).not.toBe(unselected.background);
+    expect(selected.background).toMatch(/^rgb\(/);
+    expect(contrast(selected.colour, selected.background)).toBeGreaterThanOrEqual(4.5);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(
       false,
     );
@@ -84,7 +102,17 @@ test('saved home card photos retain their dark overlay and readable text', async
             {
               content_key: 'home_tiles',
               content_value: JSON.stringify([
-                { key: 'projects', image: '/optimized/jic-aerial-sunset.webp' },
+                {
+                  key: 'projects',
+                  title: 'Our centre, together',
+                  text: 'Support the next chapter for JIC.',
+                  image: '/optimized/jic-aerial-sunset.webp',
+                },
+                {
+                  key: 'youth',
+                  title: 'Young people at JIC',
+                  text: 'Learning and friendship in our community.',
+                },
               ]),
             },
           ])
@@ -92,8 +120,17 @@ test('saved home card photos retain their dark overlay and readable text', async
     }),
   );
   await page.goto('/');
-  const card = page.locator('.jic-home-destination.has-image');
+  const community = page.getByRole('navigation', { name: 'More from JIC' });
+  await expect(community.getByRole('link')).toHaveCount(4);
+  const card = community.locator('.jic-home-destination.has-image');
   await expect(card).toBeVisible();
+  await expect(card).toHaveAttribute('href', '/projects');
+  await expect(card.locator('strong')).toHaveText('Our centre, together');
+  await expect(card.locator('small')).toHaveText('Support the next chapter for JIC.');
+  const youth = community.locator('a[href="/youth"]');
+  await expect(youth).toContainText('Young people at JIC');
+  await expect(youth.locator('small')).toHaveText('Learning and friendship in our community.');
+  await expect(youth).not.toHaveClass(/jic-home-destination/);
   const material = await card.evaluate((node) => ({
     background: getComputedStyle(node).backgroundImage,
     colour: getComputedStyle(node).color,

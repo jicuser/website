@@ -108,15 +108,21 @@ test('staff finder respects permissions and fits small screens', async ({ page }
 
 test('finder does not bypass the staff unsaved-change warning', async ({ page }, info) => {
   const state = await sitewideFixture(page, { signedIn: true });
-  await page.goto('/admin?section=prayer');
-  await page.getByLabel('Asr Jama’ah', { exact: true }).fill('16:20');
+  await page.goto('/admin?section=prayer&view=daily');
+  await page.getByRole('textbox', { name: 'Asr Jama’ah', exact: true }).fill('4:20');
+  await page
+    .getByRole('combobox', { name: 'Asr Jama’ah AM or PM', exact: true })
+    .selectOption('PM');
   const finder = page.locator('.admin-quick-find');
   await finder.locator('summary').click();
   await finder.getByRole('searchbox').fill('notices');
   page.once('dialog', (dialog) => dialog.dismiss());
   await finder.getByRole('button', { name: /Notices/ }).click();
   await expect(page).toHaveURL(/section=prayer/);
-  await expect(page.getByLabel('Asr Jama’ah', { exact: true })).toHaveValue('16:20');
+  await expect(page.getByLabel('Asr Jama’ah', { exact: true })).toHaveValue('4:20');
+  await expect(
+    page.getByRole('combobox', { name: 'Asr Jama’ah AM or PM', exact: true }),
+  ).toHaveValue('PM');
   page.once('dialog', (dialog) => dialog.accept());
   await finder.getByRole('button', { name: /Notices/ }).click();
   await expect(page).toHaveURL(/section=announcements/);
