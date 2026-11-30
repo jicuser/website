@@ -66,8 +66,9 @@ export default function AccountSetupLink({ setup, onDismiss, onIdle }) {
         <span>{setup.recipient.email}</span>
       </p>
       <p id="account-setup-private-note">
-        Check the recipient’s identity and share this link only with them. It signs them in to
-        finish setup. Keep it private and do not open it in your own admin session.
+        Check the recipient’s identity and share this link only with them. They accept the
+        invitation to sign in and finish setup. Keep it private and do not accept it in your own
+        admin session.
       </p>
       <div className="admin-actions">
         <button type="button" className="admin-button primary" onClick={copy}>

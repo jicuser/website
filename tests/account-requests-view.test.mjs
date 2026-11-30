@@ -116,7 +116,7 @@ test('private setup results never expose a credential for an existing account or
     ok: true,
     created: true,
     delivery: 'manual_link',
-    setup_link: 'https://auth.example.test/auth/v1/verify?token=private-test-token&type=invite',
+    setup_link: 'https://jicmasjid.org/admin/setup#invite_token=private-test-token',
     recipient: { name: 'Amina Yusuf', email: 'AMINA@example.test' },
   };
   assert.deepEqual(privateAccountSetupResult(result, request), {
@@ -137,6 +137,25 @@ test('private setup results never expose a credential for an existing account or
     { ...result, setup_link: 'javascript:private-test-token' },
     { ...result, setup_link: 'http://auth.example.test/private-test-token' },
     { ...result, setup_link: 'https://private-test-token@auth.example.test/' },
+    {
+      ...result,
+      setup_link: 'https://auth.example.test/auth/v1/verify?token=private-test-token&type=invite',
+    },
+    { ...result, setup_link: 'https://jicmasjid.org/portal#invite_token=private-test-token' },
+    {
+      ...result,
+      setup_link: 'https://jicmasjid.org/admin/setup?mode=change#invite_token=private-test-token',
+    },
+    {
+      ...result,
+      setup_link: 'https://jicmasjid.org/admin/setup#invite_token=private-test-token&type=invite',
+    },
+    {
+      ...result,
+      setup_link:
+        'https://jicmasjid.org/admin/setup#invite_token=private-test-token&invite_token=another-private-test-token',
+    },
+    { ...result, setup_link: 'https://jicmasjid.org/admin/setup#invite_token=short' },
     { ...result, setup_link: '' },
   ]) {
     assert.throws(

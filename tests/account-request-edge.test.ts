@@ -35,6 +35,7 @@ Deno.test('account request and approval handlers preserve the request-only bound
   const setupUrl = 'https://jicmasjid.org/admin/setup';
   const secret = 'fixture-one-time-token-12345678';
   const actionLink = `https://account-fixture.invalid/auth/v1/verify?type=invite&token=${secret}&redirect_to=${encodeURIComponent(setupUrl)}`;
+  const handoffLink = `${setupUrl}#invite_token=${secret}`;
   let status = 'pending',
     delivery = 'email',
     existing = false,
@@ -258,9 +259,15 @@ Deno.test('account request and approval handlers preserve the request-only bound
         assert(response.status === 200, await response.clone().text());
         const result = await response.json();
         assert(
-          result.created && result.delivery === 'manual_link' && result.setup_link === actionLink,
+          result.created && result.delivery === 'manual_link' && result.setup_link === handoffLink,
         );
         assert(result.recipient.email === email && !JSON.stringify(result).includes(nonce));
+        assert(!JSON.stringify(result).includes(actionLink));
+        const handoff = new URL(result.setup_link);
+        assert(handoff.origin === 'https://jicmasjid.org' && handoff.pathname === '/admin/setup');
+        assert(handoff.search === '');
+        assert(new URLSearchParams(handoff.hash.slice(1)).get('invite_token') === secret);
+        assert(!hasCall('/auth/v1/verify'));
         assert(!('email_otp' in result) && !('user' in result) && !('properties' in result));
         assert(!hasCall('/invite'));
         const createIndex = calls.findIndex((call) => call.url.pathname.endsWith('/admin/users'));
@@ -335,7 +342,7 @@ Deno.test('account request and approval handlers preserve the request-only bound
         assert(retry.status === 200, await retry.clone().text());
         const result = await retry.json();
         assert(
-          result.created && result.delivery === 'manual_link' && result.setup_link === actionLink,
+          result.created && result.delivery === 'manual_link' && result.setup_link === handoffLink,
         );
         assert(!hasCall('/admin/users') && hasCall('/generate_link'));
         const claim = calls.find((call) =>
@@ -382,7 +389,7 @@ Deno.test('account request and approval handlers preserve the request-only bound
         assert(response.status === 200, await response.clone().text());
         const result = await response.json();
         assert(
-          result.created && result.delivery === 'manual_link' && result.setup_link === actionLink,
+          result.created && result.delivery === 'manual_link' && result.setup_link === handoffLink,
         );
         assert(
           hasCall('/generate_link') &&

@@ -18,14 +18,20 @@ email ownership, approval or invitation delivery.
 For a new account, the admin can choose a **one-time setup link** or an **email
 invitation**. The setup link uses Supabase's native invitation verification and
 does not require SMTP. It appears privately to the authorised admin only after
-the approval completes. The recipient opens it and chooses their own password.
+the approval completes. The recipient opens it, chooses **Accept invitation**, and
+sets their own password. Opening or previewing the page does not use the invitation.
 The admin must verify the recipient and share it privately; manual delivery does
 not establish ownership of the stated email address. Never open another person's
 setup link in the admin's browser.
 
 The link is held only in the current Accounts view until dismissed, expired from
 the view, or navigation clears it. It is not saved in application records, audit
-payloads, browser storage or the website URL. Its validity is controlled by Auth;
+payloads or browser storage. The recipient's first-party setup URL carries the
+native token hash in its fragment, which is captured in memory and removed from
+the address bar on arrival. Only the recipient's explicit **Accept invitation**
+click calls native `verifyOtp({ token_hash, type: 'invite' })`. A pre-existing
+browser session cannot unlock the password form while an invitation is pending.
+Its validity is controlled by Auth;
 it is single-use and expires according to hosted Auth settings. An email
 invitation still needs a configured sender. A successful API response is not
 proof that an email reached an inbox.

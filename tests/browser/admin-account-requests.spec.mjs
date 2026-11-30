@@ -19,7 +19,7 @@ const request = {
   created_at: '2026-11-30T08:00:00Z',
 };
 const setupLink = (version = 1) =>
-  `https://jic-auth.example.invalid/auth/v1/verify?token=private-fixture-token-${version}&type=invite`;
+  `https://jicmasjid.org/admin/setup#invite_token=private-fixture-token-${version}`;
 
 async function openAccounts(
   page,

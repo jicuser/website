@@ -1,3 +1,5 @@
+import { readSetupInvitation } from '../../lib/accountSetup.js';
+
 const roles = {
   member: 'Member',
   parent_guardian: 'Parent or guardian',
@@ -124,7 +126,10 @@ export function privateAccountSetupResult(result, request) {
     recipientEmail !== expectedEmail ||
     url.protocol !== 'https:' ||
     url.username ||
-    url.password
+    url.password ||
+    url.pathname !== '/admin/setup' ||
+    url.search ||
+    !readSetupInvitation(url.hash).token
   ) {
     throw new Error('The setup link could not be displayed. Open Needs setup to try again.');
   }

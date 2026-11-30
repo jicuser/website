@@ -31,7 +31,7 @@ test('the private result names its recipient but never renders a credential or n
   const html = renderToStaticMarkup(
     React.createElement(AccountSetupLink, {
       setup: {
-        url: 'https://auth.example.test/auth/v1/verify?token=private-render-token&type=invite',
+        url: 'https://jicmasjid.org/admin/setup#invite_token=private-render-token',
         recipient: { name: '<script>Example</script>', email: 'member@example.test' },
       },
       onDismiss() {},

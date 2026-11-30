@@ -132,7 +132,13 @@ function checkedSetupLink(
       [...url.searchParams.keys()].some((key) => !['type', 'redirect_to', 'token'].includes(key))
     )
       throw new Error('Invalid setup destination');
-    return value;
+    // A native verification GET consumes the invitation. Hand off a first-party
+    // page instead; fragments are not sent in HTTP requests or referrers. That
+    // page verifies only after an explicit user action. Native `token` is already
+    // the TokenHash expected by verifyOtp, so do not hash it again.
+    const handoff = new URL(setupUrl);
+    handoff.hash = new URLSearchParams({ invite_token: url.searchParams.get('token')! }).toString();
+    return handoff.toString();
   } catch {
     throw new Error('Account setup is not configured correctly. Check the setup redirect.');
   }
