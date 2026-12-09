@@ -445,3 +445,16 @@ test('the embedded project hall uses the same selected workspace without another
     /<h1|<main|aria-label="Our prayer hall"|id="space-design"|id="appeal-questions"|Build something together/,
   );
 });
+
+test('public hall experience provides a building overview and facility navigation without claiming unverified funding', () => {
+  const html = renderPage();
+  assert.match(html, /aria-label="Building overview"/);
+  assert.match(html, /aria-label="Explore mosque facilities"/);
+  assert.match(html, /Wudu area/);
+  assert.match(html, /Entrance &amp; office/);
+  assert.match(html, /Stairs &amp; lift/);
+  assert.match(html, /View selected space/);
+  assert.match(html, /Early floor plan/);
+  assert.doesNotMatch(html, /360°|£1,000/);
+  assert.doesNotMatch(renderPage({}, null, { embedded: true }), /aria-label="Explore mosque facilities"/);
+});

@@ -30,6 +30,46 @@ const VIEWS = [
   ['plan', 'Floor plan', Layers3],
   ['list', 'Space list', List],
 ];
+const FACILITIES = [
+  ['hall', 'Prayer hall', 'Explore the prayer hall and choose a space.'],
+  ['wudu', 'Wudu area', 'Wudu facilities are located along the right side of the early plan.'],
+  ['toilets', 'Toilets', 'Toilet facilities are shown at the upper end of the early plan.'],
+  ['office', 'Entrance & office', 'The main office is next to entrance A.'],
+  ['stairs', 'Stairs & lift', 'Separate upstairs access for men and ladies, with the lift nearby.'],
+];
+
+function BuildingOverview({ facility, onFacility }) {
+  const regions = [
+    ['hall', 'M26 115 H67 L114 85 H129 V65 H237 V232 H26 V182 Q7 170 26 151 Z', '#729b81'],
+    ['wudu', 'M240 86 H263 V164 H240 Z', '#4c9cb1'],
+    ['toilets', 'M182 30 L220 6 L260 68 L240 82 L205 58 Z', '#a498bf'],
+    ['office', 'M67 100 L93 83 L105 103 L82 116 Z', '#c6a671'],
+    ['stairs', 'M143 54 L172 34 L191 62 L161 82 Z', '#d9bc79'],
+  ];
+  return (
+    <div className="ps-building-map" aria-label="Building overview">
+      <svg viewBox="0 0 276 250" role="img" aria-label="Schematic overview of the early JIC ground floor plan">
+        <path d="M26 115 L66 90 L113 62 L160 35 L173 45 L220 6 L264 71 V242 H26 V182 Q7 170 26 151 Z" fill="#153b3c" stroke="#d6e5df" strokeWidth="2" />
+        {regions.map(([id, d, fill]) => (
+          <path key={id} d={d} fill={fill} opacity={facility === id ? 1 : 0.72} stroke={facility === id ? '#ffe2a0' : '#e4eee6'} strokeWidth={facility === id ? 3 : 1} />
+        ))}
+        <path d="M129 86 H237 M26 232 H263" fill="none" stroke="#dce5db" strokeDasharray="4 4" />
+        <text x="120" y="163" fill="#102a24" fontSize="13" textAnchor="middle" fontWeight="700">Prayer hall</text>
+        <text x="83" y="82" fill="#f8e6bd" fontSize="11">A</text>
+        <text x="142" y="245" fill="#f8e6bd" fontSize="10">B · exit</text>
+      </svg>
+      <div className="ps-building-key">
+        {FACILITIES.map(([id, label], i) => (
+          <button key={id} type="button" onClick={() => onFacility(id)} aria-pressed={facility === id}>
+            <i style={{ background: regions[i][2] }} />{label}
+          </button>
+        ))}
+        <small>Early floor plan · schematic, not an evacuation map</small>
+      </div>
+    </div>
+  );
+}
+
 const MATERIALS = [
   ['pillars', 'Pillars', Box],
   ['ceiling', 'Ceiling', Layers3],
@@ -84,6 +124,8 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
   const [selectedId, setSelectedId] = useState(incomingSpace);
   const [view, setView] = useState('3d');
   const [finish, setFinish] = useState('proposed');
+  const [facility, setFacility] = useState('hall');
+  const facilityInfo = FACILITIES.find(([id]) => id === facility) || FACILITIES[0];
   const [row, setRow] = useState('all');
   const [fundingFilter, setFundingFilter] = useState('all');
   const [query, setQuery] = useState('');
@@ -270,8 +312,16 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
           </nav>
 
           <section className="ps-hero ps-container" aria-label="Our prayer hall">
-            <div className="ps-photo-stage">
-              {unavailableImages.has(heroImage) ? (
+            <div className="ps-photo-stage ps-immersive-stage">
+              {facility !== 'hall' ? (
+                <div className="ps-facility-placeholder">
+                  <Box size={40} aria-hidden="true" />
+                  <strong>{facilityInfo[1]}</strong>
+                  <p>{facilityInfo[2]}</p>
+                  <p>Photography will be added after confirmation.</p>
+                  <button type="button" onClick={() => setFacility('hall')}>Return to the prayer hall</button>
+                </div>
+              ) : unavailableImages.has(heroImage) ? (
                 <div
                   className="ps-image-unavailable"
                   role="img"
@@ -291,13 +341,13 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
               )}
               <div className="ps-photo-topline">
                 <span>
-                  {currentFinish === 'proposed'
+                  {facility !== 'hall' ? facilityInfo[1] : currentFinish === 'proposed'
                     ? 'The proposed prayer hall'
                     : heroImage === PRAYER_SPACE_ASSETS.current
                       ? 'Existing hall · illustration'
                       : 'The current hall'}
                 </span>
-                {showCurrent && (
+                {facility === 'hall' && showCurrent && (
                   <div className="ps-photo-toggle" aria-label="Hall finish">
                     {[
                       ['proposed', 'Proposed'],
@@ -315,12 +365,47 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
                   </div>
                 )}
               </div>
-              {page.heroCaption && (
+              {facility === 'hall' && page.heroCaption && (
                 <div className="ps-photo-caption">
                   <span>{page.heroCaption}</span>
                 </div>
               )}
+              <div className="ps-immersive-tools" aria-label="Hall view shortcuts">
+                {VIEWS.map(([id, label, Icon]) => (
+                  <a key={id} href="#explore-spaces" onClick={() => setView(id)}>
+                    <Icon size={21} aria-hidden="true" /><span>{label}</span>
+                  </a>
+                ))}
+                <a href="#explore-spaces" onClick={() => setShowDimensions(true)}>
+                  <Ruler size={21} aria-hidden="true" /><span>Dimensions</span>
+                </a>
+              </div>
+              <BuildingOverview facility={facility} onFacility={setFacility} />
+              {selected && facility === 'hall' && (
+                <div className="ps-immersive-selection" aria-label="Space preview">
+                  <p>Prayer space</p>
+                  <strong>{selected.id}</strong>
+                  <svg viewBox="0 0 100 120" aria-hidden="true">
+                    <path d="M16 27 L58 12 L87 28 L45 43 Z M16 94 L58 79 L87 95 L45 110 Z M16 27 V94 M45 43 V110 M87 28 V95 M58 12 V79" fill="none" stroke="#e5c884" strokeWidth="1.5" />
+                    <path d="M16 27 L45 43 V110 L16 94 Z M45 43 L87 28 V95 L45 110 Z" fill="#d4b76d" opacity=".15" />
+                  </svg>
+                  <p>{layout.measured ? 'Measured dimensions' : 'Illustrative dimensions'}</p>
+                  <b>{selected.width.toFixed(2)} × {selected.depth.toFixed(2)} m</b>
+                  <p>{layout.height.toFixed(2)} m high</p>
+                  {giving.canGive && wholeSpaceAmount ? <p><b>{money(wholeSpaceAmount)}</b> {fundingProgress?.raisedPence > 0 ? 'remaining' : 'full-space amount'}</p> : null}
+                  <a href="#whole-space" className="ps-button ps-button-gold">View selected space</a>
+                </div>
+              )}
             </div>
+            <nav className="ps-facilities" aria-label="Explore mosque facilities">
+              {FACILITIES.map(([id, label]) => (
+                <button key={id} type="button" aria-pressed={facility === id} onClick={() => setFacility(id)}>
+                  {id === 'hall' && !unavailableImages.has(heroImage) ? <img src={heroImage} alt="" loading="lazy" onError={handleImageError} /> : <Box size={24} aria-hidden="true" />}
+                  <span>{label}</span>
+                  {id !== 'hall' && <small>Photos to follow</small>}
+                </button>
+              ))}
+            </nav>
             <div className="ps-hero-footer">
               <p>
                 <Heart size={18} /> Sadaqah jariyah · A space for everyone.
