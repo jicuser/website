@@ -1,0 +1,71 @@
+name: Public bookings and prayer spaces
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/features/prayer-spaces/**'
+      - 'src/features/ramadan/**'
+      - 'src/features/bookings/**'
+      - 'src/pages/HallBookingPage.jsx'
+      - 'src/components/shell/**'
+      - 'src/styles/**'
+      - 'src/App.jsx'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.mjs'
+      - 'tests/browser/prayer-space-workspace.spec.mjs'
+      - 'tests/browser/simple-experience.spec.mjs'
+      - '.github/workflows/public-booking-checks.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/features/prayer-spaces/**'
+      - 'src/features/ramadan/**'
+      - 'src/features/bookings/**'
+      - 'src/pages/HallBookingPage.jsx'
+      - 'src/components/shell/**'
+      - 'src/styles/**'
+      - 'src/App.jsx'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.mjs'
+      - 'tests/browser/prayer-space-workspace.spec.mjs'
+      - 'tests/browser/simple-experience.spec.mjs'
+      - '.github/workflows/public-booking-checks.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-booking-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  interactions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Check public booking and selected-space flows
+        run: >-
+          npx playwright test
+          tests/browser/prayer-space-workspace.spec.mjs
+          tests/browser/simple-experience.spec.mjs
+          --reporter=line
+      - name: Save focused browser evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: public-booking-browser-verification
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 3

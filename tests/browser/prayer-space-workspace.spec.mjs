@@ -103,16 +103,50 @@ async function fixture(page, { signedIn = false, funded = false } = {}) {
   return state;
 }
 
+async function expectSimplePublicFlow(page) {
+  await expect(page.locator('[aria-label="Space view"]')).toHaveCount(1);
+  await expect(
+    page.getByRole('complementary', { name: 'Selected prayer space', exact: true }),
+  ).toHaveCount(1);
+  await expect(page.locator('[aria-label="Space preview"]')).toHaveCount(0);
+  await expect(page.locator('[aria-label="Hall view shortcuts"]')).toHaveCount(0);
+  const facilities = page.locator('details#hall-facilities');
+  await expect(facilities).toHaveCount(1);
+  await expect(facilities).not.toHaveAttribute('open');
+  expect(
+    await facilities.evaluate((node) => {
+      const workspace = document.getElementById('explore-spaces');
+      return (
+        !workspace.contains(node) &&
+        Boolean(workspace.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)
+      );
+    }),
+  ).toBe(true);
+}
+
 test('selecting a space reveals one compact glass and donation workspace on a phone', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const state = await fixture(page);
   await page.goto('/fund-a-prayer-space');
-  await page
-    .getByRole('button', { name: 'B-006. Prayer space. Select prayer space.', exact: true })
-    .click();
+  await expectSimplePublicFlow(page);
+  const space = page.getByRole('button', {
+    name: 'B-006. Prayer space. Select prayer space.',
+    exact: true,
+  });
+  await space.scrollIntoViewIfNeeded();
   const panel = page.getByRole('complementary', { name: 'Selected prayer space', exact: true });
+  const beforeSelection = await panel.evaluate((node) => node.getBoundingClientRect().top);
+  await space.click();
+  await expect(panel).toBeFocused();
+  await expect
+    .poll(() => panel.evaluate((node) => node.getBoundingClientRect().top))
+    .toBeLessThan(220);
+  expect(await panel.evaluate((node) => node.getBoundingClientRect().top)).toBeLessThan(
+    beforeSelection,
+  );
   await expect(panel).toHaveCount(1);
   await expect(panel.locator('.jic-space-detail-id')).toHaveText('B-006');
   await expect(panel.locator('.jic-funding-glass')).toHaveCount(1);
@@ -137,6 +171,33 @@ test('selecting a space reveals one compact glass and donation workspace on a ph
   await expect(panel.getByRole('progressbar')).toHaveCount(0);
   await expect(panel.locator('.jic-funding-glass-preview')).toHaveCount(0);
   await expect(panel).not.toContainText('£1,000');
+  expect(state.errors).toEqual([]);
+  expect(state.writes).toEqual([]);
+});
+
+test('desktop selection keeps the hall in place and facilities stay optional', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const state = await fixture(page);
+  await page.goto('/fund-a-prayer-space');
+  await expectSimplePublicFlow(page);
+  const space = page.getByRole('button', {
+    name: 'B-006. Prayer space. Select prayer space.',
+    exact: true,
+  });
+  await space.scrollIntoViewIfNeeded();
+  const beforeSelection = await page.evaluate(() => window.scrollY);
+  await space.click();
+  const panel = page.getByRole('complementary', { name: 'Selected prayer space', exact: true });
+  await expect(panel).toBeFocused();
+  await expect(panel.locator('.jic-space-detail-id')).toHaveText('B-006');
+  expect(
+    Math.abs((await page.evaluate(() => window.scrollY)) - beforeSelection),
+  ).toBeLessThanOrEqual(2);
+  const facilities = page.locator('details#hall-facilities');
+  await facilities.locator(':scope > summary').click();
+  await expect(facilities).toHaveAttribute('open', '');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(state.errors).toEqual([]);
   expect(state.writes).toEqual([]);
 });

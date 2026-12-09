@@ -20,7 +20,7 @@ export function fundingVisualState(funding) {
         ? 'Checking funding…'
         : funding?.error
           ? 'Funding temporarily unavailable'
-          : 'Funding not set',
+          : 'Progress not yet available',
       progress: null,
       percent: null,
       targetPence: null,

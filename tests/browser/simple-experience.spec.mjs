@@ -263,30 +263,66 @@ test('form creation provides templates, automatic addresses, optional titles and
   expect(state.errors).toEqual([]);
 });
 
-test('Ramadan table selects a range across UK months and skips reserved or closed meals', async ({
+test('Ramadan uses dates then details and skips reserved or closed meals in a selected range', async ({
   page,
 }) => {
   const { state } = await fixture(page);
   await page.goto('/ramadan/iftar');
-  await page.getByRole('button', { name: 'Table', exact: true }).click();
-  await page.getByText('Choose a date range', { exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Table', exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('Your name', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeDisabled();
+  await page.getByText('Select several days', { exact: true }).click();
   const range = page.getByRole('group', { name: 'Sponsorship date range' });
   await range.getByLabel('From', { exact: true }).selectOption('2027-02-27');
   await range.getByLabel('To', { exact: true }).selectOption('2027-03-03');
   await range.getByRole('button', { name: 'Select these days' }).click();
-  const table = page.getByRole('region', { name: 'Ramadan sponsorship table' });
-  await expect(table.getByText('19 Ramadan', { exact: true })).toBeVisible();
-  await expect(table.getByText('3 March 2027', { exact: true })).toBeVisible();
+  const calendar = page.getByRole('group', { name: 'Ramadan month' });
   await expect(
-    table.getByRole('button', { name: 'Select 20 Ramadan, 28 February 2027' }),
+    calendar.getByRole('button', { name: 'Day 20, 28 February 2027, Reserved' }),
   ).toBeDisabled();
-  await page.getByRole('button', { name: 'Show all questions', exact: true }).click();
-  await page.getByLabel('Your name', { exact: false }).fill('Meal sponsor');
-  await page.getByLabel('Phone or email', { exact: false }).fill('sponsor@example.invalid');
-  await page.getByRole('button', { name: 'Review answers', exact: true }).click();
+  await expect(
+    calendar.getByRole('button', { name: 'Day 21, 1 March 2027, Closed' }),
+  ).toBeDisabled();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(calendar).toHaveCount(0);
+  await page.getByLabel('Your name', { exact: true }).fill('Meal sponsor');
+  await page.getByLabel('Phone or email', { exact: true }).fill('sponsor@example.invalid');
+  await page.getByRole('button', { name: 'Review request', exact: true }).click();
   await page.getByRole('button', { name: 'Request sponsorship', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Booking request received' })).toBeVisible();
   expect(state.writes[0].dates).toEqual(['2027-02-27', '2027-03-02', '2027-03-03']);
+  expect(state.errors).toEqual([]);
+});
+
+test('Daily Giving keeps details when changing dates and reviews the exact total before sending', async ({
+  page,
+}) => {
+  const { state } = await fixture(page);
+  await page.goto('/ramadan/daily-giving');
+  const calendar = page.getByRole('group', { name: 'Ramadan month' });
+  await calendar.getByRole('button', { name: /^Day 1,/ }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByLabel('Your name', { exact: true }).fill('Daily sponsor');
+  await page.getByLabel('Phone or email', { exact: true }).fill('07123456789');
+  await page.getByLabel('Amount per day (£)', { exact: true }).fill('3.34');
+  await page.getByRole('button', { name: 'Change dates', exact: true }).click();
+  await calendar.getByRole('button', { name: /^Day 2,/ }).click();
+  await calendar.getByRole('button', { name: /^Day 3,/ }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByLabel('Your name', { exact: true })).toHaveValue('Daily sponsor');
+  await expect(page.getByLabel('Amount per day (£)', { exact: true })).toHaveValue('3.34');
+  await page.getByRole('button', { name: 'Review request', exact: true }).click();
+  await expect(page.locator('.ramadan-public-total')).toContainText('£10.02');
+  await expect(page.locator('.ramadan-public-review')).toContainText('Anonymous');
+  expect(state.writes).toEqual([]);
+  await page.getByRole('button', { name: 'Request sponsorship', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Booking request received' })).toBeVisible();
+  expect(state.writes[0]).toMatchObject({
+    kind: 'daily',
+    dates: ['2027-02-09', '2027-02-10', '2027-02-11'],
+    amount_pence: 334,
+    show_name: false,
+  });
   expect(state.errors).toEqual([]);
 });
 

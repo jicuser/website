@@ -48,24 +48,52 @@ function BuildingOverview({ facility, onFacility }) {
   ];
   return (
     <div className="ps-building-map" aria-label="Building overview">
-      <svg viewBox="0 0 276 250" role="img" aria-label="Schematic overview of the early JIC ground floor plan">
-        <path d="M26 115 L66 90 L113 62 L160 35 L173 45 L220 6 L264 71 V242 H26 V182 Q7 170 26 151 Z" fill="#153b3c" stroke="#d6e5df" strokeWidth="2" />
+      <svg
+        viewBox="0 0 276 250"
+        role="img"
+        aria-label="Schematic overview of the early JIC ground floor plan"
+      >
+        <path
+          d="M26 115 L66 90 L113 62 L160 35 L173 45 L220 6 L264 71 V242 H26 V182 Q7 170 26 151 Z"
+          fill="#153b3c"
+          stroke="#d6e5df"
+          strokeWidth="2"
+        />
         {regions.map(([id, d, fill]) => (
-          <path key={id} d={d} fill={fill} opacity={facility === id ? 1 : 0.72} stroke={facility === id ? '#ffe2a0' : '#e4eee6'} strokeWidth={facility === id ? 3 : 1} />
+          <path
+            key={id}
+            d={d}
+            fill={fill}
+            opacity={facility === id ? 1 : 0.72}
+            stroke={facility === id ? '#ffe2a0' : '#e4eee6'}
+            strokeWidth={facility === id ? 3 : 1}
+          />
         ))}
         <path d="M129 86 H237 M26 232 H263" fill="none" stroke="#dce5db" strokeDasharray="4 4" />
-        <text x="120" y="163" fill="#102a24" fontSize="13" textAnchor="middle" fontWeight="700">Prayer hall</text>
-        <text x="83" y="82" fill="#f8e6bd" fontSize="11">A</text>
-        <text x="142" y="245" fill="#f8e6bd" fontSize="10">B · exit</text>
+        <text x="120" y="163" fill="#102a24" fontSize="13" textAnchor="middle" fontWeight="700">
+          Prayer hall
+        </text>
+        <text x="83" y="82" fill="#f8e6bd" fontSize="11">
+          A
+        </text>
+        <text x="142" y="245" fill="#f8e6bd" fontSize="10">
+          B · exit
+        </text>
       </svg>
-      <div className="ps-building-key">
+      <nav className="ps-building-key" aria-label="Explore mosque facilities">
         {FACILITIES.map(([id, label], i) => (
-          <button key={id} type="button" onClick={() => onFacility(id)} aria-pressed={facility === id}>
-            <i style={{ background: regions[i][2] }} />{label}
+          <button
+            key={id}
+            type="button"
+            onClick={() => onFacility(id)}
+            aria-pressed={facility === id}
+          >
+            <i style={{ background: regions[i][2] }} />
+            {label}
           </button>
         ))}
         <small>Early floor plan · schematic, not an evacuation map</small>
-      </div>
+      </nav>
     </div>
   );
 }
@@ -232,10 +260,14 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
     if (selectionFrame.current !== null) window.cancelAnimationFrame(selectionFrame.current);
     selectionFrame.current = window.requestAnimationFrame(() => {
       detailRef.current?.focus({ preventScroll: true });
-      detailRef.current?.scrollIntoView({
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-        block: 'start',
-      });
+      if (window.matchMedia('(max-width: 1000px)').matches) {
+        detailRef.current?.scrollIntoView({
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            ? 'auto'
+            : 'smooth',
+          block: 'start',
+        });
+      }
       selectionFrame.current = null;
     });
   }
@@ -282,72 +314,44 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
       {!embedded && (
         <>
           <PageMetadata title={page.title} description={page.intro} image={page.heroImage} />
-          <header className="ps-intro ps-container">
-            <div>
-              <p className="ps-eyebrow">Jamatia Islamic Centre · Our masjid project</p>
-              <h1>
-                {/^Fund a Prayer Space\.?$/.test(page.title) ? (
-                  <>
-                    Fund a <em>Prayer Space.</em>
-                  </>
-                ) : (
-                  page.title
-                )}
-              </h1>
-              <p className="ps-intro-copy">{page.intro}</p>
-            </div>
-            <div className="ps-intro-actions">
-              <a className="ps-button ps-button-gold" href="#explore-spaces">
-                <Box size={20} /> Explore the hall
-              </a>
-            </div>
-          </header>
+          <div className="ps-intro-layout ps-container">
+            <header className="ps-intro">
+              <div>
+                <p className="ps-eyebrow">Jamatia Islamic Centre · Our masjid project</p>
+                <h1>
+                  {/^Fund a Prayer Space\.?$/.test(page.title) ? (
+                    <>
+                      Fund a <em>Prayer Space.</em>
+                    </>
+                  ) : (
+                    page.title
+                  )}
+                </h1>
+                <p className="ps-intro-copy">{page.intro}</p>
+              </div>
+              <div className="ps-intro-actions">
+                <a className="ps-button ps-button-gold" href="#explore-spaces">
+                  <Box size={20} /> Choose a prayer space
+                </a>
+              </div>
+              <nav className="ps-page-nav" aria-label="Prayer space page">
+                <a href="#whole-space">Your contribution</a>
+                {publicCampaign && <a href="#appeal-progress">Appeal progress</a>}
+                <a href="#space-design">Hall design</a>
+                <a href="#appeal-questions">Questions</a>
+              </nav>
+            </header>
 
-          <nav className="ps-page-nav ps-container" aria-label="Prayer space page">
-            <a href="#explore-spaces">Choose a space</a>
-            <a href="#whole-space">Selected space</a>
-            {publicCampaign && <a href="#appeal-progress">Appeal progress</a>}
-            <a href="#space-design">Hall design</a>
-            <a href="#appeal-questions">Questions</a>
-          </nav>
-
-          <section className="ps-hero ps-container" aria-label="Our prayer hall">
-            <div className="ps-photo-stage ps-immersive-stage">
-              {facility !== 'hall' ? (
-                <div className="ps-facility-placeholder">
-                  <Box size={40} aria-hidden="true" />
-                  <strong>{facilityInfo[1]}</strong>
-                  <p>{facilityInfo[2]}</p>
-                  <p>Photography will be added after confirmation.</p>
-                  <button type="button" onClick={() => setFacility('hall')}>Return to the prayer hall</button>
-                </div>
-              ) : unavailableImages.has(heroImage) ? (
-                <div
-                  className="ps-image-unavailable"
-                  role="img"
-                  aria-label="Hall image unavailable"
-                >
-                  The hall image is temporarily unavailable.
-                </div>
-              ) : (
-                <img
-                  src={heroImage}
-                  alt={currentFinish === 'current' ? page.currentAlt : page.heroAlt}
-                  width="1774"
-                  height="887"
-                  fetchPriority="high"
-                  onError={handleImageError}
-                />
-              )}
+            <section className="ps-hero ps-hero-compact" aria-label="Our prayer hall">
               <div className="ps-photo-topline">
                 <span>
-                  {facility !== 'hall' ? facilityInfo[1] : currentFinish === 'proposed'
+                  {currentFinish === 'proposed'
                     ? 'The proposed prayer hall'
                     : heroImage === PRAYER_SPACE_ASSETS.current
                       ? 'Existing hall · illustration'
                       : 'The current hall'}
                 </span>
-                {facility === 'hall' && showCurrent && (
+                {showCurrent && (
                   <div className="ps-photo-toggle" aria-label="Hall finish">
                     {[
                       ['proposed', 'Proposed'],
@@ -365,91 +369,34 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
                   </div>
                 )}
               </div>
-              {facility === 'hall' && page.heroCaption && (
+              <div className="ps-photo-stage">
+                {unavailableImages.has(heroImage) ? (
+                  <div
+                    className="ps-image-unavailable"
+                    role="img"
+                    aria-label="Hall image unavailable"
+                  >
+                    The hall image is temporarily unavailable.
+                  </div>
+                ) : (
+                  <img
+                    src={heroImage}
+                    alt={currentFinish === 'current' ? page.currentAlt : page.heroAlt}
+                    width="1774"
+                    height="887"
+                    fetchPriority="high"
+                    onError={handleImageError}
+                  />
+                )}
+              </div>
+              {page.heroCaption && (
                 <div className="ps-photo-caption">
                   <span>{page.heroCaption}</span>
                 </div>
               )}
-              <div className="ps-immersive-tools" aria-label="Hall view shortcuts">
-                {VIEWS.map(([id, label, Icon]) => (
-                  <a key={id} href="#explore-spaces" onClick={() => setView(id)}>
-                    <Icon size={21} aria-hidden="true" /><span>{label}</span>
-                  </a>
-                ))}
-                <a href="#explore-spaces" onClick={() => setShowDimensions(true)}>
-                  <Ruler size={21} aria-hidden="true" /><span>Dimensions</span>
-                </a>
-              </div>
-              <BuildingOverview facility={facility} onFacility={setFacility} />
-              {selected && facility === 'hall' && (
-                <div className="ps-immersive-selection" aria-label="Space preview">
-                  <p>Prayer space</p>
-                  <strong>{selected.id}</strong>
-                  <svg viewBox="0 0 100 120" aria-hidden="true">
-                    <path d="M16 27 L58 12 L87 28 L45 43 Z M16 94 L58 79 L87 95 L45 110 Z M16 27 V94 M45 43 V110 M87 28 V95 M58 12 V79" fill="none" stroke="#e5c884" strokeWidth="1.5" />
-                    <path d="M16 27 L45 43 V110 L16 94 Z M45 43 L87 28 V95 L45 110 Z" fill="#d4b76d" opacity=".15" />
-                  </svg>
-                  <p>{layout.measured ? 'Measured dimensions' : 'Illustrative dimensions'}</p>
-                  <b>{selected.width.toFixed(2)} × {selected.depth.toFixed(2)} m</b>
-                  <p>{layout.height.toFixed(2)} m high</p>
-                  {giving.canGive && wholeSpaceAmount ? <p><b>{money(wholeSpaceAmount)}</b> {fundingProgress?.raisedPence > 0 ? 'remaining' : 'full-space amount'}</p> : null}
-                  <a href="#whole-space" className="ps-button ps-button-gold">View selected space</a>
-                </div>
-              )}
-            </div>
-            <nav className="ps-facilities" aria-label="Explore mosque facilities">
-              {FACILITIES.map(([id, label]) => (
-                <button key={id} type="button" aria-pressed={facility === id} onClick={() => setFacility(id)}>
-                  {id === 'hall' && !unavailableImages.has(heroImage) ? <img src={heroImage} alt="" loading="lazy" onError={handleImageError} /> : <Box size={24} aria-hidden="true" />}
-                  <span>{label}</span>
-                  {id !== 'hall' && <small>Photos to follow</small>}
-                </button>
-              ))}
-            </nav>
-            <div className="ps-hero-footer">
-              <p>
-                <Heart size={18} /> Sadaqah jariyah · A space for everyone.
-              </p>
-              <p>Every contribution supports our shared masjid.</p>
-            </div>
-          </section>
+            </section>
+          </div>
         </>
-      )}
-      {!embedded && publicCampaign && (
-        <section
-          className="ps-live-progress ps-container"
-          id="appeal-progress"
-          aria-label="Campaign progress"
-        >
-          <div>
-            <p className="ps-eyebrow">Together, we’re making it happen</p>
-            <h2>{publicCampaign.title}</h2>
-            <p>
-              {money(publicCampaign.raised_pence)}{' '}
-              <span>raised of {money(publicCampaign.target_pence)}</span>
-            </p>
-            <Progress raised={publicCampaign.raised_pence} target={publicCampaign.target_pence} />
-          </div>
-          <div>
-            {giving.unitTargetPence && (
-              <p>
-                <strong>{money(giving.unitTargetPence)}</strong> sponsors a prayer space.
-              </p>
-            )}
-            {config.confirmedSpaceCount && layout.measured && (
-              <p>
-                <strong>{config.confirmedSpaceCount}</strong> prayer spaces in the appeal.
-              </p>
-            )}
-            <p>
-              Every gift brings the project closer. Give individually or join together with family
-              and friends.
-            </p>
-            <Link className="ps-button ps-button-gold" to={giving.href}>
-              {publicCampaign.status === 'closed' ? 'View campaign' : 'View appeal progress'}
-            </Link>
-          </div>
-        </section>
       )}
       {!embedded && config.campaignSlug && !publicCampaign && showFundraise && (
         <p className="ps-container ps-fetch-note" role="status">
@@ -467,24 +414,14 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
         ref={exploreRef}
         aria-labelledby="ps-explore-title"
       >
-        <div className="ps-section-heading">
-          <div>
-            <p className="ps-eyebrow">A whole space for prayer</p>
-            <h2 id="ps-explore-title">
-              {embedded
-                ? 'Explore and support the prayer hall'
-                : 'Find your connection to the hall.'}
-            </h2>
-          </div>
-          <a href="#whole-space" className="ps-text-link">
-            See what a space includes
-          </a>
-        </div>
-        <p className="ps-explorer-intro">
-          Turn the hall, tap a space and explore it from the carpet to the ceiling.
-        </p>
         <div className="ps-explore-layout">
           <div className="ps-viewer-panel">
+            <div className="ps-workspace-heading">
+              <h2 id="ps-explore-title">
+                {embedded ? 'Explore and support the prayer hall' : '1 · Choose a space'}
+              </h2>
+              <p>Tap a space in the hall, or choose from the list.</p>
+            </div>
             <div className="ps-viewer-toolbar">
               <div className="ps-segmented" aria-label="Space view">
                 {VIEWS.map(([id, label, Icon]) => (
@@ -647,6 +584,13 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
             tabIndex={-1}
             aria-label="Selected prayer space"
           >
+            <div className="ps-workspace-heading">
+              <h2>
+                {!embedded && '2 · '}
+                {giving.canGive ? 'Your contribution' : 'Selected space'}
+              </h2>
+              <p>A whole space, from the carpet to the ceiling.</p>
+            </div>
             <SpaceDetail
               compact
               space={selected}
@@ -750,8 +694,67 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
         </div>
       </section>
 
+      {!embedded && publicCampaign && (
+        <section
+          className="ps-live-progress ps-container"
+          id="appeal-progress"
+          aria-label="Campaign progress"
+        >
+          <div>
+            <p className="ps-eyebrow">Together, we’re making it happen</p>
+            <h2>{publicCampaign.title}</h2>
+            <p>
+              {money(publicCampaign.raised_pence)}{' '}
+              <span>raised of {money(publicCampaign.target_pence)}</span>
+            </p>
+            <Progress raised={publicCampaign.raised_pence} target={publicCampaign.target_pence} />
+          </div>
+          <div>
+            {giving.unitTargetPence && (
+              <p>
+                <strong>{money(giving.unitTargetPence)}</strong> sponsors a prayer space.
+              </p>
+            )}
+            {config.confirmedSpaceCount && layout.measured && (
+              <p>
+                <strong>{config.confirmedSpaceCount}</strong> prayer spaces in the appeal.
+              </p>
+            )}
+            <p>
+              Every gift brings the project closer. Give individually or join together with family
+              and friends.
+            </p>
+            <Link className="ps-button ps-button-gold" to={giving.href}>
+              {publicCampaign.status === 'closed' ? 'View campaign' : 'View appeal progress'}
+            </Link>
+          </div>
+        </section>
+      )}
+
       {!embedded && (
         <>
+          <details className="ps-facility-details ps-container" id="hall-facilities">
+            <summary>
+              <span>Explore the building and facilities</span>
+              <small>Early floor plan, entrances, wudu and upstairs access</small>
+            </summary>
+            <div className="ps-facility-content">
+              <BuildingOverview facility={facility} onFacility={setFacility} />
+              <div className="ps-facility-description" aria-live="polite" aria-atomic="true">
+                <h3>{facilityInfo[1]}</h3>
+                <p>{facilityInfo[2]}</p>
+                <p className="ps-facility-note">
+                  The early plan helps explain the building. Final dimensions and the completed
+                  layout will be confirmed by JIC.
+                </p>
+                {facility === 'hall' && (
+                  <a href="#explore-spaces" className="ps-text-link">
+                    Choose a prayer space
+                  </a>
+                )}
+              </div>
+            </div>
+          </details>
           <section
             className="ps-materials ps-container"
             id="space-design"

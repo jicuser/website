@@ -1,0 +1,312 @@
+.ramadan-public-booking {
+  max-width: 1040px;
+}
+.ramadan-public-header {
+  max-width: 720px;
+}
+.ramadan-public-header > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  color: var(--jic-text-secondary);
+  font-size: 14px;
+  text-decoration: none;
+}
+.jic-public-main.jic-inner-page .ramadan-public-booking .ramadan-public-header h1 {
+  font-size: clamp(1.7rem, 4vw, 2.25rem);
+  line-height: 1.2;
+}
+.jic-public-main.jic-inner-page .ramadan-public-booking h2 {
+  font-size: 21px;
+  line-height: 1.25;
+}
+.ramadan-public-header > p {
+  margin: 0;
+  color: var(--jic-text-secondary);
+  font-size: 15px;
+}
+.ramadan-public-steps {
+  display: flex;
+  gap: 18px;
+  list-style: none;
+  padding: 0;
+  margin: 24px 0 16px;
+}
+.ramadan-public-steps li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--jic-text-secondary);
+  font-size: 14px;
+}
+.ramadan-public-steps li > span,
+.ramadan-public-step {
+  display: grid;
+  place-items: center;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--jic-surface);
+  border: 1px solid var(--jic-border);
+}
+.ramadan-public-steps [aria-current='step'] {
+  color: var(--jic-text);
+  font-weight: 700;
+}
+.ramadan-public-steps [aria-current='step'] > span,
+.ramadan-public-step {
+  background: var(--jic-action);
+  color: #081222;
+  border-color: var(--jic-action);
+  font-weight: 700;
+}
+.ramadan-public-layout {
+  gap: 16px;
+}
+.ramadan-public-calendar-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+}
+.jic-public-main.jic-inner-page .ramadan-public-booking .ramadan-public-calendar-heading h2,
+.jic-public-main.jic-inner-page .ramadan-public-booking .ramadan-public-summary h2 {
+  font-size: 19px;
+}
+.ramadan-public-calendar-heading p {
+  margin: 0;
+  color: var(--jic-text-secondary);
+  font-size: 13px;
+}
+.ramadan-public-calendar-heading > span {
+  flex-shrink: 0;
+  font-size: 12px;
+  padding: 5px 8px;
+  background: color-mix(in srgb, var(--jic-action) 10%, transparent);
+  border-radius: 6px;
+}
+.ramadan-public-booking .sponsorship-month-help {
+  margin-top: 15px;
+  font-size: 13px;
+}
+.ramadan-public-booking .sponsorship-range-options {
+  margin: 10px 0 0;
+  border-top: 1px solid var(--jic-border);
+}
+.ramadan-public-booking .sponsorship-range-options > summary {
+  font-size: 14px;
+}
+.ramadan-public-booking .booking-panel + .booking-panel {
+  margin-top: 0;
+}
+.ramadan-public-summary {
+  position: sticky;
+  top: calc(var(--header-h, 140px) + 16px);
+}
+.ramadan-public-summary > svg {
+  color: var(--jic-gold);
+  margin-bottom: 9px;
+}
+.ramadan-public-summary > ul {
+  padding-left: 19px;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.ramadan-public-summary > .primary {
+  width: 100%;
+}
+.ramadan-public-booking .ramadan-public-note {
+  color: var(--jic-text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 12px 0 0;
+}
+.ramadan-public-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--jic-border);
+  font-size: 14px;
+}
+.ramadan-public-total strong {
+  font-size: 23px;
+}
+.ramadan-public-clear {
+  display: block;
+  min-height: 44px;
+  width: 100%;
+  color: var(--jic-text-secondary);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ramadan-public-details {
+  max-width: 620px;
+  margin: 0 auto;
+  outline: none;
+  scroll-margin-top: calc(var(--header-h, 140px) + 16px);
+}
+.ramadan-public-request > fieldset {
+  border: 0;
+  padding: 0;
+  margin: 20px 0 0;
+  min-width: 0;
+}
+.ramadan-public-form-heading {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.jic-public-main.jic-inner-page .ramadan-public-booking .ramadan-public-form-heading h2 {
+  font-size: 21px;
+  scroll-margin-top: calc(var(--header-h, 140px) + 16px);
+}
+.ramadan-public-form-heading h2:focus {
+  outline: none;
+}
+.ramadan-public-form-heading p {
+  font-size: 14px;
+  color: var(--jic-text-secondary);
+  margin: 0;
+}
+.ramadan-public-selection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px;
+  margin-top: 20px;
+  border-radius: 9px;
+  background: var(--jic-bg);
+}
+.ramadan-public-selection strong {
+  font-size: 14px;
+}
+.ramadan-public-selection p {
+  font-size: 13px;
+  color: var(--jic-text-secondary);
+  margin: 4px 0 0;
+}
+.ramadan-public-selection > button {
+  flex-shrink: 0;
+}
+.ramadan-public-selected-dates {
+  font-size: 14px;
+  margin-top: 8px;
+}
+.ramadan-public-selected-dates summary,
+.ramadan-public-sponsors summary {
+  min-height: 44px;
+  padding: 12px 0;
+  cursor: pointer;
+}
+.ramadan-public-selected-dates ul {
+  columns: 2;
+  padding-left: 19px;
+  line-height: 1.8;
+}
+.ramadan-public-review {
+  margin: 18px 0;
+}
+.ramadan-public-review > div {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--jic-border);
+}
+.ramadan-public-review dt {
+  font-size: 13px;
+  color: var(--jic-text-secondary);
+}
+.ramadan-public-review dd {
+  margin: 3px 0 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.ramadan-public-form-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 20px;
+}
+.ramadan-public-booking .ramadan-public-error {
+  color: var(--jic-text);
+  background: color-mix(in srgb, #cb6255 12%, var(--jic-surface));
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.ramadan-public-empty,
+.ramadan-public-receipt {
+  max-width: 620px;
+  margin: 26px auto;
+}
+.ramadan-public-empty > svg,
+.ramadan-public-receipt > svg {
+  color: var(--jic-gold);
+  margin-bottom: 12px;
+}
+.ramadan-public-reference {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  background: var(--jic-bg);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.ramadan-public-reference strong {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.ramadan-public-sponsors {
+  border-top: 1px solid var(--jic-border);
+  font-size: 14px;
+  margin-top: 22px;
+}
+.ramadan-public-booking :is(button, a, input, summary):focus-visible {
+  outline: 3px solid var(--jic-gold);
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .ramadan-public-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ramadan-public-summary {
+    position: static;
+  }
+  .ramadan-public-summary > svg {
+    display: none;
+  }
+  .ramadan-public-booking .booking-panel {
+    padding: 15px;
+  }
+  .ramadan-public-booking .sponsorship-month-day {
+    min-height: 65px;
+    padding: 5px 2px;
+  }
+  .ramadan-public-calendar-heading {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+@media (max-width: 400px) {
+  .ramadan-public-form-actions {
+    flex-wrap: wrap;
+  }
+  .ramadan-public-form-actions .primary {
+    flex: 1;
+  }
+  .ramadan-public-selection {
+    flex-wrap: wrap;
+  }
+  .ramadan-public-selected-dates ul {
+    columns: 1;
+  }
+  .ramadan-public-steps {
+    gap: 12px;
+  }
+}

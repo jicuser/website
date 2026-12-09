@@ -73,7 +73,7 @@ test('an unknown public funding record stays neutral and never becomes an invent
     assert.equal(state.known, false);
     assert.equal(state.progress, null);
     const html = render(value);
-    assert.match(html, /Funding not set/);
+    assert.match(html, /Progress not yet available/);
     assert.doesNotMatch(html, /role="progressbar"|data-fill-top|£0|£1,000/);
   }
 });

@@ -446,15 +446,26 @@ test('the embedded project hall uses the same selected workspace without another
   );
 });
 
-test('public hall experience provides a building overview and facility navigation without claiming unverified funding', () => {
+test('public hall puts one choose-and-contribute workspace before optional building information', () => {
   const html = renderPage();
+  assert.match(html, /1 · Choose a space/);
+  assert.match(html, /2 · Your contribution/);
+  assert.equal((html.match(/aria-label="Space view"/g) || []).length, 1);
+  assert.equal((html.match(/aria-label="Selected prayer space"/g) || []).length, 1);
+  assert.match(html, /<details class="ps-facility-details ps-container" id="hall-facilities">/);
+  assert.ok(html.indexOf('id="hall-facilities"') > html.indexOf('</aside>'));
   assert.match(html, /aria-label="Building overview"/);
   assert.match(html, /aria-label="Explore mosque facilities"/);
   assert.match(html, /Wudu area/);
   assert.match(html, /Entrance &amp; office/);
   assert.match(html, /Stairs &amp; lift/);
-  assert.match(html, /View selected space/);
   assert.match(html, /Early floor plan/);
+  assert.doesNotMatch(html, /Hall view shortcuts|Space preview|Photos to follow|ps-immersive/);
   assert.doesNotMatch(html, /360°|£1,000/);
-  assert.doesNotMatch(renderPage({}, null, { embedded: true }), /aria-label="Explore mosque facilities"/);
+  assert.doesNotMatch(
+    renderPage({}, null, { embedded: true }),
+    /aria-label="Explore mosque facilities"/,
+  );
+  const funded = renderPage(approvedConfig, campaign);
+  assert.ok(funded.indexOf('id="appeal-progress"') > funded.indexOf('</aside>'));
 });

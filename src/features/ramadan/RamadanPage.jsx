@@ -1,25 +1,18 @@
-import HumanCheck from '@/components/HumanCheck';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, Moon, Sun, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, CheckCircle2 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { useContent } from '@/context/ContentContext';
 import { isPageVisible } from '@/lib/pageVisibility';
-import { daysInRange, fullDate, seasonDays } from '@/lib/bookingCalendar';
+import { fullDate, seasonDays } from '@/lib/bookingCalendar';
 import { money, toPence } from '@/features/operations/model';
-import { printTable } from '@/lib/printTable';
 import SponsorshipMonth from './SponsorshipMonth';
 import SponsorshipKey from './SponsorshipKey';
 import SponsorshipRange from './SponsorshipRange';
-import SponsorshipTable from './SponsorshipTable';
 import useRamadanCalendar from './useRamadanCalendar';
 import RamadanHub from './RamadanHub';
-import SmartForm from '@/components/workspace/SmartForm';
-import '@/styles/workspace.css';
-import '@/styles/custom-forms.css';
-import '@/styles/booking-calendars.css';
-import '@/styles/ramadan.css';
-import '@/styles/journey-design.css';
+import PublicSponsorshipRequest from './PublicSponsorshipRequest';
+import { sponsorshipPledge } from './publicBooking';
 import {
   RAMADAN_KINDS,
   RAMADAN_PATHS,
@@ -28,121 +21,84 @@ import {
   ramadanOpen,
   ramadanStatus,
 } from './model';
+import '@/styles/booking-calendars.css';
+import '@/styles/ramadan.css';
+import './public-booking.css';
 
-const icons = { iftar: Moon, suhoor: Sun, daily: Heart };
 export default function RamadanPage({ kind = null }) {
-  const state = useRamadanCalendar(true),
-    season = state.data?.season;
+  const state = useRamadanCalendar(true);
+  const season = state.data?.season;
   const { getContent } = useContent();
   const days = useMemo(() => seasonDays(season), [season]);
-  const [selected, setSelected] = useState([]),
-    [range, setRange] = useState({}),
-    [dayView, setDayView] = useState('month'),
-    [name, setName] = useState(''),
-    [contact, setContact] = useState(''),
-    [amount, setAmount] = useState(''),
-    [showName, setShowName] = useState(false),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState(''),
-    [receipt, setReceipt] = useState('');
+  const [selected, setSelected] = useState([]);
+  const [range, setRange] = useState({});
+  const [step, setStep] = useState('dates');
+  const [values, setValues] = useState({ name: '', contact: '', amount: '', showName: false });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [receipt, setReceipt] = useState('');
   const protection = useRef(null);
-  const requestKey = useRef(crypto.randomUUID()),
-    table = useRef(null);
+  const requestKey = useRef(crypto.randomUUID());
+  const heading = useRef(null);
   const target = season?.[`${kind}_target_pence`] || 0;
   useEffect(() => {
     setSelected([]);
     setRange({});
+    setStep('dates');
     setReceipt('');
     setError('');
     requestKey.current = crypto.randomUUID();
-    setAmount(kind === 'daily' ? '5' : target ? String(target / 100) : '');
+    setValues((current) => ({ ...current, amount: target ? String(target / 100) : '' }));
   }, [season?.id, season?.start_date, target, kind]);
   useEffect(() => {
-    if (receipt || busy) return;
-    setSelected((current) => {
-      const available = current.filter((date) => canSponsorDay(state.data, kind, date));
-      return available.length === current.length ? current : available;
-    });
-  }, [state.data, kind, receipt, busy]);
-  const choices = Object.entries(RAMADAN_KINDS).filter(
-    ([key]) => ramadanOpen(state.data, key) && isPageVisible(getContent, RAMADAN_PATHS[key]),
-  );
-  const eligible = days.filter((day) => canSponsorDay(state.data, kind, day.date));
-  const open = kind && ramadanOpen(state.data, kind);
-  const visibleDays = daysInRange(days, range);
-  const selectDay = (date) => {
-    if (busy || receipt) return;
-    setSelected((current) =>
-      current.includes(date) ? current.filter((value) => value !== date) : [...current, date],
-    );
-  };
-  const dayInfo = (date) => ({
-    ...ramadanDay(state.data, kind, date),
-    disabled: !canSponsorDay(state.data, kind, date),
-  });
-  const requestFields = [
-    {
-      id: 'amount',
-      type: 'number',
-      label: 'Amount per day (£)',
-      required: kind === 'daily',
-      minimum: 0.01,
-      maximum: 1000000,
-    },
-    { id: 'name', type: 'text', label: 'Your name', required: true },
-    { id: 'contact', type: 'text', label: 'Phone or email', required: true },
-    { id: 'show_name', type: 'checkbox', label: 'Show my name on the sponsorship board' },
-  ];
-  function requestProblem(fields, values) {
-    for (const field of fields) {
-      if (field.id === 'name' && (values.name.trim().length < 2 || values.name.length > 120))
-        return { field: field.id, message: 'Enter your name using 2–120 characters.' };
-      if (field.id === 'contact') {
-        const value = values.contact.trim();
-        const valid = value.includes('@')
-          ? value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
-          : value.length <= 80 &&
-            /^[+\d\s().-]+$/.test(value) &&
-            value.replace(/\D/g, '').length >= 6;
-        if (!valid)
-          return { field: field.id, message: 'Enter a valid phone number or email address.' };
-      }
-      if (field.id === 'amount' && values.amount !== '') {
-        try {
-          toPence(values.amount);
-        } catch (failure) {
-          return { field: field.id, message: failure.message };
-        }
-      }
+    if (receipt || busy || state.loading || state.error) return;
+    const available = selected.filter((date) => canSponsorDay(state.data, kind, date));
+    if (available.length !== selected.length) {
+      setSelected(available);
+      setStep('dates');
+      setError('Some selected days are no longer available. Please check your dates again.');
     }
-    return null;
+  }, [state.data, state.loading, state.error, kind, receipt, busy, selected]);
+  useEffect(() => {
+    if (step === 'details') heading.current?.focus({ preventScroll: false });
+  }, [step]);
+  const open =
+    kind && ramadanOpen(state.data, kind) && isPageVisible(getContent, RAMADAN_PATHS[kind]);
+  const eligible = days.filter((day) => canSponsorDay(state.data, kind, day.date));
+  const blocked = busy || state.loading || Boolean(state.error);
+  const total = sponsorshipPledge(values.amount, selected.length);
+  function selectDay(date) {
+    if (blocked || receipt || !canSponsorDay(state.data, kind, date)) return;
+    setError('');
+    setSelected((current) =>
+      (current.includes(date)
+        ? current.filter((value) => value !== date)
+        : [...current, date]
+      ).sort(),
+    );
   }
   async function submit() {
-    if (busy || !selected.length || !open) return;
-    setError('');
-    let pence;
-    try {
-      pence = amount ? toPence(amount) : 0;
-      if (kind === 'daily' && !pence) throw new Error('Enter your amount per day.');
-    } catch (failure) {
-      setError(failure.message);
+    if (blocked || !selected.length || !open) return;
+    if (selected.some((date) => !canSponsorDay(state.data, kind, date))) {
+      setStep('dates');
+      setError('Please choose available days before sending your request.');
       return;
     }
+    setError('');
     setBusy(true);
     try {
-      const email = contact.includes('@') ? contact.trim() : '',
-        phone = email ? '' : contact.trim();
+      const email = values.contact.includes('@') ? values.contact.trim() : '';
       const result = await supabase.functions.invoke('ramadan-request', {
         body: {
           security: protection.current.proof(),
           season_id: season.id,
           kind,
           dates: selected,
-          sponsor_name: name.trim(),
-          phone,
+          sponsor_name: values.name.trim(),
+          phone: email ? '' : values.contact.trim(),
           email,
-          amount_pence: pence,
-          show_name: showName,
+          amount_pence: values.amount ? toPence(values.amount) : 0,
+          show_name: values.showName,
           consent: true,
           request_key: requestKey.current,
         },
@@ -166,78 +122,44 @@ export default function RamadanPage({ kind = null }) {
       setBusy(false);
     }
   }
-  const title = kind ? RAMADAN_KINDS[kind] : 'Ramadan';
-  const awaitingSeason = !state.loading && !state.error && !season;
   if (!kind) return <RamadanHub state={state} />;
+  const title = RAMADAN_KINDS[kind];
+  const awaitingSeason = !state.loading && !state.error && !season;
   return (
-    <div className="booking-workspace sponsorship-page jic-journey">
-      <header className="jic-journey-hero">
-        <Link to="/ramadan" className="jic-journey-kicker">Ramadan at JIC</Link>
+    <div className="booking-workspace sponsorship-page ramadan-public-booking">
+      <header className="ramadan-public-header">
+        <Link to="/ramadan">
+          <ArrowLeft size={16} aria-hidden="true" />
+          Ramadan at JIC
+        </Link>
         <h1>{title}</h1>
         <p>
           {kind === 'daily'
-            ? 'Choose the days you would like to support.'
-            : kind
-              ? 'Choose a day to sponsor a meal.'
-              : 'Prayer times, meal sponsorships and daily giving.'}
+            ? 'Choose your days, add your details and send your pledge.'
+            : 'Choose an available day and send your sponsorship request. The team will confirm your booking.'}
         </p>
       </header>
-      {!kind && (
-        <section
-          className="booking-panel ramadan-timetable-notice"
-          aria-labelledby="ramadan-timetable-heading"
-        >
-          <h2 id="ramadan-timetable-heading">Ramadan timetable coming soon</h2>
-          <p>Prayer, Suhoor and Iftar times will be shared here once confirmed.</p>
-          {awaitingSeason && (
-            <div className="ramadan-meal-notice">
-              <h2>Meal bookings coming soon</h2>
-              <p>The centre will open sponsorship days here.</p>
-              <Link className="booking-button" to="/contact">
-                Contact the centre
-              </Link>
-            </div>
-          )}
-        </section>
-      )}
-      {(!state.loading || season) && choices.length > 0 && (!kind || choices.length > 1) && (
-        <nav className="sponsorship-kind-links" aria-label="Ramadan sponsorship options">
-          {choices.map(([key, label]) => {
-            const Icon = icons[key];
-            return (
-              <Link
-                key={key}
-                to={RAMADAN_PATHS[key]}
-                aria-current={kind === key ? 'page' : undefined}
-              >
-                <Icon size={19} />
-                <span>{label}</span>
-                <ArrowRight size={16} />
-              </Link>
-            );
-          })}
-        </nav>
-      )}
       {state.loading && !season && <p role="status">Loading sponsorships…</p>}
       {state.error && (
-        <p role="alert">
+        <p className="ramadan-public-error" role="alert">
           {state.error}{' '}
           <button className="booking-button" onClick={state.refresh}>
             Try again
           </button>
         </p>
       )}
-      {kind && awaitingSeason && (
-        <section className="booking-panel">
-          <h2>Meal bookings coming soon</h2>
-          <p>The centre will open sponsorship days here.</p>
+      {awaitingSeason && (
+        <section className="booking-panel ramadan-public-empty">
+          <CalendarDays size={24} aria-hidden="true" />
+          <h2>{kind === 'daily' ? 'Daily Giving coming soon' : 'Meal bookings coming soon'}</h2>
+          <p>The centre will open sponsorship days here once the dates are confirmed.</p>
           <Link className="booking-button" to="/contact">
             Contact the centre
           </Link>
         </section>
       )}
-      {season && kind && !open && (
-        <section className="booking-panel">
+      {season && !open && (
+        <section className="booking-panel ramadan-public-empty">
           <h2>Bookings are closed</h2>
           <p>Please choose another sponsorship option or contact the centre.</p>
           <Link className="booking-button" to="/ramadan">
@@ -245,222 +167,217 @@ export default function RamadanPage({ kind = null }) {
           </Link>
         </section>
       )}
-      {season && kind && open && (
-        <>
-          <div className="booking-layout">
-            <section className="booking-panel">
-              <div className="sponsorship-days-heading">
-                <h2>Choose your days</h2>
-                <span>
-                  {selected.length ? `${selected.length} selected · ` : ''}
-                  {eligible.length} {kind === 'daily' ? 'days open' : 'days available'}
-                </span>
-              </div>
-              <div
-                className="booking-choices sponsorship-view-choice"
-                role="group"
-                aria-label="Sponsorship view"
-              >
-                {[
-                  ['month', 'Month'],
-                  ['table', 'Table'],
-                ].map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={dayView === value}
-                    onClick={() => setDayView(value)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <details className="sponsorship-range-options">
-                <summary>Choose a date range</summary>
-                <SponsorshipRange
-                  days={days}
-                  value={range}
-                  onChange={setRange}
-                  disabled={busy || !!receipt}
-                  onSelect={(dates) => {
-                    const available = dates.filter((date) => canSponsorDay(state.data, kind, date));
-                    setSelected((current) => [...new Set([...current, ...available])]);
-                  }}
-                />
-              </details>
-              {dayView === 'table' ? (
-                <SponsorshipTable
-                  days={visibleDays}
-                  kind={kind}
-                  selected={selected}
-                  onSelect={selectDay}
-                  dayInfo={dayInfo}
-                  disabled={busy || !!receipt}
-                />
-              ) : (
-                <SponsorshipMonth
-                  days={days}
-                  visibleDates={new Set(visibleDays.map((day) => day.date))}
-                  kind={kind}
-                  selected={selected}
-                  onSelect={selectDay}
-                  disabled={busy || !!receipt}
-                  dayInfo={dayInfo}
-                  help="Choose one or more available days. Numbers are Ramadan days; dates are UK dates."
-                />
-              )}
-              <SponsorshipKey kind={kind} />
-              {!receipt && (
-                <div className="booking-actions">
+      {season &&
+        open &&
+        (receipt ? (
+          <section
+            className="booking-panel sponsorship-receipt ramadan-public-receipt"
+            role="status"
+          >
+            <CheckCircle2 size={30} aria-hidden="true" />
+            <h2>Booking request received</h2>
+            <p>The team will contact you to confirm your sponsorship and arrange payment.</p>
+            <p className="ramadan-public-reference">
+              Your reference <strong>{receipt}</strong>
+            </p>
+            <button
+              className="booking-button"
+              onClick={() => {
+                setReceipt('');
+                setSelected([]);
+                setStep('dates');
+                setError('');
+                requestKey.current = crypto.randomUUID();
+              }}
+            >
+              {kind === 'daily' ? 'Make another request' : 'Sponsor another meal'}
+            </button>
+          </section>
+        ) : (
+          <>
+            <ol className="ramadan-public-steps" aria-label="Sponsorship steps">
+              <li aria-current={step === 'dates' ? 'step' : undefined}>
+                <span>1</span>Choose dates
+              </li>
+              <li aria-current={step === 'details' ? 'step' : undefined}>
+                <span>2</span>Details & review
+              </li>
+            </ol>
+            {step === 'dates' ? (
+              <div className="booking-layout ramadan-public-layout">
+                <section
+                  className="booking-panel ramadan-public-calendar"
+                  aria-labelledby="ramadan-date-heading"
+                  aria-busy={state.loading}
+                >
+                  <div className="ramadan-public-calendar-heading">
+                    <div>
+                      <h2 id="ramadan-date-heading">Choose your days</h2>
+                      <p>
+                        {season.title} · {fullDate(days[0]?.date)} – {fullDate(days.at(-1)?.date)}
+                      </p>
+                    </div>
+                    <span>{eligible.length} available</span>
+                  </div>
+                  {error && (
+                    <p role="alert" className="ramadan-public-error">
+                      {error}
+                    </p>
+                  )}
+                  <SponsorshipMonth
+                    days={days}
+                    visibleDates={new Set(days.map((day) => day.date))}
+                    kind={kind}
+                    selected={selected}
+                    onSelect={selectDay}
+                    disabled={blocked}
+                    dayInfo={(date) => ({
+                      ...ramadanDay(state.data, kind, date),
+                      disabled: !canSponsorDay(state.data, kind, date),
+                    })}
+                    help="Tap an available day. You can choose more than one."
+                  />
+                  <SponsorshipKey kind={kind} />
+                  <details className="sponsorship-range-options">
+                    <summary>Select several days</summary>
+                    <SponsorshipRange
+                      days={days}
+                      value={range}
+                      onChange={setRange}
+                      disabled={blocked}
+                      onSelect={(dates) => {
+                        const available = dates.filter((date) =>
+                          canSponsorDay(state.data, kind, date),
+                        );
+                        setSelected((current) => [...new Set([...current, ...available])].sort());
+                        setError('');
+                      }}
+                    />
+                  </details>
                   {kind === 'daily' && (
                     <button
-                      disabled={busy}
+                      type="button"
+                      className="booking-button"
+                      disabled={blocked || !eligible.length}
                       onClick={() => setSelected(eligible.map((day) => day.date))}
                     >
                       Choose all open days
                     </button>
                   )}
-                  <button disabled={busy || !selected.length} onClick={() => setSelected([])}>
-                    Clear selection
-                  </button>
-                </div>
-              )}
-            </section>
-            {receipt ? (
-              <section className="booking-panel sponsorship-receipt" role="status">
-                <h2>Booking request received</h2>
-                <p>The team will contact you to confirm your sponsorship.</p>
-                <strong>{receipt}</strong>
-                <div className="booking-actions">
+                </section>
+                <section
+                  className="booking-panel ramadan-public-summary"
+                  aria-label="Your sponsorship"
+                  aria-live="polite"
+                >
+                  <CalendarDays size={24} aria-hidden="true" />
+                  <h2>
+                    {selected.length
+                      ? `${selected.length} ${selected.length === 1 ? 'day' : 'days'} selected`
+                      : 'Your selected days'}
+                  </h2>
+                  {selected.length ? (
+                    <>
+                      <ul>
+                        {selected.slice(0, 3).map((date) => (
+                          <li key={date}>{fullDate(date)}</li>
+                        ))}
+                      </ul>
+                      {selected.length > 3 && <p>+ {selected.length - 3} more selected</p>}
+                      {total !== null && (
+                        <p className="ramadan-public-total">
+                          <span>Total pledge</span>
+                          <strong>{money(total)}</strong>
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <p>Choose a date on the calendar to get started.</p>
+                  )}
+                  {target > 0 && (
+                    <p className="ramadan-public-note">
+                      Suggested sponsorship: {money(target)} per day.
+                    </p>
+                  )}
                   <button
-                    onClick={() => {
-                      setReceipt('');
-                      setSelected([]);
-                      requestKey.current = crypto.randomUUID();
-                    }}
+                    type="button"
+                    className="booking-button primary"
+                    disabled={blocked || !selected.length}
+                    onClick={() => setStep('details')}
                   >
-                    {kind === 'daily' ? 'Make another request' : 'Sponsor another meal'}
+                    Continue
+                    <ArrowRight size={17} aria-hidden="true" />
                   </button>
-                </div>
-              </section>
-            ) : selected.length ? (
-              <SmartForm
-                key={`${season.id}:${kind}:${[...selected].sort().join(',')}`}
-                className="booking-panel sponsorship-request"
-                fields={requestFields}
-                answers={{
-                  name,
-                  contact,
-                  amount: amount === '' ? '' : Number(amount),
-                  show_name: showName,
-                }}
-                onAnswersChange={(values) => {
-                  setName(values.name || '');
-                  setContact(values.contact || '');
-                  setAmount(
-                    values.amount === '' || values.amount == null ? '' : String(values.amount),
-                  );
-                  setShowName(values.show_name === true);
-                  setError('');
-                }}
-                busy={busy}
-                onSubmit={submit}
-                submitLabel="Request sponsorship"
-                validateStep={requestProblem}
-                reviewContext={
-                  <div className="smart-form-booking-summary">
-                    <strong>Selected dates</strong>
-                    <ul>
-                      {[...selected].sort().map((date) => (
-                        <li key={date}>{fullDate(date)}</li>
-                      ))}
-                    </ul>
-                    {amount && <p>Total pledge: {money(Number(amount) * 100 * selected.length)}</p>}
-                  </div>
-                }
-              >
-                <h2>
-                  {selected.length
-                    ? `${selected.length} ${selected.length === 1 ? 'day' : 'days'} selected`
-                    : 'Your sponsorship'}
-                </h2>
-                <p>
-                  {selected.length === 1
-                    ? fullDate(selected[0])
-                    : selected.length
-                      ? `${fullDate([...selected].sort()[0])} + ${selected.length - 1} more`
-                      : 'Tap an available day to get started.'}
-                </p>
-                <small>The team will arrange confirmation and payment.</small>
-                <HumanCheck ref={protection} />
-              </SmartForm>
+                  {selected.length > 0 && (
+                    <button
+                      type="button"
+                      className="ramadan-public-clear"
+                      disabled={blocked}
+                      onClick={() => setSelected([])}
+                    >
+                      Clear selection
+                    </button>
+                  )}
+                  <p className="ramadan-public-note">
+                    The team will confirm your request by phone or email.
+                  </p>
+                </section>
+              </div>
             ) : (
-              <section className="booking-panel sponsorship-request-prompt">
-                <h2>Choose your dates first</h2>
-                <p>Select one or more available days above to add your details.</p>
-              </section>
+              <div className="ramadan-public-details" ref={heading} tabIndex={-1}>
+                <PublicSponsorshipRequest
+                  key={`${season.id}:${kind}:${selected.join(',')}`}
+                  kind={kind}
+                  selected={selected}
+                  values={values}
+                  onChange={(next) => {
+                    setValues(next);
+                    setError('');
+                  }}
+                  onChangeDates={() => setStep('dates')}
+                  onSubmit={submit}
+                  protection={protection}
+                  busy={busy}
+                  unavailable={state.loading || Boolean(state.error)}
+                  error={error}
+                />
+              </div>
             )}
-          </div>
-          {error && <p role="alert">{error}</p>}
-          <details className="booking-panel ramadan-public-table">
-            <summary>Sponsorship list & print</summary>
-            <div className="booking-actions">
-              <button
-                onClick={() => {
-                  try {
-                    printTable(table.current, `${season.title} — ${title}`);
-                  } catch (failure) {
-                    setError(failure.message);
-                  }
-                }}
-              >
-                Print sponsorships
-              </button>
-            </div>
-            <div className="booking-table-wrap sponsorship-table-wrap">
-              <table
-                className="booking-table sponsorship-mobile-table sponsorship-summary-table"
-                ref={table}
-              >
-                <thead>
-                  <tr>
-                    <th scope="col" className="sponsorship-day-cell">
-                      Ramadan day
-                    </th>
-                    <th scope="col" className="sponsorship-date-cell">
-                      UK date
-                    </th>
-                    <th scope="col" className="sponsorship-status-cell">
-                      Status
-                    </th>
-                    <th>Sponsor</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleDays.map((day) => {
-                    const entry = ramadanDay(state.data, kind, day.date);
-                    return (
-                      <tr key={day.date}>
-                        <th scope="row" className="sponsorship-day-cell">
-                          {day.number} Ramadan
-                        </th>
-                        <td className="sponsorship-date-cell">{fullDate(day.date)}</td>
-                        <td className="sponsorship-status-cell">
-                          {ramadanStatus(kind, entry.status)}
-                        </td>
-                        <td className="sponsorship-sponsor-cell">
-                          {entry.names?.join(', ') ||
-                            (Number(entry.confirmed) > 0 ? 'Anonymous' : '—')}
-                        </td>
+            {step === 'dates' && (
+              <details className="ramadan-public-sponsors">
+                <summary>View sponsorships</summary>
+                <div className="booking-table-wrap sponsorship-table-wrap">
+                  <table className="booking-table sponsorship-mobile-table sponsorship-summary-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Ramadan day</th>
+                        <th scope="col">UK date</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Sponsor</th>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </details>
-        </>
-      )}
+                    </thead>
+                    <tbody>
+                      {days.map((day) => {
+                        const entry = ramadanDay(state.data, kind, day.date);
+                        return (
+                          <tr key={day.date}>
+                            <th scope="row">{day.number} Ramadan</th>
+                            <td>{fullDate(day.date)}</td>
+                            <td>{ramadanStatus(kind, entry.status)}</td>
+                            <td>
+                              {entry.names?.join(', ') ||
+                                (Number(entry.confirmed) > 0 ? 'Anonymous' : '—')}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            )}
+          </>
+        ))}
     </div>
   );
 }
