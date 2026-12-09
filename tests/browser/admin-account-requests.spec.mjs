@@ -74,6 +74,16 @@ async function openAccounts(
         expires_at: expires,
       };
     } else if (url.pathname.endsWith('/rpc/get_my_profile')) data = actor;
+    else if (url.pathname.endsWith('/rpc/get_my_account_access'))
+      data = { features: {}, version: 0, links: [] };
+    else if (url.pathname.endsWith('/rpc/get_account_access'))
+      data = {
+        features: {},
+        version: 0,
+        links: [],
+        student_links: [],
+        can_manage_learning_links: actor.is_owner,
+      };
     else if (url.pathname.endsWith('/profiles')) data = [actor];
     else if (url.pathname.endsWith('/rpc/owner_account_roster'))
       data = [{ ...actor, email: 'manager@example.invalid', member_kind: 'member' }];
@@ -206,7 +216,7 @@ async function openAccounts(
   await page.locator('input[type="password"]').fill('Local testing passphrase');
   await page.locator('form button[type="submit"], form > button').first().click();
   await expect(page.locator('.admin-toolbar')).toBeVisible();
-  await page.goto('/admin?section=users');
+  await page.goto('/admin?section=users&view=requests');
   await expect(page.locator('.account-requests-workspace')).toBeVisible();
   return { writes, reads, errors };
 }
@@ -234,6 +244,7 @@ for (const width of [320, 1280]) {
     ).toBeVisible();
     await expect(review.getByText('Invoices and finance', { exact: true })).toBeVisible();
     await review.locator('.account-request-access > summary').click();
+    await review.locator('.admin-role-labels > summary').click();
     await expect(review.getByLabel('Office team', { exact: true })).not.toBeChecked();
     await review
       .locator('.admin-permission-group')
@@ -524,7 +535,7 @@ for (const width of [320, 1280]) {
     ).toHaveValue(setupLink());
     await assertSetupCredentialNotStored(page);
     expect(page.context().pages()).toHaveLength(1);
-    await expect(page).toHaveURL(/\/admin\?section=users$/);
+    await expect(page).toHaveURL(/\/admin\?section=users&view=requests$/);
     await result.getByRole('button', { name: 'Close and clear link', exact: true }).click();
     await expect(result).toHaveCount(0);
     await expect(
@@ -721,13 +732,14 @@ test('leaving Accounts before approval returns cannot reveal the private link on
   );
   await approveWithManualLink(page);
   await expect.poll(() => evidence.writes.length).toBe(1);
+  await page.locator('.account-more-actions > summary').click();
   await page.getByRole('link', { name: 'Open request form', exact: true }).click();
   await expect(page).toHaveURL(/\/account\/request$/);
   releaseApproval();
   await approvalResponse;
   await expect(page.locator('.account-setup-result')).toHaveCount(0);
   await assertSetupCredentialNotStored(page);
-  await page.goto('/admin?section=users');
+  await page.goto('/admin?section=users&view=requests');
   await expect(page.locator('.account-requests-workspace')).toBeVisible();
   await expect(page.locator('.account-setup-result')).toHaveCount(0);
   expect(evidence.errors).toEqual([]);

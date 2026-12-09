@@ -45,6 +45,8 @@ async function setup(
     { signedIn, session: sessionFor(sessionUser) },
   );
   await page.route('**/preview-api/**', async (route) => {
+    if (new URL(route.request().url()).pathname.endsWith('/rpc/get_my_account_access'))
+      return route.fulfill({ json: { features: {}, version: 0, links: [] } });
     onRequest(route.request());
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/verify')) {

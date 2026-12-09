@@ -3,19 +3,19 @@ export const ADMIN_GROUPS = [
   'Workspace',
   'People & accounts',
   'Prayer & screens',
-  'Learning & programmes',
-  'Services & bookings',
-  'Projects & fundraising',
+  'Learning & events',
+  'Bookings & requests',
+  'Finance & fundraising',
   'Website & content',
 ];
 
 export const ADMIN_GROUP_HELP = {
-  'People & accounts': 'Members, family connections, staff access and centre records.',
-  'Prayer & screens': 'Timetables, downloads, TV screens and the website livestream.',
-  'Learning & programmes': 'Events and Fajr Club, with their published details.',
-  'Services & bookings': 'Enquiries, forms, certificates, hall bookings and Ramadan bookings.',
-  'Projects & fundraising': 'Building areas, the prayer hall, sponsorships and payments.',
-  'Website & content': 'Pages, menus, notices, posters and public team profiles.',
+  'People & accounts': 'Accounts, access and family connections.',
+  'Prayer & screens': 'Timetables, TV screens and livestreams.',
+  'Learning & events': 'Madrasah, classes, events and Fajr Club.',
+  'Bookings & requests': 'Hall bookings, Ramadan and forms.',
+  'Finance & fundraising': 'Invoices, payments and appeals.',
+  'Website & content': 'Pages, menus, posters and updates.',
 };
 
 export const ADMIN_SECTIONS = [
@@ -24,7 +24,7 @@ export const ADMIN_SECTIONS = [
     id: 'forms',
     name: 'Forms',
     permission: 'forms',
-    group: 'Services & bookings',
+    group: 'Bookings & requests',
     description:
       'Contact Us, registrations and applications, with all permitted responses in one place.',
     keywords: [
@@ -47,7 +47,7 @@ export const ADMIN_SECTIONS = [
           id: 'certificates',
           name: 'Certificates',
           permission: 'certificates',
-          group: 'Services & bookings',
+          group: 'Bookings & requests',
           description: 'Review requests, issue certificates and manage verification.',
           keywords: ['approve', 'applications'],
         },
@@ -74,7 +74,7 @@ export const ADMIN_SECTIONS = [
     name: 'Prayer-space appeal',
     permission: 'content',
     anyPermissions: ['content', 'finance', 'fundraising'],
-    group: 'Projects & fundraising',
+    group: 'Finance & fundraising',
     description: 'Manage the appeal, hall layout, space sponsorships and landing page.',
     keywords: [
       'prayer space',
@@ -112,7 +112,7 @@ export const ADMIN_SECTIONS = [
     id: 'events',
     name: 'Events',
     permission: 'events',
-    group: 'Learning & programmes',
+    group: 'Learning & events',
     description: 'Add dates and details for upcoming events.',
     keywords: ['calendar', 'edit', 'update', 'publish'],
   },
@@ -146,7 +146,7 @@ export const ADMIN_SECTIONS = [
     id: 'projects',
     name: 'Project areas',
     permission: 'content',
-    group: 'Projects & fundraising',
+    group: 'Website & content',
     description: 'Edit building areas, project progress, photos and virtual walkthroughs.',
     keywords: ['building', 'construction', 'milestones', 'Polycam', 'tour', 'floor', 'scan', '3D'],
   },
@@ -225,7 +225,7 @@ export const ADMIN_SECTIONS = [
     id: 'hall',
     name: 'Hall bookings',
     permission: 'events',
-    group: 'Services & bookings',
+    group: 'Bookings & requests',
     description: 'Select dates, set availability colours and keep booking details.',
     keywords: ['calendar', 'days', 'hall', 'booking', 'availability'],
   },
@@ -233,7 +233,7 @@ export const ADMIN_SECTIONS = [
     id: 'ramadan',
     name: 'Ramadan bookings',
     permission: 'ramadan',
-    group: 'Services & bookings',
+    group: 'Bookings & requests',
     description: 'Manage Iftar and Suhoor meal bookings, Daily Giving and screen displays.',
     keywords: ['iftar', 'suhoor', 'meal', 'sponsor', 'giving', 'donations', 'season', 'programme'],
   },
@@ -241,7 +241,7 @@ export const ADMIN_SECTIONS = [
     id: 'fajr_club',
     name: 'Fajr Club',
     permission: 'content',
-    group: 'Learning & programmes',
+    group: 'Learning & events',
     description: 'Edit the Fajr Club page, family journey and confirmed session details.',
     keywords: ['fajr', 'morning', 'badges', 'children', 'campaign'],
   },
@@ -249,7 +249,7 @@ export const ADMIN_SECTIONS = [
     id: 'finance',
     name: 'Finance',
     permission: 'finance',
-    group: 'Projects & fundraising',
+    group: 'Finance & fundraising',
     description: 'Create invoices, record received payments and review balances.',
     keywords: ['accounts', 'donations', 'money'],
   },
@@ -257,7 +257,7 @@ export const ADMIN_SECTIONS = [
     id: 'fundraising',
     name: 'Fundraising',
     permission: 'fundraising',
-    group: 'Projects & fundraising',
+    group: 'Finance & fundraising',
     description: 'Review and publish personal campaign pages.',
     keywords: ['donations', 'approve', 'sponsorship'],
   },
@@ -321,4 +321,20 @@ export const ADMIN_SECTIONS = [
 export function canUseAdminSection(section, can) {
   if (!section || typeof can !== 'function') return false;
   return (section.anyPermissions || [section.permission]).some((permission) => can(permission));
+}
+
+/** Learning management stays behind its existing owner and server availability checks. */
+export function adminSectionsForAccount({ isOwner = false, learningAvailable = false } = {}) {
+  if (!isOwner || !learningAvailable) return ADMIN_SECTIONS;
+  return [
+    ...ADMIN_SECTIONS,
+    {
+      id: 'learning',
+      name: 'Madrasah & classes',
+      permission: 'users',
+      group: 'Learning & events',
+      description: 'Manage classes, students, parent links and admissions.',
+      keywords: ['madrasah', 'madrassah', 'classes', 'students', 'teachers', 'admissions'],
+    },
+  ];
 }

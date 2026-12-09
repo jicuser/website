@@ -17,6 +17,7 @@ import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { BANK_DETAILS, CAMPAIGN_CATEGORIES, CAMPAIGN_PURPOSE, money, toPence } from './model';
 import { Field, Notice, LoadState, PortalGate, rpc, rows, useRecords } from './shared';
+import AccountSectionGate from '@/features/access/AccountSectionGate';
 
 const icons = { community: Users, ramadan: Moon, education: BookOpen, masjid: Landmark };
 export function BankDetails({ reference = 'JIC-DONATION' }) {
@@ -364,7 +365,9 @@ export function CampaignPage() {
 export function MyFundraisingPage() {
   return (
     <PortalGate destination="/fundraise/new">
-      <MyFundraising />
+      <AccountSectionGate feature="personal.activities">
+        <MyFundraising />
+      </AccountSectionGate>
     </PortalGate>
   );
 }

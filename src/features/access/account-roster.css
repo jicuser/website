@@ -1,114 +1,20 @@
-.account-roster,
-.account-basic-directory,
-.account-access-intro {
+.account-roster {
   min-width: 0;
   font-size: 14px;
   line-height: 1.6;
 }
-.account-roster button,
-.account-basic-directory button {
+.account-roster button {
   min-width: 44px;
   min-height: 44px;
   font-size: 14px;
   line-height: 1.4;
   white-space: normal;
 }
-.account-admin-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 24px 0;
-  border-bottom: 1px solid #dbe3e4;
-  padding-bottom: 13px;
-}
-.account-category-overview {
-  margin-block: 22px;
-}
-.account-category-heading h3 {
-  margin-bottom: 4px;
-}
-.account-category-heading p {
-  margin: 0 0 13px;
-  font-size: 13px;
-}
-.account-category-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
-}
-.account-category-grid button {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-content: start;
-  gap: 5px 10px;
-  min-width: 0;
-  min-height: 44px;
-  padding: 13px;
-  border: 1px solid var(--jic-border, #dbe3e4);
-  border-radius: 10px;
-  background: var(--jic-surface, #fffefa);
-  color: var(--jic-text, #25434e);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.account-category-grid button > span {
-  font-size: 14px;
-  font-weight: 650;
-}
-.account-category-grid button > strong {
-  font-size: 17px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.25;
-}
-.account-category-grid button > small {
-  grid-column: 1 / -1;
-  color: var(--jic-text-secondary, #657b80);
-  font-size: 12px;
-  line-height: 1.5;
-}
-.account-category-grid button[aria-pressed='true'] {
-  border-color: var(--jic-gold-strong, #a87c3d);
-  background: color-mix(in srgb, var(--jic-gold, #c5a46c) 12%, var(--jic-surface, #fffefa));
-  box-shadow: inset 0 0 0 1px var(--jic-gold-strong, #a87c3d);
-}
-.account-category-grid button:focus-visible {
-  outline: 3px solid var(--jic-gold-strong, #bf9656);
-  outline-offset: 3px;
-}
-.account-category-grid button:disabled {
-  cursor: default;
-  opacity: 0.65;
-}
 .account-directory-empty {
   margin-block: 18px;
   padding: 16px;
   border: 1px dashed var(--jic-border, #dbe3e4);
   border-radius: 10px;
-}
-.account-admin-tabs button {
-  font: inherit;
-  font-size: 15px;
-  min-height: 44px;
-  line-height: 1.4;
-  border: 1px solid #dce4e5;
-  border-radius: 8px;
-  color: #4d6971;
-  background: #f6f8f6;
-  padding: 11px 15px;
-  cursor: pointer;
-}
-.account-admin-tabs button[aria-pressed='true'] {
-  background: #173e49;
-  border-color: #173e49;
-  color: #fffaf0;
-}
-.account-admin-tabs button:focus-visible,
-.account-roster button:focus-visible,
-.account-roster input:focus-visible,
-.account-roster select:focus-visible {
-  outline: 3px solid #bf9656;
-  outline-offset: 3px;
 }
 .account-roster-heading {
   display: flex;
@@ -177,64 +83,6 @@
   color: #71878a;
   font-size: 13px;
   margin: 0 0 16px;
-}
-.account-roster-list {
-  display: grid;
-  gap: 9px;
-}
-.account-roster-person {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  align-items: center;
-  padding: 17px;
-  border: 1px solid #dce5e5;
-  border-radius: 10px;
-  background: #fff;
-}
-.account-roster-avatar {
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
-  border-radius: 12px;
-  background: #edf2ed;
-  color: #65867b;
-}
-.account-roster-person-body {
-  flex: 1;
-  min-width: 160px;
-}
-.account-roster-person-body strong,
-.account-roster-person-body span,
-.account-roster-person-body small {
-  display: block;
-  overflow-wrap: anywhere;
-}
-.account-roster-person-body strong {
-  color: #254955;
-  font-size: 16px;
-  font-weight: 650;
-}
-.account-roster-person-body span {
-  color: #667f84;
-  font-size: 14px;
-  margin-top: 4px;
-}
-.account-roster-person-body small {
-  color: #62766f;
-  font-size: 13px;
-  margin-top: 5px;
-}
-.account-roster-person-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-}
-.account-roster-person-actions .admin-button {
-  padding: 8px 12px;
-  font-size: 14px;
 }
 .account-roster-edit {
   flex-basis: 100%;
@@ -422,49 +270,12 @@
   flex-shrink: 0;
   accent-color: #315f52;
 }
-.account-basic-directory > article {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  margin-top: 10px;
-  border: 1px solid #dde6e7;
-  border-radius: 9px;
-  padding: 17px;
-}
-.account-basic-directory > article strong {
-  display: block;
-  font-size: 16px;
-  overflow-wrap: anywhere;
-  color: #345762;
-}
-.account-basic-directory > article small {
-  display: block;
-  margin-top: 7px;
-  font-size: 13px;
-  overflow-wrap: anywhere;
-  color: #768b8a;
-}
-.account-basic-directory > .account-roster-search {
-  margin-top: 20px;
-}
 @media (max-width: 850px) {
   .account-roster-data-steps {
     grid-template-columns: 1fr;
   }
 }
 @media (max-width: 560px) {
-  .account-category-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .account-admin-tabs {
-    gap: 5px;
-  }
-  .account-admin-tabs button {
-    padding: 9px 11px;
-    font-size: 14px;
-  }
   .account-roster-filters {
     gap: 8px;
   }
@@ -478,14 +289,6 @@
   .account-roster-filters select {
     width: 100%;
   }
-  .account-roster-person {
-    gap: 10px;
-    padding: 15px;
-  }
-  .account-roster-person-actions {
-    flex-basis: 100%;
-    padding-left: 0;
-  }
   .account-roster-edit fieldset {
     grid-template-columns: 1fr;
   }
@@ -494,5 +297,183 @@
   }
   .account-roster-heading {
     flex-wrap: wrap;
+  }
+}
+
+/* One directory, then one person. Secondary tools stay out of the names list. */
+.account-manager-simple .account-manager-heading {
+  padding: 18px;
+  border-radius: 12px;
+}
+.account-manager-simple .account-manager-heading p {
+  font-size: 14px;
+}
+.account-directory-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.account-more-actions {
+  position: relative;
+  min-width: 0;
+}
+.account-more-actions > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 14px;
+  list-style: none;
+  color: var(--jic-text-secondary);
+}
+.account-more-actions > summary::-webkit-details-marker {
+  display: none;
+}
+.account-more-actions > div {
+  position: absolute;
+  right: 0;
+  z-index: 10;
+  display: grid;
+  gap: 6px;
+  width: 210px;
+  max-width: 75vw;
+  padding: 10px;
+  border: 1px solid var(--jic-border);
+  border-radius: 10px;
+  background: var(--jic-surface);
+  box-shadow: 0 8px 24px #132f3d1f;
+}
+.account-directory .account-roster-filters {
+  margin-top: 0;
+}
+.account-directory-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  border: 1px solid var(--jic-border);
+  border-radius: 12px;
+  background: var(--jic-surface);
+}
+.account-directory-list:empty {
+  display: none;
+}
+.account-directory-list li + li {
+  border-top: 1px solid var(--jic-border);
+}
+.account-directory-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  min-height: 56px;
+  padding: 14px 18px;
+  border: 0;
+  background: transparent;
+  color: var(--jic-text);
+  text-align: left;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.account-directory-list button:hover {
+  background: color-mix(in srgb, var(--jic-gold) 10%, transparent);
+}
+.account-directory-list button span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.account-directory-list button svg {
+  flex-shrink: 0;
+  color: var(--jic-text-secondary);
+}
+.account-manager-simple :is(button, a, input, select, summary):focus-visible {
+  outline: 3px solid var(--jic-gold-strong, #bf9656);
+  outline-offset: 3px;
+}
+.account-directory-list button:focus-visible {
+  outline-offset: -4px;
+}
+.account-person-workspace {
+  min-width: 0;
+}
+.account-person-heading {
+  margin: 18px 0;
+}
+.account-person-heading h3 {
+  font-size: 24px;
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 100px;
+}
+.account-person-heading h3:focus {
+  outline: none;
+}
+.account-person-heading p {
+  margin: 0;
+  color: var(--jic-text-secondary);
+  font-size: 14px;
+}
+.account-person-section {
+  padding: 0 18px;
+  margin-top: 12px;
+  border: 1px solid var(--jic-border);
+  border-radius: 10px;
+  background: var(--jic-surface);
+}
+.account-person-section[open] {
+  padding-bottom: 18px;
+}
+.account-person-section > summary {
+  min-height: 52px;
+  padding: 15px 0;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 650;
+}
+.account-person-section > p,
+.account-edit-note,
+.account-detail-email {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--jic-text-secondary);
+}
+.account-detail-email {
+  overflow-wrap: anywhere;
+}
+.account-edit-note {
+  padding: 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--jic-gold) 12%, var(--jic-surface));
+}
+.account-security > .admin-actions {
+  margin: 4px 0 16px;
+  flex-wrap: wrap;
+}
+@media (max-width: 560px) {
+  .account-manager-simple .account-manager-heading {
+    padding: 15px;
+  }
+  .account-directory-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .account-directory .account-roster-filters > label:not(.account-roster-search) {
+    flex: 1 1 110px;
+  }
+  .account-directory .account-roster-filters select {
+    font-size: 14px;
+  }
+  .account-person-section {
+    padding-inline: 14px;
+  }
+  .account-person-heading h3 {
+    scroll-margin-top: 130px;
   }
 }

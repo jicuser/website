@@ -1,5 +1,6 @@
 import { poundsToMinor } from '../../lib/fees.js';
 import { linkedStudents } from '../portal/model.js';
+import { canViewAccountFeature, canViewAccountSection } from '../access/accountExperience.js';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function admissionPayload(form, attempt) {
   if (form.reviewed !== true)
@@ -41,9 +42,15 @@ export function learningAreas(data, auth) {
     data.learning_staff?.some((row) => row.user_id === auth.user.id) ||
     data.learning_department_heads?.some((row) => row.user_id === auth.user.id);
   return [
-    ['learning', teacher ? 'Learning & teaching' : 'My learning'],
-    ...(linkedStudents(data, auth.user.id).length ? [['family', 'My family']] : []),
-    ['fees', 'Fees & receipts'],
+    ...(teacher || canViewAccountSection(auth, 'learning')
+      ? [['learning', teacher ? 'Learning & teaching' : 'My learning']]
+      : []),
+    ...(linkedStudents(data, auth.user.id).length && canViewAccountSection(auth, 'learning')
+      ? [['family', 'My family']]
+      : []),
+    ...(auth.isOwner || auth.can?.('finance') || canViewAccountFeature(auth, 'finance.invoices')
+      ? [['fees', 'Fees & receipts']]
+      : []),
     ...(auth.isOwner
       ? [
           ['manage', 'Manage learning'],

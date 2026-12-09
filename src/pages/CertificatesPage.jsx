@@ -5,6 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { CERTIFICATES_ENABLED } from '@/lib/certificates';
 import { CertificateWorkspace } from '@/features/certificates/Certificates';
 import { portalLoginHref } from '@/lib/portalDestination';
+import AccountSectionGate from '@/features/access/AccountSectionGate';
 
 export default function CertificatesPage() {
   const auth = useAuth();
@@ -59,7 +60,9 @@ export default function CertificatesPage() {
             <Link to="/account/request">Request access</Link>
           </section>
         ) : (
-          <CertificateWorkspace key={auth.user.id} />
+          <AccountSectionGate feature="certificates.issued">
+            <CertificateWorkspace key={auth.user.id} />
+          </AccountSectionGate>
         )}
       </div>
     </main>

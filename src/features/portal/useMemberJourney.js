@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
+import { canViewAccountFeature } from '@/features/access/accountExperience';
 
 export const MEMBER_JOURNEY_EVENT = 'jic-member-progress-updated';
 const blank = { data: {}, version: 0, updated_at: null };
 
 /** Account and linked-child plans never read or copy a guest's device storage. */
 export default function useMemberJourney(subject = 'self', enabled = true) {
-  const { user, profile } = useAuth();
-  const active = Boolean(enabled && user?.id && profile?.is_active);
+  const auth = useAuth();
+  const { user, profile, accountAccess } = auth;
+  const sectionsReady =
+    !accountAccess || (accountAccess.ready && !accountAccess.loading && !accountAccess.error);
+  const active = Boolean(enabled && user?.id && profile?.is_active && sectionsReady);
   const identity = active ? `${user.id}:${subject}` : '';
   const [record, setRecord] = useState({ identity: '', ...blank });
   const [loading, setLoading] = useState(active);
@@ -76,6 +80,7 @@ export default function useMemberJourney(subject = 'self', enabled = true) {
     async (section, value) => {
       if (
         !identity ||
+        (section !== 'preferences' && !canViewAccountFeature(auth, `personal.${section}`)) ||
         latest.current.identity !== identity ||
         loading ||
         error ||
@@ -121,7 +126,7 @@ export default function useMemberJourney(subject = 'self', enabled = true) {
         }
       }
     },
-    [identity, subject, loading, error],
+    [identity, subject, loading, error, auth],
   );
 
   return {

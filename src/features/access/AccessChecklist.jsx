@@ -41,21 +41,29 @@ export default function AccessChecklist({ value, onChange, actor, disabled = fal
   );
   return (
     <fieldset disabled={disabled} className="admin-access-checklist">
-      <legend>Role labels</legend>
-      <p>Choose their role, then select access below. A role label does not grant permissions.</p>
-      <div className="admin-access-grid">
-        {STAFF_KINDS.map(([id, label]) => (
-          <label key={id} className="admin-check">
-            <input
-              type="checkbox"
-              checked={value.staff_kinds.includes(id)}
-              onChange={(event) => toggle('staff_kinds', id, event.target.checked)}
-            />
-            {label}
-          </label>
-        ))}
-      </div>
-      <h4>What can they access?</h4>
+      <legend className="sr-only">Staff tools and role labels</legend>
+      <details className="admin-permission-group admin-role-labels">
+        <summary>
+          Staff role labels
+          <span>
+            {value.staff_kinds.length ? `${value.staff_kinds.length} selected` : 'Optional'}
+          </span>
+        </summary>
+        <p>Role labels help you find people. Choose their staff tools separately below.</p>
+        <div className="admin-access-grid">
+          {STAFF_KINDS.map(([id, label]) => (
+            <label key={id} className="admin-check">
+              <input
+                type="checkbox"
+                checked={value.staff_kinds.includes(id)}
+                onChange={(event) => toggle('staff_kinds', id, event.target.checked)}
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+      </details>
+      <h4>Staff tools</h4>
       <p className="admin-access-preview" aria-live="polite">
         {areas.length
           ? `Staff areas: ${areas.map((area) => area.name).join(', ')}.`

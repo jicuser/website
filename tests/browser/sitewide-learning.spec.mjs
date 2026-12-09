@@ -36,7 +36,7 @@ for (const width of [320, 390, 1280]) {
     await expect(page.getByRole('tab', { name: 'Fees', exact: true })).toBeFocused();
     await expect(page.getByText('Choose a student above to see their course fees.')).toBeVisible();
     await page.getByRole('tab', { name: 'Fees', exact: true }).press('Home');
-    await expect(page.getByRole('tab', { name: 'Progress & plans', exact: true })).toBeFocused();
+    await expect(page.getByRole('tab', { name: 'Classes & timetable', exact: true })).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
       true,
     );

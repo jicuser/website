@@ -5,15 +5,20 @@ import { ADMIN_GROUPS, ADMIN_SECTIONS } from '@/content/adminNavigation';
 import { findAdminTasks } from './taskNavigation';
 
 /** Navigation only: the parent still owns permission and unsaved-change checks. */
-export default function AdminQuickFind({ onChoose, active, disabled = false }) {
+export default function AdminQuickFind({
+  onChoose,
+  active,
+  disabled = false,
+  sections = ADMIN_SECTIONS,
+}) {
   const { can } = useAuth();
   const [query, setQuery] = useState('');
   const [area, setArea] = useState('all');
   const disclosure = useRef(null);
   const input = useRef(null);
-  const available = findAdminTasks(ADMIN_SECTIONS, can);
+  const available = findAdminTasks(sections, can);
   const areas = ADMIN_GROUPS.filter((group) => available.some((item) => item.group === group));
-  const results = findAdminTasks(ADMIN_SECTIONS, can, query).filter(
+  const results = findAdminTasks(sections, can, query).filter(
     (item) => area === 'all' || item.group === area,
   );
   useEffect(() => {

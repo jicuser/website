@@ -13,6 +13,7 @@ import { portalLoginHref } from '@/lib/portalDestination';
 import { accountReturnOrigin } from '@/features/account/config';
 import { createAuthRecovery, INITIAL_AUTH_STATE } from '@/lib/authRecovery';
 import { hasPermission, hasAdminAccess } from '../../supabase/functions/_shared/access.js';
+import useMyAccountAccess from '@/features/access/useMyAccountAccess';
 
 const AuthContext = createContext(null);
 
@@ -50,6 +51,7 @@ export function AuthProvider({ children }) {
   const signOut = useCallback(() => recovery.current.signOut(), []);
   const refreshProfile = useCallback(() => recovery.current.retry(), []);
   const { user, profile } = state;
+  const accountAccess = useMyAccountAccess(user, profile);
   const isAdmin = Boolean(user && hasAdminAccess(profile));
   const isOwner = Boolean(isAdmin && profile?.is_owner);
   const can = useCallback(
@@ -59,6 +61,7 @@ export function AuthProvider({ children }) {
   const value = useMemo(
     () => ({
       ...state,
+      accountAccess,
       isAdmin,
       isOwner,
       can,
@@ -68,7 +71,18 @@ export function AuthProvider({ children }) {
       signOut,
       refreshProfile,
     }),
-    [state, isAdmin, isOwner, can, signIn, signInMember, signInWithGoogle, signOut, refreshProfile],
+    [
+      state,
+      accountAccess,
+      isAdmin,
+      isOwner,
+      can,
+      signIn,
+      signInMember,
+      signInWithGoogle,
+      signOut,
+      refreshProfile,
+    ],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

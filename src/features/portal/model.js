@@ -1,5 +1,6 @@
 import { portalDestination } from '../../lib/portalDestination.js';
 import { accountReturnUrl } from '../account/config.js';
+import { canViewAccountFeature, canViewAccountSection } from '../access/accountExperience.js';
 /** Presentation selectors only. Supabase RLS remains the security boundary. */
 export const PORTAL_TABLES = [
   'learning_courses',
@@ -79,12 +80,16 @@ export function portalAreas(data, auth) {
     rows(data, 'learning_department_heads').some((row) => row.user_id === userId);
   return [
     ['home', 'Home'],
-    ...(family ? [['family', 'My family']] : []),
-    ['learning', teacher ? 'Learning & teaching' : 'My learning'],
-    ['forms', 'Forms & replies'],
-    ['fees', 'Fees & receipts'],
-    ['tasks', 'My actions'],
-    ['notifications', 'Updates'],
+    ...(family && canViewAccountSection(auth, 'learning') ? [['family', 'My family']] : []),
+    ...(teacher || canViewAccountSection(auth, 'learning')
+      ? [['learning', teacher ? 'Learning & teaching' : 'My learning']]
+      : []),
+    ...(canViewAccountFeature(auth, 'forms.submissions') ? [['forms', 'Forms & replies']] : []),
+    ...(auth.isOwner || auth.can?.('finance') || canViewAccountFeature(auth, 'finance.invoices')
+      ? [['fees', 'Fees & receipts']]
+      : []),
+    ...(canViewAccountFeature(auth, 'work.tasks') ? [['tasks', 'My actions']] : []),
+    ...(canViewAccountFeature(auth, 'work.updates') ? [['notifications', 'Updates']] : []),
     ...(auth.isOwner
       ? [
           ['manage', 'Manage learning'],

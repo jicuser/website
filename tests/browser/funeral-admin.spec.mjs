@@ -27,6 +27,8 @@ test('facility editing previews photos and visibility before publishing through 
       : route.abort(),
   );
   await page.route('**/preview-api/**', (route) => {
+    if (new URL(route.request().url()).pathname.endsWith('/rpc/get_my_account_access'))
+      return route.fulfill({ json: { features: {}, version: 0, links: [] } });
     const request = route.request();
     const url = new URL(request.url());
     const name = url.pathname.split('/').at(-1);

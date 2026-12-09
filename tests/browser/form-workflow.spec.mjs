@@ -64,6 +64,8 @@ async function fixture(
     { signedIn, userId: id(1) },
   );
   await page.route('**/preview-api/**', async (route) => {
+    if (new URL(route.request().url()).pathname.endsWith('/rpc/get_my_account_access'))
+      return route.fulfill({ json: { features: {}, version: 0, links: [] } });
     const req = route.request(),
       url = new URL(req.url()),
       path = url.pathname.split('/').at(-1);

@@ -7,6 +7,7 @@ import { londonDate } from '@/lib/timetable';
 import { SITE } from '@/content/site';
 import { BANK_DETAILS, money, toPence } from './model';
 import { Field, LoadState, Notice, PortalGate, Stats, rpc, useRecords } from './shared';
+import AccountSectionGate from '@/features/access/AccountSectionGate';
 
 const kinds = [
   ['janazah', 'Janazah'],
@@ -902,7 +903,9 @@ export default function FinanceManager() {
 export function MyInvoicesPage() {
   return (
     <PortalGate destination="/account/invoices">
-      <MyInvoices />
+      <AccountSectionGate feature="finance.invoices">
+        <MyInvoices />
+      </AccountSectionGate>
     </PortalGate>
   );
 }

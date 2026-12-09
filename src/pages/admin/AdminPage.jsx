@@ -31,6 +31,7 @@ import {
   Wallet,
   Heart,
   Building2,
+  BookOpen,
   ChevronDown,
 } from 'lucide-react';
 import AdminOverview from '@/features/admin/AdminOverview';
@@ -51,7 +52,12 @@ import { displayTime } from '@/lib/timetable';
 import { fromDateTimeLocal, toDateTimeLocal } from '@/lib/dateTime';
 import TeamEditor from '@/components/admin/TeamEditor';
 import { contactInboxDestination } from '@/lib/adminRoute';
-import { ADMIN_SECTIONS, ADMIN_GROUPS, canUseAdminSection } from '@/content/adminNavigation';
+import {
+  ADMIN_GROUPS,
+  adminSectionsForAccount,
+  canUseAdminSection,
+} from '@/content/adminNavigation';
+import useLearningAccess from '@/features/learning/useLearningAccess';
 import { adminTaskParams, getAdminEntrySections } from '@/features/admin/taskNavigation';
 import {
   activityActionLabel,
@@ -105,18 +111,9 @@ const SECTION_ICONS = {
   forms: FileText,
   certificates: ShieldCheck,
   users: ShieldCheck,
+  learning: BookOpen,
   audit: Activity,
 };
-const SECTIONS = ADMIN_SECTIONS.map(({ id, name, permission }) => [
-  id,
-  name,
-  SECTION_ICONS[id],
-  permission,
-]);
-const SECTION_GROUPS = ADMIN_GROUPS.map((group) => [
-  group,
-  ADMIN_SECTIONS.filter((section) => section.group === group).map((section) => section.id),
-]);
 
 function Field({ title, children, className = '' }) {
   return (
@@ -1089,17 +1086,27 @@ function AuditSection() {
 
 export default function AdminPage() {
   const { user, profile, signOut, can } = useAuth();
+  const learning = useLearningAccess(profile?.is_owner ? { user, profile } : null);
+  const navigationSections = useMemo(
+    () =>
+      adminSectionsForAccount({
+        isOwner: profile?.is_owner === true && profile?.is_active === true,
+        learningAvailable: learning.enabled,
+      }),
+    [profile?.is_owner, profile?.is_active, learning.enabled],
+  );
+  const sectionGroups = ADMIN_GROUPS.map((group) => [
+    group,
+    navigationSections.filter((section) => section.group === group).map((section) => section.id),
+  ]);
   const { theme, toggleTheme } = useAppearance();
   const { saveCurrent, dirty, saving, label: saveLabel, status } = useAdminSave();
   const allowed = useMemo(
     () =>
-      SECTIONS.filter(([id]) =>
-        canUseAdminSection(
-          ADMIN_SECTIONS.find((section) => section.id === id),
-          can,
-        ),
-      ),
-    [can],
+      navigationSections
+        .filter((section) => canUseAdminSection(section, can))
+        .map(({ id, name, permission }) => [id, name, SECTION_ICONS[id], permission]),
+    [can, navigationSections],
   );
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -1120,7 +1127,10 @@ export default function AdminPage() {
   const chooseSection = (key, options = {}) => {
     if (saving) return false;
     if (!allowed.some((item) => item[0] === key)) return false;
-    const next = adminTaskParams(key, options);
+    const next = adminTaskParams(
+      key,
+      key === 'users' && !options.view ? { ...options, view: 'accounts' } : options,
+    );
     if (
       key === active &&
       Object.entries(next).every(([name, value]) => params.get(name) === value) &&
@@ -1131,6 +1141,10 @@ export default function AdminPage() {
       return true;
     if (dirty && !window.confirm('Discard unsaved changes?')) return false;
     setSectionBack(null);
+    if (key === 'learning') {
+      navigate('/portal?workspace=learning&tab=manage');
+      return true;
+    }
     // Account tabs also have local state. An explicit task must reopen its destination
     // even when the address already names that task from an earlier visit.
     if (key === 'users' && (options.view || options.group || options.groupFilter))
@@ -1206,7 +1220,10 @@ export default function AdminPage() {
       </Suspense>
     ),
     tv: <TvSection registerBack={registerBack} />,
-    dashboard: <AdminOverview onChoose={chooseSection} icons={SECTION_ICONS} />,
+    dashboard: (
+      <AdminOverview onChoose={chooseSection} icons={SECTION_ICONS} sections={navigationSections} />
+    ),
+    learning: <Navigate to="/portal?workspace=learning&tab=manage" replace />,
     prayer: <PrayerEditor key={params.get('view') || 'month'} initialView={params.get('view')} />,
     prayer_displays: (
       <Suspense fallback={<p role="status">Opening prayer and display tools…</p>}>
@@ -1234,7 +1251,7 @@ export default function AdminPage() {
     ),
     users: (
       <StaffAccess
-        key={`${params.get('view') || 'requests'}:${params.get('group') || 'all'}:${accountNavigation}`}
+        key={`${params.get('view') || 'accounts'}:${params.get('group') || 'all'}:${accountNavigation}`}
         initialView={params.get('view')}
         initialGroup={params.get('group')}
       />
@@ -1244,7 +1261,7 @@ export default function AdminPage() {
 
   const auditName = user?.user_metadata?.audit_name || profile?.display_name || 'User';
   const sectionName = allowed.find(([key]) => key === active)?.[1] || 'Admin';
-  const sectionDescription = ADMIN_SECTIONS.find(({ id }) => id === active)?.description;
+  const sectionDescription = navigationSections.find(({ id }) => id === active)?.description;
   const shortSaveLabel = saveLabel.split(' ')[0];
 
   return (
@@ -1261,7 +1278,14 @@ export default function AdminPage() {
           <small>Centre management</small>
         </div>
         <div className="admin-toolbar-actions">
-          <AdminQuickFind onChoose={chooseSection} active={active} disabled={saving} />
+          {active !== 'dashboard' && (
+            <AdminQuickFind
+              onChoose={chooseSection}
+              active={active}
+              disabled={saving}
+              sections={navigationSections}
+            />
+          )}
           <button
             className="admin-button"
             aria-label="View website"
@@ -1369,8 +1393,9 @@ export default function AdminPage() {
               disabled={saving}
               onChange={(event) => chooseSection(event.target.value)}
             >
-              {SECTION_GROUPS.filter(([, keys]) => allowed.some(([key]) => keys.includes(key))).map(
-                ([group, keys]) => (
+              {sectionGroups
+                .filter(([, keys]) => allowed.some(([key]) => keys.includes(key)))
+                .map(([group, keys]) => (
                   <optgroup key={group} label={group}>
                     {allowed
                       .filter(([key]) => keys.includes(key))
@@ -1380,8 +1405,7 @@ export default function AdminPage() {
                         </option>
                       ))}
                   </optgroup>
-                ),
-              )}
+                ))}
             </select>
           </label>
           {overviewSection && active !== overviewSection && (
@@ -1417,73 +1441,76 @@ export default function AdminPage() {
         )}
       </div>
       <div className="admin-console-layout">
-        <aside className="admin-navigation max-[800px]:hidden">
-          <nav aria-label="Admin sections">
-            {overviewSection && (
-              <button
-                className="admin-overview-link"
-                disabled={saving}
-                onClick={() => chooseSection(overviewSection)}
-                aria-current={active === overviewSection ? 'page' : undefined}
-              >
-                <Home size={18} aria-hidden="true" />
-                Overview
-              </button>
-            )}
-            {SECTION_GROUPS.filter(([, keys]) => allowed.some(([key]) => keys.includes(key))).map(
-              ([group, keys]) => {
-                const items = allowed.filter(([key]) => keys.includes(key));
-                if (group === 'Workspace') return null;
-                if (items.length === 1) {
-                  const [key, name, Icon] = items[0];
+        {active !== 'dashboard' && (
+          <aside className="admin-navigation max-[800px]:hidden">
+            <nav aria-label="Admin sections">
+              {overviewSection && (
+                <button
+                  className="admin-overview-link"
+                  disabled={saving}
+                  onClick={() => chooseSection(overviewSection)}
+                  aria-current={active === overviewSection ? 'page' : undefined}
+                >
+                  <Home size={18} aria-hidden="true" />
+                  Staff home
+                </button>
+              )}
+              {sectionGroups
+                .filter(([, keys]) => allowed.some(([key]) => keys.includes(key)))
+                .map(([group, keys]) => {
+                  const items = allowed.filter(([key]) => keys.includes(key));
+                  if (group === 'Workspace') return null;
+                  if (items.length === 1) {
+                    const [key, name, Icon] = items[0];
+                    return (
+                      <button
+                        key={group}
+                        className="admin-overview-link"
+                        disabled={saving}
+                        onClick={() => chooseSection(key)}
+                        aria-current={active === key ? 'page' : undefined}
+                      >
+                        <Icon size={18} aria-hidden="true" />
+                        {name}
+                      </button>
+                    );
+                  }
                   return (
-                    <button
-                      key={group}
-                      className="admin-overview-link"
-                      disabled={saving}
-                      onClick={() => chooseSection(key)}
-                      aria-current={active === key ? 'page' : undefined}
+                    <details
+                      key={`${group}:${active}`}
+                      className="admin-navigation-group"
+                      open={keys.includes(active)}
                     >
-                      <Icon size={18} aria-hidden="true" />
-                      {name}
-                    </button>
+                      <summary>
+                        <span>{group}</span>
+                        <ChevronDown size={15} aria-hidden="true" />
+                      </summary>
+                      {allowed
+                        .filter(([key]) => keys.includes(key))
+                        .map(([key, name, Icon]) => (
+                          <button
+                            key={key}
+                            disabled={saving}
+                            onClick={() => chooseSection(key)}
+                            aria-current={active === key ? 'page' : undefined}
+                          >
+                            <Icon size={18} aria-hidden="true" />
+                            {name}
+                          </button>
+                        ))}
+                    </details>
                   );
-                }
-                return (
-                  <details
-                    key={`${group}:${active}`}
-                    className="admin-navigation-group"
-                    open={keys.includes(active)}
-                  >
-                    <summary>
-                      <span>{group}</span>
-                      <ChevronDown size={15} aria-hidden="true" />
-                    </summary>
-                    {allowed
-                      .filter(([key]) => keys.includes(key))
-                      .map(([key, name, Icon]) => (
-                        <button
-                          key={key}
-                          disabled={saving}
-                          onClick={() => chooseSection(key)}
-                          aria-current={active === key ? 'page' : undefined}
-                        >
-                          <Icon size={18} aria-hidden="true" />
-                          {name}
-                        </button>
-                      ))}
-                  </details>
-                );
-              },
-            )}
-          </nav>
-        </aside>
+                })}
+            </nav>
+          </aside>
+        )}
         <main id="staff-content" tabIndex={-1} className="admin-main">
           <AdminWorkspaceLinks
             active={active}
             can={can}
             onChoose={chooseSection}
             disabled={saving}
+            sections={navigationSections}
           />
           {section}
         </main>

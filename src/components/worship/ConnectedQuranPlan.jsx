@@ -2,13 +2,16 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import useMemberJourney from '@/features/portal/useMemberJourney';
+import { canViewAccountFeature } from '@/features/access/accountExperience';
 import QuranReadingPlan from './QuranReadingPlan';
 
 /** Public plans and the member home use the same per-account season record. */
 export default function ConnectedQuranPlan({ seasonKey = 'personal', ...props }) {
-  const { user, loading } = useAuth();
+  const auth = useAuth();
+  const { user, loading } = auth;
   const journey = useMemberJourney();
   const account = Boolean(user);
+  const permitted = canViewAccountFeature(auth, 'personal.quran');
   return (
     <>
       <QuranReadingPlan
@@ -16,15 +19,17 @@ export default function ConnectedQuranPlan({ seasonKey = 'personal', ...props })
         seasonKey={seasonKey}
         progress={account || loading ? journey.data?.quran?.[seasonKey] || {} : undefined}
         onProgressChange={
-          journey.active && !journey.loading && !journey.saving && !journey.error
+          permitted && journey.active && !journey.loading && !journey.saving && !journey.error
             ? (next) => journey.saveSection('quran', { ...journey.data.quran, [seasonKey]: next })
             : undefined
         }
         saveLabel={
           account
-            ? journey.loading
-              ? 'Loading your saved account progress…'
-              : 'Saved privately to your JIC account.'
+            ? !permitted && auth.accountAccess?.ready
+              ? 'Personal reading progress is not enabled for this account.'
+              : journey.loading
+                ? 'Loading your saved account progress…'
+                : 'Saved privately to your JIC account.'
             : undefined
         }
       />

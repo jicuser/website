@@ -33,6 +33,7 @@ import {
 } from '@/lib/quranPlan';
 import { useAuth } from '@/context/AuthContext';
 import useMemberJourney from '@/features/portal/useMemberJourney';
+import { canViewAccountFeature } from '@/features/access/accountExperience';
 import ReadingControls from './ReadingControls';
 import '@/styles/worship-readers.css';
 import '@/styles/quran-reader.css';
@@ -49,7 +50,11 @@ export default function QuranReader() {
   const accountProgress = account || auth.loading;
   const progressUnavailable =
     accountProgress &&
-    (!journey.active || journey.loading || journey.saving || Boolean(journey.error));
+    (!canViewAccountFeature(auth, 'personal.quran') ||
+      !journey.active ||
+      journey.loading ||
+      journey.saving ||
+      Boolean(journey.error));
   const saved = account
     ? validSavedVerse(journey.data?.quran?.reader?.savedVerse)
     : auth.loading

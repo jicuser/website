@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshCw, Search, Users } from 'lucide-react';
+import { ArrowLeft, ChevronRight, RefreshCw, Search, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { useRegisterAdminSave } from '@/context/AdminSaveContext';
@@ -8,17 +8,13 @@ import AccessChecklist from '@/features/access/AccessChecklist';
 import DeleteAccount from '@/features/access/DeleteAccount';
 import AccountRoster from '@/features/access/AccountRoster';
 import AccountRequests from '@/features/access/AccountRequests';
+import AccountExperienceEditor from '@/features/access/AccountExperienceEditor';
 import '@/features/access/account-requests.css';
 import { collectPages } from '@/lib/formDownloads';
-import { canManageAccount, PERMISSIONS } from '../../../supabase/functions/_shared/access.js';
-import {
-  ACCOUNT_GROUPS,
-  accountGroup,
-  accountGroupCounts,
-  accountInGroup,
-} from '@/features/access/accountGroups';
+import { canManageAccount } from '../../../supabase/functions/_shared/access.js';
+import { ACCOUNT_GROUPS, accountGroup, accountInGroup } from '@/features/access/accountGroups';
 
-export default function StaffAccess({ initialView = 'requests', initialGroup = 'all' }) {
+export default function StaffAccess({ initialView = 'accounts', initialGroup = 'all' }) {
   const { user, profile, can, isOwner } = useAuth();
   const allowed = can('users');
   const [rows, setRows] = useState([]);
@@ -29,11 +25,11 @@ export default function StaffAccess({ initialView = 'requests', initialGroup = '
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState('');
   const [tab, setTab] = useState(() =>
-    ['requests', 'accounts', 'access', 'data'].includes(initialView) &&
-    (initialView !== 'data' || isOwner)
-      ? initialView
-      : 'requests',
+    initialView === 'requests' || (initialView === 'data' && isOwner) ? initialView : 'accounts',
   );
+  const [selectedId, setSelectedId] = useState('');
+  const [experienceState, setExperienceState] = useState({ dirty: false, busy: false });
+  const personHeading = useRef(null);
   const [group, setGroup] = useState(() => accountGroup(initialGroup).id);
   const [rosterState, setRosterState] = useState({ dirty: false, busy: false });
   const [requestError, setRequestError] = useState(false);
@@ -45,6 +41,9 @@ export default function StaffAccess({ initialView = 'requests', initialGroup = '
   const [accountsError, setAccountsError] = useState(false);
   const [query, setQuery] = useState('');
   const [accountFilter, setAccountFilter] = useState('all');
+  useEffect(() => {
+    if (selectedId) personHeading.current?.focus();
+  }, [selectedId]);
   const inFlight = useRef(false);
   const load = useCallback(async () => {
     setAccountsError(false);
@@ -228,44 +227,92 @@ export default function StaffAccess({ initialView = 'requests', initialGroup = '
       );
     });
   };
-  const shownRows = rows.filter(
-    (row) =>
-      accountInGroup(row, group) &&
-      [row.display_name, row.id, ...(row.staff_kinds || [])]
-        .join(' ')
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()) &&
-      (accountFilter === 'all' ||
-        (accountFilter === 'staff' && (row.is_owner || (row.permissions || []).length > 0)) ||
-        (accountFilter === 'members' && !row.is_owner && !(row.permissions || []).length) ||
-        (accountFilter === 'disabled' && !row.is_active)),
-  );
-  const groupInfo = accountGroup(group);
-  const groupCounts = accountGroupCounts(rows);
-  const changingGroupBlocked =
-    Boolean(busy) || rosterState.dirty || rosterState.busy || Object.keys(pending).length > 0;
-  const openAccess = (id) => {
-    setQuery(id);
-    setGroup('all');
-    setAccountFilter('all');
-    setTab('access');
+  const shownRows = rows
+    .filter(
+      (row) =>
+        accountInGroup(row, group) &&
+        [row.display_name, row.id].join(' ').toLowerCase().includes(query.trim().toLowerCase()) &&
+        (accountFilter === 'all' || row.is_active === (accountFilter === 'enabled')),
+    )
+    .sort((a, b) => (a.display_name || '').localeCompare(b.display_name || '', 'en-GB'));
+  const selectedRow = rows.find((row) => row.id === selectedId);
+  const own = selectedRow?.id === user?.id;
+  const editable = Boolean(selectedRow && !own && canManageAccount(profile, selectedRow));
+  const value =
+    selectedRow &&
+    (pending[selectedRow.id] || {
+      permissions: selectedRow.permissions || [],
+      staff_kinds: selectedRow.staff_kinds || [],
+    });
+  const working = Boolean(busy) || rosterState.busy || experienceState.busy;
+  const dirty = rosterState.dirty || experienceState.dirty || Object.keys(pending).length > 0;
+  const navigationBlocked = working || dirty;
+  const pendingLabel = `Pending requests${loading || (requestError && requestScope === 'pending') || pendingRequestsTotal == null ? '' : ` (${pendingRequestsTotal})`}`;
+  const openWorkspace = (next) => {
+    if (navigationBlocked) return;
+    setSelectedId('');
+    setTab(next);
+    setNotice(null);
+  };
+  const closePerson = () => {
+    if (navigationBlocked) return;
+    const previousId = selectedId;
+    setSelectedId('');
+    requestAnimationFrame(() => document.getElementById(`account-person-${previousId}`)?.focus());
   };
   return (
-    <div className="admin-staff-access">
+    <div className="admin-staff-access account-manager-simple">
       <header className="account-manager-heading">
         <div className="account-manager-title">
           <span className="account-manager-icon">
             <Users size={24} aria-hidden="true" />
           </span>
           <div>
-            <p className="admin-eyebrow">PEOPLE & ACCESS</p>
             <h2>Accounts</h2>
-            <p>Review account requests, create accounts and choose what each person can access.</p>
+            <p>Find a person to manage their account and access.</p>
           </div>
         </div>
-        <Link className="admin-button" to="/account/request">
-          Open request form
-        </Link>
+        {!selectedRow && (
+          <div className="account-directory-actions">
+            {tab !== 'accounts' && (
+              <button
+                className="admin-button"
+                type="button"
+                disabled={navigationBlocked}
+                onClick={() => openWorkspace('accounts')}
+              >
+                <ArrowLeft size={16} aria-hidden="true" /> Back to accounts
+              </button>
+            )}
+            <button
+              className="admin-button"
+              type="button"
+              aria-pressed={tab === 'requests'}
+              disabled={navigationBlocked}
+              onClick={() => openWorkspace('requests')}
+            >
+              {pendingLabel}
+            </button>
+            <details className="account-more-actions">
+              <summary>More actions</summary>
+              <div>
+                <Link className="admin-button" to="/account/request">
+                  Open request form
+                </Link>
+                {isOwner && (
+                  <button
+                    className="admin-button"
+                    type="button"
+                    disabled={navigationBlocked}
+                    onClick={() => openWorkspace('data')}
+                  >
+                    Import & export
+                  </button>
+                )}
+              </div>
+            </details>
+          </div>
+        )}
       </header>
       {notice && (
         <p
@@ -275,143 +322,269 @@ export default function StaffAccess({ initialView = 'requests', initialGroup = '
           {notice.text}
         </p>
       )}
-      <div className="admin-heading admin-staff-list-heading">
-        <div>
-          <h3>
-            {loading
-              ? 'Loading accounts…'
-              : accountsError
-                ? 'Account total unavailable'
-                : `${rows.length} accounts`}
-          </h3>
-          <p>New accounts start with an account request. Review it before creating the account.</p>
-        </div>
-      </div>
-
-      <section className="account-category-overview" aria-label="Account categories">
-        <div className="account-category-heading">
-          <h3>Browse accounts</h3>
-          <p>A person can appear in more than one group. Includes enabled and disabled accounts.</p>
-        </div>
-        <div className="account-category-grid">
-          {ACCOUNT_GROUPS.map(({ id, label, description }) => (
+      {tab === 'accounts' && !selectedRow && (
+        <section className="account-directory" aria-label="Account directory">
+          <div className="account-roster-filters">
+            <label className="account-roster-search">
+              <Search size={17} aria-hidden="true" />
+              <span className="sr-only">Find an account</span>
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search by name"
+              />
+            </label>
+            <label>
+              <span className="sr-only">Account type</span>
+              <select value={group} onChange={(event) => setGroup(event.target.value)}>
+                {ACCOUNT_GROUPS.map(({ id, label }) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span className="sr-only">Account status</span>
+              <select
+                value={accountFilter}
+                onChange={(event) => setAccountFilter(event.target.value)}
+              >
+                <option value="all">All statuses</option>
+                <option value="enabled">Enabled</option>
+                <option value="disabled">Disabled</option>
+              </select>
+            </label>
             <button
+              className="admin-button account-directory-refresh"
               type="button"
-              key={id}
-              aria-pressed={group === id && ['accounts', 'access'].includes(tab)}
-              aria-label={`${label}, ${loading ? 'loading accounts' : accountsError ? 'count unavailable' : `${groupCounts[id]} account${groupCounts[id] === 1 ? '' : 's'}`}`}
-              disabled={changingGroupBlocked}
-              onClick={() => {
-                setGroup(id);
-                setQuery('');
-                setAccountFilter('all');
-                setTab('accounts');
-              }}
-            >
-              <span>{label}</span>
-              <strong>{loading || accountsError ? '—' : groupCounts[id]}</strong>
-              <small>{description}</small>
-            </button>
-          ))}
-        </div>
-        {accountsError && (
-          <p className="admin-error" role="alert">
-            Account groups could not be loaded.{' '}
-            <button
-              type="button"
-              className="admin-button"
-              disabled={changingGroupBlocked}
+              disabled={working || loading}
               onClick={() => run('accounts', load)}
+              aria-label="Refresh accounts"
             >
-              <RefreshCw size={16} aria-hidden="true" /> Try again
+              <RefreshCw size={17} aria-hidden="true" />
             </button>
-          </p>
-        )}
-        {(rosterState.dirty || Object.keys(pending).length > 0) && (
-          <p className="account-roster-help">
-            Save or cancel the current changes before changing groups.
-          </p>
-        )}
-      </section>
-
-      <div className="account-admin-tabs" role="group" aria-label="Accounts and members areas">
-        {[
-          [
-            'requests',
-            `Pending requests${loading || (requestError && requestScope === 'pending') ? '' : pendingRequestsTotal == null ? '' : ` (${pendingRequestsTotal})`}`,
-          ],
-          ['accounts', 'Accounts & members'],
-          ['access', 'Access & permissions'],
-          ...(isOwner ? [['data', 'Import & export']] : []),
-        ].map(([id, label]) => (
-          <button
-            type="button"
-            key={id}
-            aria-pressed={tab === id}
-            disabled={Boolean(busy) || rosterState.dirty || rosterState.busy}
-            onClick={() => setTab(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {isOwner && (
-        <div hidden={tab !== 'accounts' && tab !== 'data'}>
-          <AccountRoster
-            view={tab === 'data' ? 'data' : 'accounts'}
-            group={group}
-            accessRows={rows}
-            accessLoading={loading}
-            accessError={accountsError}
-            onStateChange={setRosterState}
-            onManageAccess={openAccess}
-            onChanged={load}
-          />
-        </div>
-      )}
-      {tab === 'accounts' && !isOwner && (
-        <section className="account-basic-directory">
-          <h3>{groupInfo.label}</h3>
-          <p>
-            Open an account to manage the access you are authorised to change. Owners manage private
-            account details and imports.
-          </p>
-          <p>{groupInfo.description}</p>
-          <label className="account-roster-search">
-            <Search size={17} />
-            <span className="sr-only">Find an account</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Find a name or account ID"
-            />
-          </label>
+          </div>
           {loading ? (
             <p role="status">Loading accounts…</p>
-          ) : (
-            !accountsError &&
-            shownRows.map((row) => (
-              <article key={row.id}>
-                <span>
-                  <strong>{row.display_name || 'Unnamed account'}</strong>
-                  <small>
-                    {row.is_owner ? 'Owner' : row.permissions.length ? 'Staff access' : 'Member'} ·{' '}
-                    {row.is_active ? 'Enabled' : 'Disabled'}
-                  </small>
-                </span>
-                <button type="button" className="admin-button" onClick={() => openAccess(row.id)}>
-                  Open access
-                </button>
-              </article>
-            ))
-          )}
-          {!loading && !accountsError && !shownRows.length && (
-            <p className="account-directory-empty" role="status">
-              No accounts match this group and search.
+          ) : accountsError ? (
+            <p className="admin-error" role="alert">
+              Accounts could not be loaded.{' '}
+              <button
+                className="admin-button"
+                type="button"
+                disabled={working}
+                onClick={() => run('accounts', load)}
+              >
+                Try again
+              </button>
             </p>
+          ) : (
+            <>
+              <p className="account-roster-count" role="status">
+                {shownRows.length} of {rows.length} accounts
+              </p>
+              <ul className="account-directory-list" aria-label="Account names">
+                {shownRows.map((row) => (
+                  <li key={row.id}>
+                    <button
+                      id={`account-person-${row.id}`}
+                      type="button"
+                      onClick={() => {
+                        setSelectedId(row.id);
+                        setNotice(null);
+                      }}
+                    >
+                      <span>
+                        {row.display_name || 'Unnamed account'}
+                        {row.id === user?.id ? ' (you)' : ''}
+                      </span>
+                      <ChevronRight size={18} aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {!shownRows.length && (
+                <p className="account-directory-empty">No accounts match these filters.</p>
+              )}
+            </>
           )}
         </section>
+      )}
+      {tab === 'accounts' && selectedRow && (
+        <section
+          className="account-person-workspace"
+          aria-label={`Account for ${selectedRow.display_name || 'person'}`}
+        >
+          <button
+            className="admin-button"
+            type="button"
+            disabled={navigationBlocked}
+            onClick={closePerson}
+          >
+            <ArrowLeft size={16} aria-hidden="true" /> Back to accounts
+          </button>
+          <header className="account-person-heading">
+            <h3 ref={personHeading} tabIndex={-1}>
+              {selectedRow.display_name || 'Unnamed account'}
+              {own ? ' (you)' : ''}
+            </h3>
+            <p>
+              {selectedRow.is_owner ? 'Owner · ' : ''}
+              {selectedRow.is_active ? 'Enabled account' : 'Disabled account'}
+            </p>
+          </header>
+          {dirty && (
+            <p className="account-edit-note" role="status">
+              Save or cancel your changes before leaving this account.
+            </p>
+          )}
+          {isOwner && (
+            <AccountRoster
+              view="person"
+              accountId={selectedRow.id}
+              disabled={working}
+              onStateChange={setRosterState}
+              onChanged={load}
+            />
+          )}
+          <AccountExperienceEditor
+            account={selectedRow}
+            actor={profile}
+            disabled={working || !editable}
+            onStateChange={setExperienceState}
+          />
+          <details className="account-person-section account-staff-tools">
+            <summary>Staff access</summary>
+            {selectedRow.is_owner ? (
+              <p>Owner access is protected and cannot be changed here.</p>
+            ) : (
+              <AccessChecklist
+                actor={profile}
+                value={value}
+                disabled={working || !editable}
+                onChange={(next) =>
+                  setPending((current) => ({ ...current, [selectedRow.id]: next }))
+                }
+              />
+            )}
+            {!editable && !selectedRow.is_owner && (
+              <p>
+                {own
+                  ? 'Another authorised manager must change your permissions.'
+                  : 'You can manage only accounts whose permissions you also hold.'}
+              </p>
+            )}
+            {pending[selectedRow.id] && (
+              <div className="admin-actions">
+                <button
+                  className="admin-button primary"
+                  type="button"
+                  disabled={working}
+                  onClick={() => save().catch(() => {})}
+                >
+                  Save permissions
+                </button>
+                <button
+                  className="admin-button"
+                  type="button"
+                  disabled={working}
+                  onClick={() =>
+                    setPending((current) => {
+                      const next = { ...current };
+                      delete next[selectedRow.id];
+                      return next;
+                    })
+                  }
+                >
+                  Cancel permission changes
+                </button>
+              </div>
+            )}
+          </details>
+          <details className="account-person-section account-security">
+            <summary>Account security</summary>
+            <div className="admin-actions">
+              <button
+                className="admin-button"
+                type="button"
+                disabled={working || dirty || !editable}
+                role="switch"
+                aria-checked={selectedRow.is_active}
+                onClick={() =>
+                  run(selectedRow.id, async () => {
+                    await invoke({
+                      action: 'set_active',
+                      user_id: selectedRow.id,
+                      is_active: !selectedRow.is_active,
+                    });
+                    setRows((current) =>
+                      current.map((item) =>
+                        item.id === selectedRow.id
+                          ? { ...item, is_active: !selectedRow.is_active }
+                          : item,
+                      ),
+                    );
+                    setNotice({
+                      text: `Account ${selectedRow.is_active ? 'disabled' : 'enabled'}.`,
+                    });
+                  })
+                }
+              >
+                {selectedRow.is_active ? 'Disable access' : 'Enable access'}
+              </button>
+              <button
+                className="admin-button"
+                type="button"
+                disabled={working || !selectedRow.is_active || (!editable && !own)}
+                onClick={() =>
+                  run(`setup-${selectedRow.id}`, async () => {
+                    await invoke({ action: 'send_setup', user_id: selectedRow.id });
+                    setNotice({ text: 'A password reset email has been sent.' });
+                  })
+                }
+              >
+                Send password reset
+              </button>
+            </div>
+            <DeleteAccount
+              actor={profile}
+              account={selectedRow}
+              disabled={working}
+              hasPendingChanges={dirty}
+              onDelete={(confirmation) =>
+                run(
+                  `delete-${selectedRow.id}`,
+                  async () => {
+                    const result = await invoke({
+                      action: 'delete',
+                      user_id: selectedRow.id,
+                      confirmation,
+                    });
+                    setRows((current) => current.filter((item) => item.id !== selectedRow.id));
+                    setSelectedId('');
+                    setPending((current) => {
+                      const next = { ...current };
+                      delete next[selectedRow.id];
+                      return next;
+                    });
+                    setNotice({ text: result.warning || 'Account deleted.' });
+                  },
+                  true,
+                )
+              }
+            />
+          </details>
+        </section>
+      )}
+      {tab === 'data' && isOwner && (
+        <AccountRoster
+          view="data"
+          disabled={working}
+          onStateChange={setRosterState}
+          onChanged={load}
+        />
       )}
       {tab === 'requests' && (
         <AccountRequests
@@ -439,195 +612,6 @@ export default function StaffAccess({ initialView = 'requests', initialGroup = '
           onReject={rejectRequest}
           onGenerateSetupLink={generateSetupLink}
         />
-      )}
-      {tab === 'access' && (
-        <>
-          {accountsError && (
-            <p role="alert" className="admin-error">
-              Accounts could not be loaded.{' '}
-              <button
-                type="button"
-                className="admin-button"
-                disabled={Boolean(busy)}
-                onClick={() => run('accounts', load)}
-              >
-                <RefreshCw size={16} aria-hidden="true" />
-                Try again
-              </button>
-            </p>
-          )}
-          <div className="account-access-intro">
-            <h3>Access & permissions</h3>
-            <p>
-              Staff permissions are separate from member types. Open the account you want to manage.
-            </p>
-            <p>Showing: {groupInfo.label}.</p>
-          </div>
-          <div className="account-roster-filters">
-            <label className="account-roster-search">
-              <Search size={17} />
-              <span className="sr-only">Search access accounts</span>
-              <input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Find a name, account ID or staff role"
-              />
-            </label>
-            <label>
-              <span className="sr-only">Filter account access</span>
-              <select
-                value={accountFilter}
-                onChange={(event) => setAccountFilter(event.target.value)}
-              >
-                <option value="all">All accounts</option>
-                <option value="staff">Staff access</option>
-                <option value="members">Members only</option>
-                <option value="disabled">Disabled accounts</option>
-              </select>
-            </label>
-          </div>
-          <p className="account-roster-count" role="status">
-            {shownRows.length} matching accounts
-            {Object.keys(pending).length
-              ? ` · ${Object.keys(pending).length} unsaved permission changes`
-              : ''}
-          </p>
-          {loading ? (
-            <p role="status">Loading people…</p>
-          ) : (
-            !accountsError &&
-            shownRows.map((row) => {
-              const own = row.id === user?.id;
-              const editable = !own && canManageAccount(profile, row);
-              const value = pending[row.id] || {
-                permissions: row.permissions,
-                staff_kinds: row.staff_kinds,
-              };
-              return (
-                <details
-                  className="admin-panel"
-                  key={row.id}
-                  open={query === row.id ? true : undefined}
-                >
-                  <summary>
-                    {row.display_name || 'Person'}
-                    {own ? ' (you)' : ''} ·{' '}
-                    {row.is_owner
-                      ? 'Owner'
-                      : row.permissions.length
-                        ? `${row.permissions.length} staff permissions`
-                        : 'Portal only'}{' '}
-                    · {row.is_active ? 'Enabled' : 'Disabled'}
-                  </summary>
-                  {row.is_owner ? (
-                    <p>Owner access is protected and cannot be changed here.</p>
-                  ) : (
-                    <AccessChecklist
-                      actor={profile}
-                      value={value}
-                      disabled={Boolean(busy) || !editable}
-                      onChange={(next) => setPending((current) => ({ ...current, [row.id]: next }))}
-                    />
-                  )}
-                  {!editable && !row.is_owner && (
-                    <p>
-                      {own
-                        ? 'Another authorised manager must change your permissions.'
-                        : 'You can manage only accounts whose permissions you also hold.'}
-                    </p>
-                  )}
-                  <div className="admin-actions">
-                    <button
-                      className="admin-button"
-                      type="button"
-                      disabled={Boolean(busy) || !editable}
-                      role="switch"
-                      aria-checked={row.is_active}
-                      onClick={() =>
-                        run(row.id, async () => {
-                          await invoke({
-                            action: 'set_active',
-                            user_id: row.id,
-                            is_active: !row.is_active,
-                          });
-                          setRows((current) =>
-                            current.map((item) =>
-                              item.id === row.id ? { ...item, is_active: !row.is_active } : item,
-                            ),
-                          );
-                          setNotice({ text: `Account ${row.is_active ? 'disabled' : 'enabled'}.` });
-                        })
-                      }
-                    >
-                      {row.is_active ? 'Disable access' : 'Enable access'}
-                    </button>
-                    <button
-                      className="admin-button"
-                      type="button"
-                      disabled={Boolean(busy) || !row.is_active || (!editable && !own)}
-                      onClick={() =>
-                        run(`setup-${row.id}`, async () => {
-                          await invoke({ action: 'send_setup', user_id: row.id });
-                          setNotice({ text: 'A password reset email has been sent.' });
-                        })
-                      }
-                    >
-                      Send password reset
-                    </button>
-                  </div>
-                  <DeleteAccount
-                    actor={profile}
-                    account={row}
-                    disabled={Boolean(busy)}
-                    hasPendingChanges={Boolean(pending[row.id])}
-                    onDelete={(confirmation) =>
-                      run(
-                        `delete-${row.id}`,
-                        async () => {
-                          const result = await invoke({
-                            action: 'delete',
-                            user_id: row.id,
-                            confirmation,
-                          });
-                          setRows((current) => current.filter((item) => item.id !== row.id));
-                          setPending((current) => {
-                            const remaining = { ...current };
-                            delete remaining[row.id];
-                            return remaining;
-                          });
-                          setNotice({ text: result.warning || 'Account deleted.' });
-                        },
-                        true,
-                      )
-                    }
-                  />
-                  {pending[row.id] && (
-                    <button
-                      className="admin-button primary"
-                      disabled={Boolean(busy)}
-                      onClick={() => save().catch(() => {})}
-                    >
-                      Save permissions
-                    </button>
-                  )}
-                  {!row.permissions.length && !row.is_owner && (
-                    <p>Portal account only. No staff areas assigned.</p>
-                  )}
-                </details>
-              );
-            })
-          )}
-          {!loading && !accountsError && !shownRows.length && (
-            <p className="account-directory-empty" role="status">
-              No accounts match these access filters.
-            </p>
-          )}
-          <p className="admin-tv-help">
-            People with “{PERMISSIONS.find(([id]) => id === 'users')[1]}” can grant only permissions
-            they already have.
-          </p>
-        </>
       )}
     </div>
   );

@@ -59,6 +59,8 @@ async function setup(page, { signedIn = false, handle = () => undefined } = {}) 
     { signedIn, owner },
   );
   await page.route('**/preview-api/**', async (route) => {
+    if (new URL(route.request().url()).pathname.endsWith('/rpc/get_my_account_access'))
+      return route.fulfill({ json: { features: {}, version: 0, links: [] } });
     const url = new URL(route.request().url());
     let body = null;
     try {

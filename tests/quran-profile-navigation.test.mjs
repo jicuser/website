@@ -8,6 +8,7 @@ import * as surahs from '../src/content/quranSurahs.js';
 import * as juzs from '../src/content/quranJuz.js';
 import * as plan from '../src/lib/quranPlan.js';
 import * as reader from '../src/lib/quranReader.js';
+import * as accountExperience from '../src/features/access/accountExperience.js';
 
 const require = createRequire(import.meta.url);
 const compiled = ts.transpileModule(
@@ -43,7 +44,10 @@ function readerTree(search, account = true) {
     '@/content/quranJuz': juzs,
     '@/lib/quranPlan': plan,
     '@/lib/quranReader': { ...reader, getReaderStorage: () => null },
-    '@/context/AuthContext': { useAuth: () => ({ user: account ? { id: 'owner' } : null }) },
+    '@/context/AuthContext': {
+      useAuth: () => ({ user: account ? { id: 'owner' } : null, profile: { is_active: account } }),
+    },
+    '@/features/access/accountExperience': accountExperience,
     '@/features/portal/useMemberJourney': () => ({ active: account, data: {}, loading: false }),
     './ReadingControls': () => null,
     '@/styles/worship-readers.css': {},

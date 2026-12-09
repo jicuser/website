@@ -5,7 +5,7 @@ import { adminTaskParams, findAdminTasks } from '../src/features/admin/taskNavig
 import { availableManagementShortcuts } from '../src/lib/adminQuickActions.js';
 import { hasPermission } from '../supabase/functions/_shared/access.js';
 
-test('staff home exposes account groups and Ramadan without opening a tool category', () => {
+test('legacy direct management links retain valid account and Ramadan destinations', () => {
   const shortcuts = availableManagementShortcuts(() => true);
   assert.deepEqual(
     shortcuts.map(({ section }) => section),
@@ -81,7 +81,7 @@ test('account directory searches preserve group destinations and distinguish pub
 test('Ramadan bookings live beside other bookings and keep the programme reachable', () => {
   const section = ADMIN_SECTIONS.find(({ id }) => id === 'ramadan');
   assert.equal(section.name, 'Ramadan bookings');
-  assert.equal(section.group, 'Services & bookings');
+  assert.equal(section.group, 'Bookings & requests');
   for (const permission of ['finance', 'fundraising'])
     assert.equal(
       canUseAdminSection(section, (key) =>

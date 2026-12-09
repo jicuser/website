@@ -38,6 +38,8 @@ async function openWorkspace(
       : route.abort(),
   );
   await page.route('**/preview-api/**', async (route) => {
+    if (new URL(route.request().url()).pathname.endsWith('/rpc/get_my_account_access'))
+      return route.fulfill({ json: { features: {}, version: 0, links: [] } });
     const request = route.request(),
       url = new URL(request.url()),
       table = url.pathname.split('/').at(-1);
@@ -489,6 +491,8 @@ for (const width of [320, 390]) {
         : route.abort(),
     );
     await page.route('**/preview-api/**', (route) => {
+    if (new URL(route.request().url()).pathname.endsWith('/rpc/get_my_account_access'))
+      return route.fulfill({ json: { features: {}, version: 0, links: [] } });
       const table = new URL(route.request().url()).pathname.split('/').at(-1);
       const data =
         table === 'get_public_form'

@@ -28,6 +28,7 @@ import { normaliseQuranPlanProgress } from '@/lib/quranPlan';
 import useMemberJourney from './useMemberJourney';
 import QadaTracker from './QadaTracker';
 import { MEMBER_AGE_GROUPS, memberView, memberStatus } from './memberHome';
+import { canViewAccountFeature, canViewAccountSection } from '@/features/access/accountExperience';
 import './member-home.css';
 
 const blankHome = {
@@ -38,9 +39,9 @@ const blankHome = {
   invoices: { count: 0 },
 };
 const records = [
-  ['/account/invoices', 'Invoices & payments', Wallet],
-  ['/account/certificates', 'My certificates', Award],
-  ['/portal?tab=forms&mine=true', 'Forms & replies', CalendarDays],
+  ['/account/invoices', 'Invoices & payments', Wallet, 'finance.invoices'],
+  ['/account/certificates', 'My certificates', Award, 'certificates.issued'],
+  ['/portal?tab=forms&mine=true', 'Forms & replies', CalendarDays, 'forms.submissions'],
 ];
 
 export default function MemberHome({ auth, onSignOut, learningAvailable = false }) {
@@ -59,9 +60,34 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
   const profileAvailable =
     requestedSubject === 'self' || (!homeLoading && subject === requestedSubject);
   const journey = useMemberJourney(subject, profileAvailable);
-  const view = memberView(params.get('view'));
+  const visible = (feature) => canViewAccountFeature(auth, feature);
+  const requestedView = memberView(params.get('view'));
+  const view =
+    ['quran', 'fajr', 'qada', 'activities'].includes(requestedView) &&
+    !visible(`personal.${requestedView}`)
+      ? 'today'
+      : requestedView;
+  const visibleRecords = [
+    ...records.filter(([, , , feature]) => visible(feature)),
+    ...(learningAvailable
+      ? [
+          [
+            '/portal?tab=learning',
+            auth.accountAccess?.can_teach ? 'Learning & teaching' : 'Learning & fees',
+            BookOpen,
+          ],
+        ]
+      : []),
+  ];
+  const linkedAccounts = auth.accountAccess?.links || [];
   const age = journey.data?.preferences?.ageBand || 'unset';
   const isChild = age === 'child';
+  const planViews = [
+    ['quran', 'Qur’an'],
+    ['fajr', 'Fajr Club'],
+    ...(!isChild ? [['qada', 'Qada prayers']] : []),
+  ].filter(([id]) => visible(`personal.${id}`));
+  const firstPlan = planViews[0]?.[0];
   const person =
     subject === 'self'
       ? { display_name: auth.profile.display_name || 'You' }
@@ -185,15 +211,15 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
       <nav className="member-main-nav" aria-label="Member area">
         {[
           ['today', 'Today', Sunrise],
-          ['quran', 'My plans', BookOpen],
-          ['activities', 'Taking part', CalendarDays],
+          ...(firstPlan ? [[firstPlan, 'My plans', BookOpen]] : []),
+          ...(visible('personal.activities') ? [['activities', 'Taking part', CalendarDays]] : []),
           ['account', 'Account & family', Users],
         ].map(([id, label, Icon]) => (
           <button
             key={id}
             type="button"
             aria-current={
-              view === id || (id === 'quran' && ['fajr', 'qada'].includes(view))
+              view === id || (id === firstPlan && ['quran', 'fajr', 'qada'].includes(view))
                 ? 'page'
                 : undefined
             }
@@ -226,11 +252,7 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
       )}
       {['quran', 'fajr', 'qada'].includes(view) && (
         <nav className="member-plan-nav" aria-label="Personal plans">
-          {[
-            ['quran', 'Qur’an'],
-            ['fajr', 'Fajr Club'],
-            ...(!isChild ? [['qada', 'Qada prayers']] : []),
-          ].map(([id, label]) => (
+          {planViews.map(([id, label]) => (
             <button type="button" key={id} aria-pressed={view === id} onClick={() => go(id)}>
               {label}
             </button>
@@ -239,52 +261,58 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
       )}
       {view === 'today' && (
         <>
-          <section className="member-today-grid" aria-labelledby="member-next-title">
-            <article className="member-reading-card">
-              <p className="member-eyebrow">Your next quiet moment</p>
-              <BookOpen size={30} />
-              <h3 id="member-next-title">Continue your Qur’an plan.</h3>
-              <p>
-                {journey.loading
-                  ? 'Loading your saved reading progress…'
-                  : journey.error
-                    ? 'Open your plan to reload your saved progress.'
-                    : complete.length
-                      ? `${complete.length} of ${quran.activeDays} portions complete.`
-                      : 'Choose a pace that works for you, with a clear portion to read each day.'}
-              </p>
-              <button type="button" onClick={() => go('quran')}>
-                Open my reading plan
-              </button>
-            </article>
-            <article className="member-fajr-card">
-              <Sunrise size={31} />
-              <h3>A brighter start.</h3>
-              <p>
-                {journey.loading
-                  ? 'Loading your saved Fajr progress…'
-                  : journey.error
-                    ? 'Open your journey to reload your saved progress.'
-                    : fajr.days.length
-                      ? `${fajr.days.length} daily steps saved. Your progress stays with you.`
-                      : 'Learn a little, build a morning routine and collect your first badge.'}
-              </p>
-              {!journey.loading && !journey.error && (
-                <span className="member-badge-summary">
-                  <Award size={19} />
-                  {earnedFajrBadges(fajr).length} badges earned
-                </span>
+          {(visible('personal.quran') || visible('personal.fajr')) && (
+            <section className="member-today-grid" aria-label="Your personal plans">
+              {visible('personal.quran') && (
+                <article className="member-reading-card">
+                  <p className="member-eyebrow">Your next quiet moment</p>
+                  <BookOpen size={30} />
+                  <h3 id="member-next-title">Continue your Qur’an plan.</h3>
+                  <p>
+                    {journey.loading
+                      ? 'Loading your saved reading progress…'
+                      : journey.error
+                        ? 'Open your plan to reload your saved progress.'
+                        : complete.length
+                          ? `${complete.length} of ${quran.activeDays} portions complete.`
+                          : 'Choose a pace that works for you, with a clear portion to read each day.'}
+                  </p>
+                  <button type="button" onClick={() => go('quran')}>
+                    Open my reading plan
+                  </button>
+                </article>
               )}
-              <button type="button" onClick={() => go('fajr')}>
-                My Fajr journey
-              </button>
-            </article>
-          </section>
-          {subject === 'self' && (
+              {visible('personal.fajr') && (
+                <article className="member-fajr-card">
+                  <Sunrise size={31} />
+                  <h3>A brighter start.</h3>
+                  <p>
+                    {journey.loading
+                      ? 'Loading your saved Fajr progress…'
+                      : journey.error
+                        ? 'Open your journey to reload your saved progress.'
+                        : fajr.days.length
+                          ? `${fajr.days.length} daily steps saved. Your progress stays with you.`
+                          : 'Learn a little, build a morning routine and collect your first badge.'}
+                  </p>
+                  {!journey.loading && !journey.error && (
+                    <span className="member-badge-summary">
+                      <Award size={19} />
+                      {earnedFajrBadges(fajr).length} badges earned
+                    </span>
+                  )}
+                  <button type="button" onClick={() => go('fajr')}>
+                    My Fajr journey
+                  </button>
+                </article>
+              )}
+            </section>
+          )}
+          {subject === 'self' && visibleRecords.length > 0 && (
             <section className="member-quick-section" aria-labelledby="member-quick-title">
               <h3 id="member-quick-title">Useful tasks</h3>
               <div className="member-record-shortcuts">
-                {records.map(([to, label, Icon]) => (
+                {visibleRecords.map(([to, label, Icon]) => (
                   <Link to={to} key={to}>
                     <Icon size={22} aria-hidden="true" />
                     {label}
@@ -394,10 +422,12 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
         (isChild ? (
           <div className="member-panel">
             <h3>Your learning journey</h3>
-            <p>Explore your Qur’an plan and Fajr Club badges.</p>
-            <button type="button" onClick={() => go('quran')}>
-              Open my plans
-            </button>
+            <p>Explore the personal plans available in your account.</p>
+            {firstPlan && (
+              <button type="button" onClick={() => go(firstPlan)}>
+                Open my plans
+              </button>
+            )}
           </div>
         ) : (
           <QadaTracker
@@ -421,7 +451,7 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
               </button>
             </p>
           )}
-          {!!home.courses.length && (
+          {visible('learning.classes') && !!home.courses.length && (
             <div className="member-panel">
               <h3>Classes & learning</h3>
               <ul className="member-record-list">
@@ -442,7 +472,7 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
               </ul>
             </div>
           )}
-          {subject === 'self' && (
+          {subject === 'self' && visible('forms.submissions') && (
             <div className="member-panel">
               <h3>My registrations & enquiries</h3>
               {!homeLoading && !home.activities.length ? (
@@ -546,8 +576,16 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
               Children linked by the centre appear in the profile selector. Their plans stay
               separate from yours.
             </p>
-            {home.family.length ? (
+            {home.family.length || linkedAccounts.length ? (
               <ul className="member-family-list">
+                {linkedAccounts.map((item) => (
+                  <li key={`account:${item.id}`}>
+                    <Users size={18} />
+                    {item.display_name || 'Family member'}
+                    <Check size={16} />
+                    <span>Linked account</span>
+                  </li>
+                ))}
                 {home.family.map((item) => (
                   <li key={item.id}>
                     <Users size={18} />
@@ -562,11 +600,13 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
             )}
             <div className="member-actions">
               <Link to="/account/request">Request or correct a family link</Link>
-              {learningAvailable && <Link to="/portal?tab=family">Family learning records</Link>}
+              {learningAvailable && canViewAccountSection(auth, 'learning') && (
+                <Link to="/portal?tab=family">Family learning records</Link>
+              )}
             </div>
           </div>
           <div className="member-record-shortcuts">
-            {records.map(([to, label, Icon]) => (
+            {visibleRecords.map(([to, label, Icon]) => (
               <Link to={to} key={to}>
                 <Icon size={22} />
                 {label}

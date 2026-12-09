@@ -15,7 +15,7 @@ export default function LearningPortal({ auth }) {
   const [error, setError] = useState('');
   const areas = learningAreas(data, auth);
   const requested = params.get('tab');
-  const area = areas.some(([id]) => id === requested) ? requested : 'learning';
+  const area = areas.some(([id]) => id === requested) ? requested : areas[0]?.[0];
   return (
     <main className="connected-learning">
       <nav className="workspace-tabs portal-navigation" aria-label="Learning areas">
@@ -37,6 +37,11 @@ export default function LearningPortal({ auth }) {
         </p>
       )}
       {error && <p role="alert">{error}</p>}
+      {!area && (
+        <p>
+          No learning sections are enabled for this account. Contact the office if you need access.
+        </p>
+      )}
       {busy ? (
         <p role="status">Loading your learning records…</p>
       ) : (

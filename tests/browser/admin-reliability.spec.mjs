@@ -23,7 +23,12 @@ test('admin overview searches available tasks and mobile switching opens the cho
   page,
 }, testInfo) => {
   const evidence = await openAdmin(page, { section: 'dashboard' });
-  await expect(page.getByRole('heading', { name: 'Needs attention' })).toBeVisible();
+  await expect(page.locator('.admin-review-queue > summary')).toContainText('Needs attention');
+  await expect(page.locator('.admin-review-queue')).not.toHaveAttribute('open');
+  await expect(
+    page.locator('.admin-management-shortcuts, .admin-common-tasks, .admin-work-summary'),
+  ).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Admin sections' })).toHaveCount(0);
   await page.getByRole('searchbox', { name: 'Find an admin task' }).fill('prayer');
   await expect(
     page.locator('.admin-tool-list').getByRole('button', { name: 'Prayer times', exact: true }),
@@ -57,7 +62,7 @@ for (const width of [320, 390, 1280]) {
     expect(Math.max(...sizes.heights) - Math.min(...sizes.heights)).toBeLessThan(1);
     expect(Math.min(...sizes.heights)).toBeGreaterThanOrEqual(44);
     const areas = page.locator('.admin-area-tiles');
-    await areas.getByRole('button', { name: 'Services & bookings', exact: true }).click();
+    await areas.getByRole('button', { name: 'Bookings & requests', exact: true }).click();
     await expect(
       page.locator('.admin-tool-list').getByRole('button', { name: 'Hall bookings', exact: true }),
     ).toBeVisible();
@@ -75,7 +80,7 @@ for (const width of [320, 390, 1280]) {
       page.locator('.admin-tool-list').getByRole('button', { name: 'TV screens', exact: true }),
     ).toBeVisible();
     await page.getByRole('button', { name: 'All tools', exact: true }).click();
-    await areas.getByRole('button', { name: 'Learning & programmes', exact: true }).click();
+    await areas.getByRole('button', { name: 'Learning & events', exact: true }).click();
     await expect(
       page.locator('.admin-tool-list').getByRole('button', { name: 'Fajr Club', exact: true }),
     ).toBeVisible();
@@ -281,6 +286,16 @@ async function openAdmin(
         expires_at: expires,
       };
     } else if (url.pathname.endsWith('/rpc/get_my_profile')) data = actor;
+    else if (url.pathname.endsWith('/rpc/get_my_account_access'))
+      data = { features: {}, version: 0, links: [] };
+    else if (url.pathname.endsWith('/rpc/get_account_access'))
+      data = {
+        features: {},
+        version: 0,
+        links: [],
+        student_links: [],
+        can_manage_learning_links: actor.is_owner,
+      };
     else if (url.pathname.endsWith('/rpc/my_member_home')) {
       data = {
         membership_kind: 'member',
@@ -692,9 +707,12 @@ test('only owners can see deletion controls and confirmation cannot be skipped',
   page,
 }) => {
   const evidence = await openAdmin(page, { section: 'users' });
-  await page.getByRole('button', { name: 'Access & permissions', exact: true }).click();
-  const account = page.locator('.admin-staff-access details').filter({ hasText: 'Test staff' });
-  await account.locator(':scope > summary').click();
+  await page
+    .locator('.account-directory-list')
+    .getByRole('button', { name: 'Test staff', exact: true })
+    .click();
+  const account = page.locator('.account-person-workspace');
+  await account.locator('.account-security > summary').click();
   await account.getByRole('button', { name: 'Delete account', exact: true }).click();
   await expect(
     account.getByRole('button', { name: 'Delete permanently', exact: true }),
@@ -716,9 +734,12 @@ test('failed deletion keeps the staff account and displays the server explanatio
   page,
 }) => {
   const evidence = await openAdmin(page, { section: 'users', deletionFails: true });
-  await page.getByRole('button', { name: 'Access & permissions', exact: true }).click();
-  const account = page.locator('.admin-staff-access details').filter({ hasText: 'Test staff' });
-  await account.locator(':scope > summary').click();
+  await page
+    .locator('.account-directory-list')
+    .getByRole('button', { name: 'Test staff', exact: true })
+    .click();
+  const account = page.locator('.account-person-workspace');
+  await account.locator('.account-security > summary').click();
   await account.getByRole('button', { name: 'Delete account', exact: true }).click();
   await account.getByLabel('Type DELETE to confirm').fill('DELETE');
   await account.getByRole('button', { name: 'Delete permanently', exact: true }).click();
@@ -731,8 +752,12 @@ test('delegated staff managers do not receive the owner deletion control', async
   const actor = { ...owner, is_owner: false, permissions: ['users'] };
   const evidence = await openAdmin(page, { actor, section: 'users' });
   await expect(page.getByRole('button', { name: 'Import & export', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Access & permissions', exact: true }).click();
-  await expect(page.locator('.admin-staff-access > details.admin-panel')).toHaveCount(2);
+  await expect(page.locator('.account-directory-list button')).toHaveCount(2);
+  await page
+    .locator('.account-directory-list')
+    .getByRole('button', { name: 'Test staff', exact: true })
+    .click();
+  await page.locator('.account-security > summary').click();
   await expect(page.getByRole('button', { name: 'Delete account', exact: true })).toHaveCount(0);
   expect(evidence.writes).toEqual([]);
   expect(evidence.errors).toEqual([]);
@@ -770,18 +795,17 @@ test('one Forms workspace includes Contact Us with accurate totals and keeps exi
       },
     ],
   });
-  const attention = page.locator('.admin-attention-grid > button');
+  await page.locator('.admin-review-queue > summary').click();
+  const attention = page.locator('.admin-review-list > button');
   // The account queue remains visible at a real zero; Forms has one combined total.
   await expect(attention).toHaveCount(2);
   await expect(attention.locator('strong')).toHaveText(['0', '12']);
-  await expect(attention.first()).toHaveAccessibleName(
-    'Review accounts: 0 account requests to review',
-  );
+  await expect(attention.first()).toHaveAccessibleName('Review accounts: 0 account requests');
   const formsAttention = attention.filter({
-    has: page.getByText('Form responses to review', { exact: true }),
+    has: page.getByText('Form responses', { exact: true }),
   });
   await expect(formsAttention).toHaveCount(1);
-  await expect(formsAttention).toHaveAccessibleName('Open forms: 12 form responses to review');
+  await expect(formsAttention).toHaveAccessibleName('Open forms: 12 form responses');
   await formsAttention.click();
   const contact = page.locator('.content-form-card').filter({ hasText: 'Contact Us' });
   await expect(contact).toContainText('9 waiting');
@@ -943,20 +967,25 @@ test('phone account menu survives a null-focus blur and light mode persists', as
   await expect(page.locator('.admin-console')).toHaveCSS('background-color', 'rgb(240, 237, 228)');
 });
 
-test('accounts start with requests while an existing volunteer can receive exact selected access', async ({
+test('accounts start with names while an existing volunteer can receive exact selected access', async ({
   page,
 }, testInfo) => {
   const evidence = await openAdmin(page, { section: 'users' });
   await expect(page.getByRole('button', { name: 'Invite a person', exact: true })).toHaveCount(0);
   await expect(page.locator('.admin-staff-invite-inline')).toHaveCount(0);
+  await page.locator('.account-more-actions > summary').click();
   await expect(page.getByRole('link', { name: 'Open request form', exact: true })).toHaveAttribute(
     'href',
     '/account/request',
   );
-  await page.getByRole('button', { name: 'Access & permissions', exact: true }).click();
-  const account = page.locator('.admin-staff-access details').filter({ hasText: 'Test staff' });
-  await account.locator(':scope > summary').click();
+  await page
+    .locator('.account-directory-list')
+    .getByRole('button', { name: 'Test staff', exact: true })
+    .click();
+  const account = page.locator('.account-person-workspace');
+  await account.locator('.account-staff-tools > summary').click();
   await expect(account.locator('.admin-access-preview')).toContainText('Portal only');
+  await account.locator('.admin-role-labels > summary').click();
   await account.getByRole('checkbox', { name: 'Volunteer', exact: true }).check();
   await expect(account.locator('.admin-access-preview')).toContainText('Portal only');
   await account

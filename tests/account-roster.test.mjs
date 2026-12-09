@@ -8,6 +8,7 @@ import {
   accountRosterCsv,
   parseAccountRosterCsv,
   previewAccountRosterChanges,
+  prepareAccountDetailUpdate,
   rosterUpdatePayload,
 } from '../src/features/access/accountRoster.js';
 
@@ -87,6 +88,41 @@ test('account import previews only named-field edits and keeps all omitted rows 
     /member_kind/,
   );
   assert.throws(() => parseAccountRosterCsv('account_id,version\n"unterminated'), /not closed/);
+});
+
+test('individual detail edits can follow permission changes without overwriting newer member details', () => {
+  const draft = {
+    id: member.id,
+    version: member.roster_version,
+    display_name: 'Amina Ali',
+    member_kind: 'parent_guardian',
+    permissions: ['users'],
+  };
+  const latest = { ...member, roster_version: 9, is_active: false, permissions: ['finance'] };
+  assert.deepEqual(prepareAccountDetailUpdate(draft, member, latest), {
+    id: member.id,
+    version: 9,
+    display_name: 'Amina Ali',
+    member_kind: 'parent_guardian',
+  });
+  assert.throws(
+    () =>
+      prepareAccountDetailUpdate(draft, member, {
+        ...latest,
+        display_name: 'Newer office correction',
+      }),
+    /changed while you were editing/,
+  );
+  assert.throws(
+    () => prepareAccountDetailUpdate(draft, member, { ...latest, member_kind: 'student' }),
+    /changed while you were editing/,
+  );
+  assert.throws(() => prepareAccountDetailUpdate(draft, member, undefined), /could not be checked/);
+  assert.throws(
+    () => prepareAccountDetailUpdate(draft, member, { ...latest, roster_version: 0 }),
+    /version could not be checked/,
+  );
+  assert.deepEqual(member.display_name, 'Amina, Ali');
 });
 
 test('owner account updates enforce access, optimistic versions, idempotency, audit and unchanged permissions', async (t) => {

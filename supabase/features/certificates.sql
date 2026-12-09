@@ -8,7 +8,8 @@ alter table public.profiles drop constraint if exists permissions_allowed;
 alter table public.profiles add constraint permissions_allowed check (
   permissions <@ array['content','media','events','announcements','prayer_times','team',
     'livestream','tv','broadcast','forms_contact','forms_madrassah','forms_itikaaf',
-    'forms_manage','forms_custom','users','audit','delete_content','certificates']::text[]
+    'forms_manage','forms_custom','users','audit','delete_content','certificates',
+    'finance','fundraising','safeguarding']::text[]
   and array_position(permissions, null) is null
 );
 
@@ -63,8 +64,16 @@ create table public.certificate_events (
 create index certificate_events_request on public.certificate_events(request_id, created_at);
 
 create function private.certificate_account() returns boolean
-language sql stable security definer set search_path = '' as $$
-  select coalesce((select is_active from public.profiles where id = (select auth.uid())), false);
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not coalesce((select is_active from public.profiles where id=auth.uid()),false) then return false;end if;
+  if private.has_permission('certificates') then return true;end if;
+  -- The optional feature can also be installed before the account section upgrade.
+  if to_regprocedure('private.account_feature_enabled(text,uuid)') is not null then
+    return private.account_feature_enabled('certificates.issued');
+  end if;
+  return true;
+end;
 $$;
 revoke all on function private.certificate_account() from public, anon;
 grant execute on function private.certificate_account() to authenticated;
@@ -109,6 +118,9 @@ declare actor uuid = auth.uid(); result uuid; previous public.certificate_reques
 begin
   perform 1 from public.profiles where id = actor and is_active for update;
   if not found then raise exception 'An active account is required'; end if;
+  if to_regprocedure('private.account_feature_enabled(text,uuid)') is not null then
+    if not private.account_feature_enabled('certificates.issued') then raise exception 'This account section is disabled.';end if;
+  end if;
   if p_client_key is null then raise exception 'A request key is required'; end if;
   select * into previous from public.certificate_requests where applicant_id = actor and client_key = p_client_key;
   if found then

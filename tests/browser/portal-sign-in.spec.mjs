@@ -6,6 +6,8 @@ test('signing in from certificates returns to the selected certificate request',
 }) => {
   const account = '00000000-0000-4000-8000-000000000071';
   await page.route('**/preview-api/**', async (route) => {
+    if (new URL(route.request().url()).pathname.endsWith('/rpc/get_my_account_access'))
+      return route.fulfill({ json: { features: {}, version: 0, links: [] } });
     const path = new URL(route.request().url()).pathname;
     const data = path.endsWith('/auth/v1/token')
       ? {
@@ -42,6 +44,8 @@ test('portal password and email-link modes use one form and never create an acco
   page.on('pageerror', (error) => errors.push(error.message));
   await page.addInitScript(() => sessionStorage.setItem('jic-salawat-shown', '1'));
   await page.route('**/preview-api/**', async (route) => {
+    if (new URL(route.request().url()).pathname.endsWith('/rpc/get_my_account_access'))
+      return route.fulfill({ json: { features: {}, version: 0, links: [] } });
     const request = route.request();
     if (request.url().includes('/auth/v1/otp')) {
       otp.push(request.postDataJSON());
@@ -98,6 +102,8 @@ for (const theme of ['light', 'dark']) {
     page.on('pageerror', (error) => errors.push(error.message));
     await page.addInitScript((theme) => localStorage.setItem('jic-theme', theme), theme);
     await page.route('**/preview-api/**', async (route) => {
+    if (new URL(route.request().url()).pathname.endsWith('/rpc/get_my_account_access'))
+      return route.fulfill({ json: { features: {}, version: 0, links: [] } });
       const path = new URL(route.request().url()).pathname;
       const data = path.endsWith('/auth/v1/token')
         ? {
@@ -272,6 +278,8 @@ test('account requests preserve details after failure and never create an Auth u
   const authWrites = [];
   await page.addInitScript(() => sessionStorage.setItem('jic-salawat-shown', '1'));
   await page.route('**/preview-api/**', async (route) => {
+    if (new URL(route.request().url()).pathname.endsWith('/rpc/get_my_account_access'))
+      return route.fulfill({ json: { features: {}, version: 0, links: [] } });
     const request = route.request();
     const url = new URL(request.url());
     if (url.pathname.includes('/auth/v1/') && request.method() !== 'GET')

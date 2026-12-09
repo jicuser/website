@@ -9,6 +9,7 @@ import {
 import {
   ADMIN_SECTIONS,
   ADMIN_GROUPS,
+  adminSectionsForAccount,
   canUseAdminSection,
 } from '../src/content/adminNavigation.js';
 import { hasPermission } from '../supabase/functions/_shared/access.js';
@@ -24,7 +25,7 @@ test('compact working areas keep all tools reachable without expanding staff per
   const can = (permission) => ['content', 'fundraising'].includes(permission);
   assert.deepEqual(
     getAdminWorkspaceTools(ADMIN_SECTIONS, can, 'projects').map((item) => item.id),
-    ['prayer_space', 'fundraising'],
+    ['visibility', 'content', 'menus', 'posters'],
   );
   assert.deepEqual(
     getAdminWorkspaceTools(ADMIN_SECTIONS, () => false, 'projects'),
@@ -43,6 +44,26 @@ test('compact working areas keep all tools reachable without expanding staff per
       (item) => item.id,
     ),
     ['prayer_displays'],
+  );
+});
+
+test('Madrasah management is discoverable only for an owner with server-enabled learning', () => {
+  for (const options of [{}, { isOwner: true }, { learningAvailable: true }])
+    assert.equal(
+      adminSectionsForAccount(options).some(({ id }) => id === 'learning'),
+      false,
+    );
+  const sections = adminSectionsForAccount({ isOwner: true, learningAvailable: true });
+  const learning = sections.find(({ id }) => id === 'learning');
+  assert.equal(learning.name, 'Madrasah & classes');
+  assert.equal(learning.group, 'Learning & events');
+  assert.deepEqual(
+    findAdminTasks(sections, () => true, 'manage madrasah').map(({ id }) => id),
+    ['learning'],
+  );
+  assert.deepEqual(
+    findAdminTasks(ADMIN_SECTIONS, () => true, 'manage madrasah'),
+    [],
   );
 });
 

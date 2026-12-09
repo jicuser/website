@@ -6,6 +6,7 @@ import { portalArea, portalAreas, portalSearch } from './model';
 import usePortalData from './usePortalData';
 import MemberHome from './MemberHome';
 import FamilyDashboard from './FamilyDashboard';
+import { canViewAccountFeature, canViewAccountSection } from '@/features/access/accountExperience';
 const Learning = lazy(() => import('@/components/workspace/Learning'));
 const Manage = lazy(() => import('@/components/workspace/Manage'));
 const CustomFormsWorkspace = lazy(() => import('@/components/workspace/CustomFormsWorkspace'));
@@ -68,7 +69,12 @@ export default function PortalWorkspace({ auth }) {
         {area === 'home' && (
           <MemberHome
             auth={auth}
-            learningAvailable
+            learningAvailable={
+              auth.accountAccess?.can_teach === true ||
+              auth.can?.('finance') ||
+              canViewAccountSection(auth, 'learning') ||
+              canViewAccountFeature(auth, 'finance.invoices')
+            }
             onSignOut={() =>
               auth
                 .signOut()
@@ -85,7 +91,9 @@ export default function PortalWorkspace({ auth }) {
         {area === 'tasks' && (
           <Tasks
             rows={data.work_tasks}
-            notifications={data.user_notifications}
+            notifications={
+              canViewAccountFeature(auth, 'work.updates') ? data.user_notifications : []
+            }
             reload={reload}
             formId={params.get('form')}
             onError={setActionError}
@@ -108,7 +116,7 @@ export default function PortalWorkspace({ auth }) {
             />
           </AdminSaveProvider>
         )}
-        {area === 'fees' && <FeeLedger canManage={auth.isOwner} />}
+        {area === 'fees' && <FeeLedger canManage={auth.isOwner || auth.can?.('finance')} />}
         {area === 'manage' && auth.isOwner && (
           <Manage data={data} reload={reload} onError={setActionError} />
         )}

@@ -9,6 +9,12 @@ const normalise = (value) =>
 /** Common staff requests route to the existing permission-checked editor, not a write action. */
 const ACTION_INTENTS = [
   {
+    id: 'learning',
+    direct: true,
+    pattern:
+      /\b(madrasah|madrassah|learning|class|classes)\b.*\b(manage|management|admissions|students|register|registers)\b|\b(manage|management|admissions)\b.*\b(madrasah|madrassah|learning|class|classes)\b/,
+  },
+  {
     id: 'users',
     view: 'requests',
     direct: true,

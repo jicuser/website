@@ -93,6 +93,8 @@ async function fixture(page, { radio = false } = {}) {
     });
   });
   await page.route('**/preview-api/**', async (route) => {
+    if (new URL(route.request().url()).pathname.endsWith('/rpc/get_my_account_access'))
+      return route.fulfill({ json: { features: {}, version: 0, links: [] } });
     const req = route.request(),
       path = new URL(req.url()).pathname;
     const body = req.method() === 'POST' ? req.postDataJSON() : {};

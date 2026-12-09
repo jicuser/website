@@ -13,6 +13,8 @@ async function openCatalogue(page, section, { notices = [], livestreamFails = fa
     staff_kinds: [],
   };
   await page.route('**/preview-api/**', async (route) => {
+    if (new URL(route.request().url()).pathname.endsWith('/rpc/get_my_account_access'))
+      return route.fulfill({ json: { features: {}, version: 0, links: [] } });
     const request = route.request();
     const url = new URL(request.url());
     let data = [];

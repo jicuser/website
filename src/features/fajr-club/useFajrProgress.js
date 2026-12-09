@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import useMemberJourney from '@/features/portal/useMemberJourney';
+import { canViewAccountFeature } from '@/features/access/accountExperience';
 import {
   FAJR_PROGRESS_KEY,
   londonFajrDate,
@@ -12,6 +13,7 @@ export default function useFajrProgress(defaultGoal = 7) {
   const auth = useAuth();
   const member = useMemberJourney();
   const account = Boolean(auth.user) || auth.loading;
+  const permitted = canViewAccountFeature(auth, 'personal.fajr');
   const [today, setToday] = useState(londonFajrDate);
   const [progress, setProgress] = useState(() => {
     if (account) return normaliseFajrProgress(null, londonFajrDate(), defaultGoal);
@@ -81,7 +83,7 @@ export default function useFajrProgress(defaultGoal = 7) {
       progress: normaliseFajrProgress(member.data?.fajr, today, defaultGoal),
       today,
       update: (action) =>
-        member.active && !member.loading && !member.saving && !member.error
+        permitted && member.active && !member.loading && !member.saving && !member.error
           ? member.saveSection(
               'fajr',
               updateFajrProgress(
@@ -93,10 +95,14 @@ export default function useFajrProgress(defaultGoal = 7) {
           : false,
       storageError: member.error,
       storageKind: 'account',
-      storageLabel: member.loading
-        ? 'Loading your saved account progress…'
-        : 'Saved privately to your JIC account.',
-      disabled: !member.active || member.loading || member.saving || Boolean(member.error),
+      storageLabel:
+        !permitted && auth.accountAccess?.ready
+          ? 'Personal Fajr progress is not enabled for this account.'
+          : member.loading
+            ? 'Loading your saved account progress…'
+            : 'Saved privately to your JIC account.',
+      disabled:
+        !permitted || !member.active || member.loading || member.saving || Boolean(member.error),
       refresh: member.reload,
     };
   return { progress, today, update, storageError, disabled: false };

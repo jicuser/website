@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Download, FileUp, RefreshCw, Search, Save, User } from 'lucide-react';
+import { Download, FileUp, RefreshCw, Save } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useRegisterAdminSave } from '@/context/AdminSaveContext';
 import { supabase } from '@/lib/supabaseClient';
@@ -10,10 +10,10 @@ import {
   accountRosterCsv,
   parseAccountRosterCsv,
   previewAccountRosterChanges,
+  prepareAccountDetailUpdate,
   rosterUpdatePayload,
 } from './accountRoster';
 import './account-roster.css';
-import { accountGroup, accountInGroup, withAccountRoles } from './accountGroups';
 
 async function readRoster(signal) {
   return collectPages(
@@ -33,13 +33,10 @@ async function readRoster(signal) {
 const kindLabel = (kind) => MEMBER_KINDS.find(([id]) => id === kind)?.[1] || 'Member';
 
 export default function AccountRoster({
-  view = 'accounts',
-  group = 'all',
-  accessRows = [],
-  accessLoading = false,
-  accessError = false,
+  view = 'person',
+  accountId = '',
+  disabled = false,
   onStateChange,
-  onManageAccess,
   onChanged,
 }) {
   const { isOwner, user } = useAuth();
@@ -47,9 +44,6 @@ export default function AccountRoster({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [revision, setRevision] = useState(0);
-  const [query, setQuery] = useState('');
-  const [kind, setKind] = useState('all');
-  const [enabled, setEnabled] = useState('all');
   const [edit, setEdit] = useState(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -70,10 +64,20 @@ export default function AccountRoster({
     onStateChange?.({ dirty: editDirty, busy: Boolean(busy) });
   }, [editDirty, busy, onStateChange]);
   useEffect(() => {
-    setQuery('');
-    setKind('all');
-    setEnabled('all');
-  }, [group]);
+    if (view !== 'person') return;
+    const person = rows.find((row) => row.id === accountId);
+    if (person)
+      setEdit((current) =>
+        current?.id === person.id
+          ? current
+          : {
+              id: person.id,
+              version: person.roster_version,
+              display_name: person.display_name || '',
+              member_kind: person.member_kind,
+            },
+      );
+  }, [view, accountId, rows]);
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
@@ -110,7 +114,7 @@ export default function AccountRoster({
     const payload = rosterUpdatePayload(updates);
     const signature = JSON.stringify(payload);
     if (request.current?.signature !== signature)
-      request.current = { signature, key: crypto.randomUUID() };
+      request.current = { signature, payload, key: crypto.randomUUID() };
     const affected = await rpc('update_account_roster', {
       p_rows: payload,
       p_request_key: request.current.key,
@@ -128,8 +132,24 @@ export default function AccountRoster({
     setBusy('edit');
     setError('');
     setMessage('');
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 20000);
     try {
-      await saveRows([edit]);
+      // Replay an interrupted save with the same key and payload. A later access
+      // save may advance the roster version without changing these two fields.
+      const retry =
+        request.current?.payload?.length === 1 &&
+        request.current.payload[0].id === edit.id &&
+        request.current.payload[0].display_name === edit.display_name &&
+        request.current.payload[0].member_kind === edit.member_kind;
+      const update = retry
+        ? request.current.payload[0]
+        : prepareAccountDetailUpdate(
+            edit,
+            original,
+            (await readRoster(controller.signal)).find((row) => row.id === edit.id),
+          );
+      await saveRows([update]);
       setEdit(null);
       setPreview(null);
       setConfirmed(false);
@@ -137,10 +157,11 @@ export default function AccountRoster({
       setMessage('Member details saved. Account access and other records are unchanged.');
       Promise.resolve(onChanged?.()).catch(() => {});
     } finally {
+      window.clearTimeout(timeout);
       lock.current = false;
       setBusy('');
     }
-  }, [isOwner, editDirty, edit, loading, loadError, saveRows, onChanged]);
+  }, [isOwner, editDirty, edit, original, loading, loadError, saveRows, onChanged]);
   useRegisterAdminSave(saveEdit, isOwner && editDirty, 'Save member details', Boolean(busy));
   const chooseFile = async (file) => {
     if (!file || lock.current) return;
@@ -200,203 +221,110 @@ export default function AccountRoster({
         Only an owner can view the private member directory or import and export account details.
       </p>
     );
-  const groupInfo = accountGroup(group);
-  const groupUnavailable = groupInfo.id !== 'all' && (accessLoading || accessError);
-  const shown = withAccountRoles(rows, accessRows).filter(
-    (row) =>
-      accountInGroup(row, groupInfo.id) &&
-      (kind === 'all' || row.member_kind === kind) &&
-      (enabled === 'all' || row.is_active === (enabled === 'enabled')) &&
-      [row.display_name, row.email, row.id]
-        .join(' ')
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
-  );
+  const person = rows.find((row) => row.id === accountId);
   return (
     <section
       className="account-roster"
-      aria-label={view === 'data' ? 'Account data import and export' : 'Member account directory'}
+      aria-label={view === 'data' ? 'Account data import and export' : 'Account details'}
     >
       <Notice error={error || loadError} message={message} />
-      <div className="account-roster-heading">
-        <div>
-          <h3>
-            {view === 'data'
-              ? 'Import & export'
-              : groupInfo.id === 'all'
-                ? 'Member directory'
-                : groupInfo.label}
-          </h3>
-          <p>
-            {view === 'data'
-              ? 'Edit approved member details in an Excel-compatible CSV, then review every change.'
-              : 'Find an account, update its member details, or open its access controls.'}
-          </p>
-          {view === 'accounts' && groupInfo.id !== 'all' && <p>{groupInfo.description}</p>}
+      {view === 'data' && (
+        <div className="account-roster-heading">
+          <div>
+            <h3>Import & export</h3>
+            <p>Download account details or review changes from a CSV file.</p>
+          </div>
+          <button
+            type="button"
+            className="admin-button"
+            disabled={disabled || Boolean(busy) || loading || editDirty}
+            onClick={() => setRevision((value) => value + 1)}
+          >
+            <RefreshCw size={16} aria-hidden="true" /> Refresh
+          </button>
         </div>
+      )}
+      {loading && <p role="status">Loading account details…</p>}
+      {!loading && loadError && (
         <button
-          type="button"
           className="admin-button"
-          disabled={Boolean(busy) || loading || editDirty}
+          type="button"
+          disabled={disabled || Boolean(busy) || editDirty}
           onClick={() => setRevision((value) => value + 1)}
         >
-          <RefreshCw size={16} />
-          Refresh
+          Try again
         </button>
-      </div>
-      {loading && <p role="status">Loading current accounts…</p>}
-      {!loading && !loadError && view === 'accounts' && groupUnavailable && (
-        <p role={accessError ? 'alert' : 'status'}>
-          {accessError
-            ? 'Load the account groups above to view this directory.'
-            : 'Loading account groups…'}
+      )}
+      {!loading && !loadError && view === 'person' && !person && (
+        <p>
+          Private details for this account could not be found. Refresh the account list and try
+          again.
         </p>
       )}
-      {!loading && !loadError && !groupUnavailable && view === 'accounts' && (
-        <>
-          <div className="account-roster-filters">
-            <label className="account-roster-search">
-              <Search size={17} />
-              <span className="sr-only">Search accounts by name, email or ID</span>
-              <input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Find a name, email or account ID"
-              />
-            </label>
-            <label>
-              <span className="sr-only">Member type</span>
-              <select value={kind} onChange={(event) => setKind(event.target.value)}>
-                <option value="all">All member types</option>
-                {MEMBER_KINDS.map(([id, label]) => (
-                  <option key={id} value={id}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="sr-only">Account status</span>
-              <select value={enabled} onChange={(event) => setEnabled(event.target.value)}>
-                <option value="all">All statuses</option>
-                <option value="enabled">Enabled</option>
-                <option value="disabled">Disabled</option>
-              </select>
-            </label>
-          </div>
-          <p className="account-roster-count" role="status">
-            {shown.length} of {rows.length} accounts
-            {groupInfo.id === 'all' ? '' : ` · ${groupInfo.label}`}
-          </p>
-          <div className="account-roster-list">
-            {shown.map((row) => (
-              <article className="account-roster-person" key={row.id}>
-                <div className="account-roster-avatar">
-                  <User size={20} />
-                </div>
-                <div className="account-roster-person-body">
-                  <strong>
-                    {row.display_name || 'Unnamed account'}
-                    {row.id === user.id ? ' (you)' : ''}
-                  </strong>
-                  <span>{row.email || 'No email on this account'}</span>
-                  <small>
-                    {kindLabel(row.member_kind)} · {row.is_owner ? 'Owner · ' : ''}
-                    {row.is_active ? 'Enabled' : 'Disabled'}
-                  </small>
-                </div>
-                <div className="account-roster-person-actions">
+      {!loading && !loadError && view === 'person' && person && edit && (
+        <details className="account-person-section account-details-section">
+          <summary>Account details</summary>
+          <p className="account-detail-email">{person.email || 'No email on this account'}</p>
+          <form
+            className="account-roster-edit"
+            onSubmit={(event) => {
+              event.preventDefault();
+              saveEdit().catch((failure) => setError(failure.message));
+            }}
+          >
+            <fieldset disabled={disabled || Boolean(busy)}>
+              <label>
+                Name
+                <input
+                  value={edit.display_name}
+                  required
+                  maxLength={120}
+                  onChange={(event) =>
+                    setEdit((current) => ({ ...current, display_name: event.target.value }))
+                  }
+                />
+              </label>
+              <label>
+                Member type
+                <select
+                  value={edit.member_kind}
+                  onChange={(event) =>
+                    setEdit((current) => ({ ...current, member_kind: event.target.value }))
+                  }
+                >
+                  {MEMBER_KINDS.map(([id, label]) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p>Member type organises the directory. Choose their permitted sections below.</p>
+              {editDirty && (
+                <div className="admin-actions">
+                  <button type="submit" className="admin-button primary">
+                    <Save size={15} aria-hidden="true" />
+                    {busy === 'edit' ? 'Saving…' : 'Save member details'}
+                  </button>
                   <button
                     type="button"
                     className="admin-button"
-                    disabled={Boolean(busy) || (editDirty && edit?.id !== row.id)}
-                    onClick={() => {
+                    onClick={() =>
                       setEdit({
-                        id: row.id,
-                        version: row.roster_version,
-                        display_name: row.display_name || '',
-                        member_kind: row.member_kind,
-                      });
-                      setError('');
-                      setMessage('');
-                    }}
+                        id: person.id,
+                        version: person.roster_version,
+                        display_name: person.display_name || '',
+                        member_kind: person.member_kind,
+                      })
+                    }
                   >
-                    Edit details
-                  </button>
-                  <button
-                    type="button"
-                    className="admin-button"
-                    disabled={Boolean(busy) || editDirty}
-                    onClick={() => onManageAccess?.(row.id)}
-                  >
-                    Access
+                    Cancel detail changes
                   </button>
                 </div>
-                {edit?.id === row.id && (
-                  <form
-                    className="account-roster-edit"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      saveEdit().catch((failure) => setError(failure.message));
-                    }}
-                  >
-                    <fieldset disabled={Boolean(busy)}>
-                      <label>
-                        Name
-                        <input
-                          value={edit.display_name}
-                          required
-                          maxLength={120}
-                          onChange={(event) =>
-                            setEdit((current) => ({ ...current, display_name: event.target.value }))
-                          }
-                        />
-                      </label>
-                      <label>
-                        Member type
-                        <select
-                          value={edit.member_kind}
-                          onChange={(event) =>
-                            setEdit((current) => ({ ...current, member_kind: event.target.value }))
-                          }
-                        >
-                          {MEMBER_KINDS.map(([id, label]) => (
-                            <option key={id} value={id}>
-                              {label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <p>
-                        Member type helps organise the directory. It does not grant staff
-                        permissions or link a child’s records.
-                      </p>
-                      <div className="admin-actions">
-                        <button
-                          type="submit"
-                          className="admin-button primary"
-                          disabled={!editDirty}
-                        >
-                          <Save size={15} />
-                          {busy === 'edit' ? 'Saving…' : 'Save member details'}
-                        </button>
-                        <button
-                          type="button"
-                          className="admin-button"
-                          onClick={() => setEdit(null)}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </fieldset>
-                  </form>
-                )}
-              </article>
-            ))}
-          </div>
-          {!shown.length && <p>No accounts match these filters.</p>}
-        </>
+              )}
+            </fieldset>
+          </form>
+        </details>
       )}
       {!loading && !loadError && view === 'data' && (
         <>
@@ -421,7 +349,7 @@ export default function AccountRoster({
               <button
                 type="button"
                 className="admin-button"
-                disabled={Boolean(busy) || !rows.length}
+                disabled={disabled || Boolean(busy) || !rows.length}
                 onClick={() =>
                   downloadBlob(
                     new Blob([accountRosterCsv(rows)], { type: 'text/csv;charset=utf-8' }),
@@ -464,7 +392,7 @@ export default function AccountRoster({
               <button
                 type="button"
                 className="admin-button primary"
-                disabled={Boolean(busy) || editDirty}
+                disabled={disabled || Boolean(busy) || editDirty}
                 onClick={() => fileInput.current?.click()}
               >
                 <FileUp size={17} />
@@ -518,7 +446,7 @@ export default function AccountRoster({
                     <input
                       type="checkbox"
                       checked={confirmed}
-                      disabled={Boolean(busy)}
+                      disabled={disabled || Boolean(busy)}
                       onChange={(event) => setConfirmed(event.target.checked)}
                     />
                     I have reviewed these member-detail changes and want to apply them.
@@ -527,7 +455,7 @@ export default function AccountRoster({
                     <button
                       type="button"
                       className="admin-button primary"
-                      disabled={!confirmed || Boolean(busy)}
+                      disabled={disabled || !confirmed || Boolean(busy)}
                       onClick={applyPreview}
                     >
                       {busy === 'import'
@@ -537,7 +465,7 @@ export default function AccountRoster({
                     <button
                       type="button"
                       className="admin-button"
-                      disabled={Boolean(busy)}
+                      disabled={disabled || Boolean(busy)}
                       onClick={() => {
                         setPreview(null);
                         setConfirmed(false);

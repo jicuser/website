@@ -8,6 +8,8 @@ import PortalWorkspace from '@/features/portal/PortalWorkspace';
 import PortalAccountHome from '@/features/portal/PortalAccountHome';
 import useLearningAccess from '@/features/learning/useLearningAccess';
 import { AdminSaveProvider } from '@/context/AdminSaveContext';
+import { canViewAccountFeature, canViewAccountSection } from '@/features/access/accountExperience';
+import AccountSectionGate from '@/features/access/AccountSectionGate';
 const LearningPortal = lazy(() => import('@/features/learning/LearningPortal'));
 const MemberForms = lazy(() => import('@/components/workspace/CustomFormsWorkspace'));
 const learningTabs = new Set(['learning', 'family', 'fees', 'manage', 'admissions']);
@@ -125,12 +127,23 @@ export default function CommunityPortalPage() {
               </button>
             </div>
           </section>
+        ) : auth.accountAccess?.loading ? (
+          <p role="status">Checking your account sections…</p>
+        ) : auth.accountAccess?.error ? (
+          <section className="workspace-card" role="alert">
+            <p>{auth.accountAccess.error}</p>
+            <button type="button" onClick={auth.accountAccess.reload}>
+              Try again
+            </button>
+          </section>
         ) : !WORKSPACE_ENABLED ? (
           formsRequested ? (
             <Suspense fallback={<p role="status">Opening your forms and replies…</p>}>
-              <AdminSaveProvider>
-                <MemberForms key={auth.user.id} auth={auth} initialMine />
-              </AdminSaveProvider>
+              <AccountSectionGate feature="forms.submissions">
+                <AdminSaveProvider>
+                  <MemberForms key={auth.user.id} auth={auth} initialMine />
+                </AdminSaveProvider>
+              </AccountSectionGate>
             </Suspense>
           ) : learningRequested && learning.loading ? (
             <p role="status">Checking learning access…</p>
@@ -143,7 +156,13 @@ export default function CommunityPortalPage() {
               key={auth.user.id}
               auth={auth}
               onSignOut={signOut}
-              learningAvailable={learning.enabled}
+              learningAvailable={
+                learning.enabled &&
+                (auth.accountAccess?.can_teach === true ||
+                  auth.can?.('finance') ||
+                  canViewAccountSection(auth, 'learning') ||
+                  canViewAccountFeature(auth, 'finance.invoices'))
+              }
             />
           )
         ) : (

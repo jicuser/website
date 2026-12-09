@@ -189,3 +189,19 @@ export const rosterUpdatePayload = (updates) =>
     display_name,
     member_kind,
   }));
+
+/** A person edit can follow an access save, but must not replace newer member details. */
+export function prepareAccountDetailUpdate(draft, baseline, current) {
+  if (!draft?.id || baseline?.id !== draft.id || current?.id !== draft.id)
+    throw new Error('This account could not be checked. Reopen it before saving.');
+  if (
+    (current.display_name || '') !== (baseline.display_name || '') ||
+    current.member_kind !== baseline.member_kind
+  )
+    throw new Error(
+      'These member details changed while you were editing. Cancel your changes and reopen the account to review the latest details.',
+    );
+  if (!Number.isSafeInteger(current.roster_version) || current.roster_version < 1)
+    throw new Error('This account version could not be checked. Reopen it before saving.');
+  return rosterUpdatePayload([{ ...draft, version: current.roster_version }])[0];
+}
