@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { FileText, ClipboardList, CalendarDays, Users, Wallet, Clock3 } from 'lucide-react';
+import { FileText, ClipboardList, CalendarDays, Users, Wallet, Clock3, Moon } from 'lucide-react';
 import { availableQuickActions } from '@/lib/adminQuickActions';
 import '@/styles/connected-admin.css';
 
@@ -9,6 +9,7 @@ const ICONS = {
   forms: ClipboardList,
   classes: CalendarDays,
   people: Users,
+  ramadan: Moon,
   finance: Wallet,
   prayer: Clock3,
 };

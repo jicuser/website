@@ -6,19 +6,27 @@ Release guide · 30 November 2026. Sign in at `/admin`; available tools follow y
 
 **Staff home** groups tools into six areas: **People & accounts**, **Prayer & screens**, **Learning & programmes**, **Services & bookings**, **Projects & fundraising**, and **Website & content**. Open an area to see its permitted tools, or search for the task directly. Related tools remain available inside each editor; navigation still protects unsaved changes.
 
-| Task                       | Admin destination                                             | What it controls                                                                                           |
-| -------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Accounts                   | **People & access** · `/admin?section=users`                  | **Accounts & members**, **Access & permissions**, **Requests**; owners also have **Import & export**.      |
-| Find prayer/display tasks  | **Prayer & display guide** · `/admin?section=prayer_displays` | Direct links to existing timetable, downloads, Ramadan, TV and appeal editors.                             |
-| Prayer times and downloads | **Prayer times** · `/admin?section=prayer`                    | Daily/monthly times, Jummah, additional times, CSV import and **Design & downloads**.                      |
-| TV displays                | **TV screens** · `/admin?section=tv`                          | Each screen’s everyday board, colours, layout and rotation; automatic prayer phases take priority.         |
-| Ramadan                    | **Ramadan** · `/admin?section=ramadan`                        | **Bookings**, **Page & programme**, **Dates & amounts**, **Website & screens**.                            |
-| Fajr Club                  | **Fajr Club** · `/admin?section=fajr_club`                    | **Welcome & community**, **Journey & learning**, **Session & registration**.                               |
-| Building floors and areas  | **Project areas** · `/admin?section=projects`                 | Area descriptions, status, dates, photos, order, visibility and separately published Polycam walkthroughs. |
-| Prayer-space appeal        | **Prayer-space appeal** · `/admin?section=prayer_space`       | **Page & images**, **Hall layout**, **Fundraising**, **Spaces & sponsors**, **Publish & share**.           |
-| Public biographies         | **Team profiles** · `/admin?section=team`                     | Founder members, management committee, trustees and staff; new profiles start as drafts.                   |
+| Task                       | Admin destination                                                | What it controls                                                                                              |
+| -------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Accounts                   | **People & accounts** · `/admin?section=users`                   | **Pending requests**, **Accounts & members**, **Access & permissions**; owners also have **Import & export**. |
+| Find prayer/display tasks  | **Prayer & display guide** · `/admin?section=prayer_displays`    | Direct links to existing timetable, downloads, Ramadan, TV and appeal editors.                                |
+| Prayer times and downloads | **Prayer times** · `/admin?section=prayer`                       | Daily/monthly times, Jummah, additional times, CSV import and **Design & downloads**.                         |
+| TV displays                | **TV screens** · `/admin?section=tv`                             | Each screen’s everyday board, colours, layout and rotation; automatic prayer phases take priority.            |
+| Ramadan bookings           | **Services & bookings** · `/admin?section=ramadan&view=bookings` | **Bookings**, **Page & programme**, **Dates & amounts**, **Website & screens**.                               |
+| Fajr Club                  | **Fajr Club** · `/admin?section=fajr_club`                       | **Welcome & community**, **Journey & learning**, **Session & registration**.                                  |
+| Building floors and areas  | **Project areas** · `/admin?section=projects`                    | Area descriptions, status, dates, photos, order, visibility and separately published Polycam walkthroughs.    |
+| Prayer-space appeal        | **Prayer-space appeal** · `/admin?section=prayer_space`          | **Page & images**, **Hall layout**, **Fundraising**, **Spaces & sponsors**, **Publish & share**.              |
+| Public biographies         | **Team profiles** · `/admin?section=team`                        | Founder members, management committee, trustees and staff; new profiles start as drafts.                      |
 
 Use the admin task search to jump directly to a task. Preview, save and confirm the success message before leaving an editor. Public pages open separately; an unsaved draft is not the published page.
+
+### Account groups and booking shortcuts
+
+Staff home has direct Accounts and Ramadan bookings shortcuts, visible whenever the account has the existing permission for that area. Inside Accounts, choose **All accounts**, **Staff**, **Volunteers**, **Madrasah**, **Committee** or **Members** to filter the existing directory. Counts come from saved accounts and include enabled and disabled accounts; a person can appear in more than one group.
+
+Staff includes owners, staff role labels and accounts with staff permissions. Volunteers use the volunteer role or member type. Madrasah includes teachers, students, parents and guardians. Committee includes trustees, secretaries and treasurers. Members uses the saved Member type. These groups organise accounts; they do not assign permissions, approve enrolments or expose a person's private learning records.
+
+For example, `/admin?section=users&view=accounts&group=committee` opens Committee accounts, and `/admin?section=users&view=requests` opens pending requests. Search for “committee accounts” or “volunteer accounts” to open the group; “edit committee profile” still opens the public Team profiles editor. Owners retain private account details and CSV tools. Delegated account managers can browse their permitted accounts and open access controls.
 
 ## Saved data and website releases
 

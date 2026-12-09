@@ -10,9 +10,32 @@ const normalise = (value) =>
 const ACTION_INTENTS = [
   {
     id: 'users',
+    view: 'requests',
+    direct: true,
     pattern:
       /\b(account|accounts|sign up|signup|registration)\b.*\b(request|requests|pending|approve|approval|create)\b|\b(request|requests|pending|approve|approval|create)\b.*\b(account|accounts|sign up|signup)\b/,
   },
+  {
+    id: 'users',
+    view: 'data',
+    pattern:
+      /\b(account|accounts|member|members|people|profile|profiles|family)\b.*\b(csv|excel|import|export)\b|\b(csv|excel|import|export)\b.*\b(account|accounts|member|members|people|profile|profiles|family)\b/,
+  },
+  ...[
+    ['staff', 'staff'],
+    ['volunteers', 'volunteer|volunteers'],
+    ['madrasah', 'madrasah|madrassah|teacher|teachers|student|students|parent|parents'],
+    ['committee', 'committee|trustee|trustees'],
+    ['members', 'member|members'],
+  ].map(([groupFilter, words]) => ({
+    id: 'users',
+    view: 'accounts',
+    groupFilter,
+    direct: true,
+    pattern: new RegExp(
+      `\\b(${words})\\b.*\\b(accounts?|directory|logins?)\\b|\\b(accounts?|directory|logins?)\\b.*\\b(${words})\\b|^(${words})$`,
+    ),
+  })),
   {
     id: 'team',
     pattern:
@@ -33,11 +56,6 @@ const ACTION_INTENTS = [
   { id: 'prayer_space', pattern: /\b(prayer space|prayer spaces|appeal|landing page)\b/ },
   { id: 'fajr_club', pattern: /\b(fajr club|fajar club|fajir club|fajr campaign|fajr journey)\b/ },
   {
-    id: 'users',
-    pattern:
-      /\b(account|accounts|member|members|people|profile|profiles|family)\b.*\b(csv|excel|import|export)\b|\b(csv|excel|import|export)\b.*\b(account|accounts|member|members|people|profile|profiles|family)\b/,
-  },
-  {
     id: 'prayer',
     view: 'design',
     pattern:
@@ -51,7 +69,12 @@ const ACTION_INTENTS = [
     id: 'prayer',
     pattern: /\b(asr|fajr|dhuhr|zuhr|maghrib|isha|jamaat|jamaah|iqamah|adhan|azan|salah)\b/,
   },
-  { id: 'ramadan', pattern: /\b(ramadan|iftar|suhoor|daily giving)\b/ },
+  {
+    id: 'ramadan',
+    view: 'programme',
+    pattern: /\bramadan\b.*\b(programme|program)\b|\b(programme|program)\b.*\bramadan\b/,
+  },
+  { id: 'ramadan', view: 'bookings', pattern: /\b(ramadan|iftar|suhoor|daily giving)\b/ },
   { id: 'forms', pattern: /\b(form|forms|response|responses|questionnaire|application)\b/ },
   {
     id: 'users',
@@ -69,8 +92,10 @@ export function findAdminTasks(sections, can, search = '') {
       cleaned,
     );
   const intent = ACTION_INTENTS.find(
-    ({ pattern, id }) =>
-      (isAction || ['prayer', 'prayer_space', 'ramadan', 'fajr_club', 'tv'].includes(id)) &&
+    ({ pattern, id, direct }) =>
+      (direct ||
+        isAction ||
+        ['prayer', 'prayer_space', 'ramadan', 'fajr_club', 'tv'].includes(id)) &&
       pattern.test(cleaned),
   );
   return sections
@@ -83,7 +108,9 @@ export function findAdminTasks(sections, can, search = '') {
       return words.every((word) => text.includes(word));
     })
     .map((item) =>
-      intent?.view || intent?.tab ? { ...item, view: intent.view, tab: intent.tab } : item,
+      intent?.view || intent?.tab
+        ? { ...item, view: intent.view, tab: intent.tab, groupFilter: intent.groupFilter }
+        : item,
     );
 }
 
@@ -102,6 +129,13 @@ export function adminTaskParams(section, options = {}) {
     ['bookings', 'programme', 'setup', 'visibility'].includes(options.view)
   )
     params.view = options.view;
+  if (section === 'users') {
+    if (['requests', 'accounts', 'access', 'data'].includes(options.view))
+      params.view = options.view;
+    const accountGroup = options.groupFilter ?? options.group;
+    if (['all', 'staff', 'volunteers', 'madrasah', 'committee', 'members'].includes(accountGroup))
+      params.group = accountGroup;
+  }
   return params;
 }
 

@@ -49,7 +49,7 @@ test('access preview includes shared guides while keeping the selected staff cap
   assert.equal(preview(['tv']), 'Staff areas: Prayer & display guide, TV screens.');
   assert.equal(
     preview(['fundraising']),
-    'Staff areas: Prayer-space appeal, Prayer & display guide, Ramadan, Fundraising.',
+    'Staff areas: Prayer-space appeal, Prayer & display guide, Ramadan bookings, Fundraising.',
   );
   assert.equal(preview([]), 'Portal only — no staff areas selected.');
 });

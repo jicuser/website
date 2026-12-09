@@ -61,6 +61,11 @@ for (const width of [320, 390, 1280]) {
     await expect(
       page.locator('.admin-tool-list').getByRole('button', { name: 'Hall bookings', exact: true }),
     ).toBeVisible();
+    await expect(
+      page
+        .locator('.admin-tool-list')
+        .getByRole('button', { name: 'Ramadan bookings', exact: true }),
+    ).toBeVisible();
     await page.getByRole('button', { name: 'All tools', exact: true }).click();
     await areas.getByRole('button', { name: 'Prayer & screens', exact: true }).click();
     await expect(
@@ -72,7 +77,7 @@ for (const width of [320, 390, 1280]) {
     await page.getByRole('button', { name: 'All tools', exact: true }).click();
     await areas.getByRole('button', { name: 'Learning & programmes', exact: true }).click();
     await expect(
-      page.locator('.admin-tool-list').getByRole('button', { name: 'Ramadan', exact: true }),
+      page.locator('.admin-tool-list').getByRole('button', { name: 'Fajr Club', exact: true }),
     ).toBeVisible();
     await page.getByRole('button', { name: 'All tools', exact: true }).click();
     await expect(

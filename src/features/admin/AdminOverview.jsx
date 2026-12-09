@@ -3,6 +3,7 @@ import { CheckCircle2, ChevronDown, RefreshCw, Search } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { CERTIFICATES_ENABLED } from '@/lib/certificates';
+import { availableManagementShortcuts } from '@/lib/adminQuickActions';
 import { ADMIN_GROUPS, ADMIN_GROUP_HELP, ADMIN_SECTIONS } from '@/content/adminNavigation';
 import { loadAdminOverview } from './overview';
 import { findAdminTasks } from './taskNavigation';
@@ -32,6 +33,7 @@ export default function AdminOverview({ onChoose, icons }) {
   }, [auth.can, revision]);
   const tasks = findAdminTasks(ADMIN_SECTIONS, auth.can);
   const filtered = findAdminTasks(tasks, auth.can, search);
+  const managementShortcuts = availableManagementShortcuts(auth.can);
   const cards = [
     ...(auth.can('users')
       ? [
@@ -89,7 +91,7 @@ export default function AdminOverview({ onChoose, icons }) {
     else if (previousArea.current)
       document.getElementById(previousArea.current)?.focus({ preventScroll: true });
   }, [area]);
-  const renderTool = ({ id, name, description, view, tab }) => {
+  const renderTool = ({ id, name, description, view, tab, groupFilter }) => {
     const Icon = icons[id];
     return (
       <button
@@ -99,7 +101,7 @@ export default function AdminOverview({ onChoose, icons }) {
         aria-label={name}
         aria-describedby={`admin-tool-help-${id}`}
         title={description}
-        onClick={() => onChoose(id, { view, tab })}
+        onClick={() => onChoose(id, { view, tab, group: groupFilter })}
       >
         <Icon size={22} aria-hidden="true" />
         <span>
@@ -139,6 +141,40 @@ export default function AdminOverview({ onChoose, icons }) {
           </label>
         )}
       </section>
+      {managementShortcuts.length > 0 && !searching && !openedArea && (
+        <section className="admin-management-shortcuts" aria-label="Accounts and bookings">
+          {managementShortcuts.map((item) => {
+            const Icon = icons[item.section];
+            return (
+              <article key={item.section}>
+                <button
+                  type="button"
+                  className="admin-management-title"
+                  aria-label={item.title}
+                  onClick={() => onChoose(item.section, item.options)}
+                >
+                  <Icon size={21} aria-hidden="true" />
+                  <span>
+                    <strong>{item.title}</strong>
+                    <small>{item.detail}</small>
+                  </span>
+                </button>
+                <nav aria-label={`${item.title} shortcuts`}>
+                  {item.links.map((link) => (
+                    <button
+                      type="button"
+                      key={link.title}
+                      onClick={() => onChoose(item.section, link.options)}
+                    >
+                      {link.title}
+                    </button>
+                  ))}
+                </nav>
+              </article>
+            );
+          })}
+        </section>
+      )}
       {cards.length > 0 && !searching && (
         <section className="admin-attention" aria-labelledby="admin-attention-title">
           <div className="admin-overview-section-heading">

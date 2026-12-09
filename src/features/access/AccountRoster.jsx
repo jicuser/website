@@ -13,6 +13,7 @@ import {
   rosterUpdatePayload,
 } from './accountRoster';
 import './account-roster.css';
+import { accountGroup, accountInGroup, withAccountRoles } from './accountGroups';
 
 async function readRoster(signal) {
   return collectPages(
@@ -31,7 +32,16 @@ async function readRoster(signal) {
 }
 const kindLabel = (kind) => MEMBER_KINDS.find(([id]) => id === kind)?.[1] || 'Member';
 
-export default function AccountRoster({ view = 'accounts', onManageAccess, onChanged }) {
+export default function AccountRoster({
+  view = 'accounts',
+  group = 'all',
+  accessRows = [],
+  accessLoading = false,
+  accessError = false,
+  onStateChange,
+  onManageAccess,
+  onChanged,
+}) {
   const { isOwner, user } = useAuth();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -56,6 +66,14 @@ export default function AccountRoster({ view = 'accounts', onManageAccess, onCha
     (edit.display_name !== (original?.display_name || '') ||
       edit.member_kind !== original?.member_kind),
   );
+  useEffect(() => {
+    onStateChange?.({ dirty: editDirty, busy: Boolean(busy) });
+  }, [editDirty, busy, onStateChange]);
+  useEffect(() => {
+    setQuery('');
+    setKind('all');
+    setEnabled('all');
+  }, [group]);
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
@@ -182,8 +200,11 @@ export default function AccountRoster({ view = 'accounts', onManageAccess, onCha
         Only an owner can view the private member directory or import and export account details.
       </p>
     );
-  const shown = rows.filter(
+  const groupInfo = accountGroup(group);
+  const groupUnavailable = groupInfo.id !== 'all' && (accessLoading || accessError);
+  const shown = withAccountRoles(rows, accessRows).filter(
     (row) =>
+      accountInGroup(row, groupInfo.id) &&
       (kind === 'all' || row.member_kind === kind) &&
       (enabled === 'all' || row.is_active === (enabled === 'enabled')) &&
       [row.display_name, row.email, row.id]
@@ -199,12 +220,19 @@ export default function AccountRoster({ view = 'accounts', onManageAccess, onCha
       <Notice error={error || loadError} message={message} />
       <div className="account-roster-heading">
         <div>
-          <h3>{view === 'data' ? 'Import & export' : 'Member directory'}</h3>
+          <h3>
+            {view === 'data'
+              ? 'Import & export'
+              : groupInfo.id === 'all'
+                ? 'Member directory'
+                : groupInfo.label}
+          </h3>
           <p>
             {view === 'data'
               ? 'Edit approved member details in an Excel-compatible CSV, then review every change.'
               : 'Find an account, update its member details, or open its access controls.'}
           </p>
+          {view === 'accounts' && groupInfo.id !== 'all' && <p>{groupInfo.description}</p>}
         </div>
         <button
           type="button"
@@ -217,7 +245,14 @@ export default function AccountRoster({ view = 'accounts', onManageAccess, onCha
         </button>
       </div>
       {loading && <p role="status">Loading current accounts…</p>}
-      {!loading && !loadError && view === 'accounts' && (
+      {!loading && !loadError && view === 'accounts' && groupUnavailable && (
+        <p role={accessError ? 'alert' : 'status'}>
+          {accessError
+            ? 'Load the account groups above to view this directory.'
+            : 'Loading account groups…'}
+        </p>
+      )}
+      {!loading && !loadError && !groupUnavailable && view === 'accounts' && (
         <>
           <div className="account-roster-filters">
             <label className="account-roster-search">
@@ -252,6 +287,7 @@ export default function AccountRoster({ view = 'accounts', onManageAccess, onCha
           </div>
           <p className="account-roster-count" role="status">
             {shown.length} of {rows.length} accounts
+            {groupInfo.id === 'all' ? '' : ` · ${groupInfo.label}`}
           </p>
           <div className="account-roster-list">
             {shown.map((row) => (

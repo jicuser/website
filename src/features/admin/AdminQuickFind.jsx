@@ -79,11 +79,15 @@ export default function AdminQuickFind({ onChoose, active, disabled = false }) {
               disabled={disabled}
               aria-current={active === item.id ? 'page' : undefined}
               onClick={() => {
-                if (active === item.id && !item.view && !item.tab) {
+                if (active === item.id && !item.view && !item.tab && !item.groupFilter) {
                   disclosure.current.open = false;
                   disclosure.current.querySelector('summary')?.focus();
                 } else {
-                  const accepted = onChoose(item.id, { view: item.view, tab: item.tab });
+                  const accepted = onChoose(item.id, {
+                    view: item.view,
+                    tab: item.tab,
+                    group: item.groupFilter,
+                  });
                   if (accepted !== false) disclosure.current.open = false;
                 }
               }}

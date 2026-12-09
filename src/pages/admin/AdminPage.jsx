@@ -1103,6 +1103,7 @@ export default function AdminPage() {
   );
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
+  const [accountNavigation, setAccountNavigation] = useState(0);
   const [sectionBack, setSectionBack] = useState(null);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState('');
@@ -1124,11 +1125,16 @@ export default function AdminPage() {
       key === active &&
       Object.entries(next).every(([name, value]) => params.get(name) === value) &&
       !options.view &&
-      !options.tab
+      !options.tab &&
+      !options.group
     )
       return true;
     if (dirty && !window.confirm('Discard unsaved changes?')) return false;
     setSectionBack(null);
+    // Account tabs also have local state. An explicit task must reopen its destination
+    // even when the address already names that task from an earlier visit.
+    if (key === 'users' && (options.view || options.group || options.groupFilter))
+      setAccountNavigation((value) => value + 1);
     setParams(next);
     return true;
   };
@@ -1226,7 +1232,13 @@ export default function AdminPage() {
         <CertificatesManager />
       </Suspense>
     ),
-    users: <StaffAccess />,
+    users: (
+      <StaffAccess
+        key={`${params.get('view') || 'requests'}:${params.get('group') || 'all'}:${accountNavigation}`}
+        initialView={params.get('view')}
+        initialGroup={params.get('group')}
+      />
+    ),
     audit: <AuditSection />,
   }[active];
 

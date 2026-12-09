@@ -243,7 +243,7 @@ test('account shortcuts lead to the request queue before new accounts are create
       permission: 'users',
       title: 'Pending account requests',
       detail: 'Review sign-ups before creating accounts.',
-      href: '/admin?section=users',
+      href: '/admin?section=users&view=requests',
     },
   ]);
   assert.deepEqual(

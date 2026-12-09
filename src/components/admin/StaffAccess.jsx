@@ -11,8 +11,14 @@ import AccountRequests from '@/features/access/AccountRequests';
 import '@/features/access/account-requests.css';
 import { collectPages } from '@/lib/formDownloads';
 import { canManageAccount, PERMISSIONS } from '../../../supabase/functions/_shared/access.js';
+import {
+  ACCOUNT_GROUPS,
+  accountGroup,
+  accountGroupCounts,
+  accountInGroup,
+} from '@/features/access/accountGroups';
 
-export default function StaffAccess() {
+export default function StaffAccess({ initialView = 'requests', initialGroup = 'all' }) {
   const { user, profile, can, isOwner } = useAuth();
   const allowed = can('users');
   const [rows, setRows] = useState([]);
@@ -22,7 +28,14 @@ export default function StaffAccess() {
   const [requestDrafts, setRequestDrafts] = useState({});
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState('');
-  const [tab, setTab] = useState('requests');
+  const [tab, setTab] = useState(() =>
+    ['requests', 'accounts', 'access', 'data'].includes(initialView) &&
+    (initialView !== 'data' || isOwner)
+      ? initialView
+      : 'requests',
+  );
+  const [group, setGroup] = useState(() => accountGroup(initialGroup).id);
+  const [rosterState, setRosterState] = useState({ dirty: false, busy: false });
   const [requestError, setRequestError] = useState(false);
   const [requestsTotal, setRequestsTotal] = useState(null);
   const [pendingRequestsTotal, setPendingRequestsTotal] = useState(null);
@@ -39,7 +52,7 @@ export default function StaffAccess() {
       const data = await collectPages(async (offset, size) => {
         const result = await supabase
           .from('profiles')
-          .select('id,display_name,is_owner,is_active,permissions,staff_kinds')
+          .select('id,display_name,is_owner,is_active,permissions,staff_kinds,member_kind')
           .order('id')
           .range(offset, offset + size - 1);
         if (result.error) throw result.error;
@@ -217,6 +230,7 @@ export default function StaffAccess() {
   };
   const shownRows = rows.filter(
     (row) =>
+      accountInGroup(row, group) &&
       [row.display_name, row.id, ...(row.staff_kinds || [])]
         .join(' ')
         .toLowerCase()
@@ -226,8 +240,13 @@ export default function StaffAccess() {
         (accountFilter === 'members' && !row.is_owner && !(row.permissions || []).length) ||
         (accountFilter === 'disabled' && !row.is_active)),
   );
+  const groupInfo = accountGroup(group);
+  const groupCounts = accountGroupCounts(rows);
+  const changingGroupBlocked =
+    Boolean(busy) || rosterState.dirty || rosterState.busy || Object.keys(pending).length > 0;
   const openAccess = (id) => {
     setQuery(id);
+    setGroup('all');
     setAccountFilter('all');
     setTab('access');
   };
@@ -269,6 +288,52 @@ export default function StaffAccess() {
         </div>
       </div>
 
+      <section className="account-category-overview" aria-label="Account categories">
+        <div className="account-category-heading">
+          <h3>Browse accounts</h3>
+          <p>A person can appear in more than one group. Includes enabled and disabled accounts.</p>
+        </div>
+        <div className="account-category-grid">
+          {ACCOUNT_GROUPS.map(({ id, label, description }) => (
+            <button
+              type="button"
+              key={id}
+              aria-pressed={group === id && ['accounts', 'access'].includes(tab)}
+              aria-label={`${label}, ${loading ? 'loading accounts' : accountsError ? 'count unavailable' : `${groupCounts[id]} account${groupCounts[id] === 1 ? '' : 's'}`}`}
+              disabled={changingGroupBlocked}
+              onClick={() => {
+                setGroup(id);
+                setQuery('');
+                setAccountFilter('all');
+                setTab('accounts');
+              }}
+            >
+              <span>{label}</span>
+              <strong>{loading || accountsError ? '—' : groupCounts[id]}</strong>
+              <small>{description}</small>
+            </button>
+          ))}
+        </div>
+        {accountsError && (
+          <p className="admin-error" role="alert">
+            Account groups could not be loaded.{' '}
+            <button
+              type="button"
+              className="admin-button"
+              disabled={changingGroupBlocked}
+              onClick={() => run('accounts', load)}
+            >
+              <RefreshCw size={16} aria-hidden="true" /> Try again
+            </button>
+          </p>
+        )}
+        {(rosterState.dirty || Object.keys(pending).length > 0) && (
+          <p className="account-roster-help">
+            Save or cancel the current changes before changing groups.
+          </p>
+        )}
+      </section>
+
       <div className="account-admin-tabs" role="group" aria-label="Accounts and members areas">
         {[
           [
@@ -283,7 +348,7 @@ export default function StaffAccess() {
             type="button"
             key={id}
             aria-pressed={tab === id}
-            disabled={Boolean(busy)}
+            disabled={Boolean(busy) || rosterState.dirty || rosterState.busy}
             onClick={() => setTab(id)}
           >
             {label}
@@ -294,6 +359,11 @@ export default function StaffAccess() {
         <div hidden={tab !== 'accounts' && tab !== 'data'}>
           <AccountRoster
             view={tab === 'data' ? 'data' : 'accounts'}
+            group={group}
+            accessRows={rows}
+            accessLoading={loading}
+            accessError={accountsError}
+            onStateChange={setRosterState}
             onManageAccess={openAccess}
             onChanged={load}
           />
@@ -301,11 +371,12 @@ export default function StaffAccess() {
       )}
       {tab === 'accounts' && !isOwner && (
         <section className="account-basic-directory">
-          <h3>Accounts</h3>
+          <h3>{groupInfo.label}</h3>
           <p>
             Open an account to manage the access you are authorised to change. Owners manage private
             account details and imports.
           </p>
+          <p>{groupInfo.description}</p>
           <label className="account-roster-search">
             <Search size={17} />
             <span className="sr-only">Find an account</span>
@@ -319,6 +390,7 @@ export default function StaffAccess() {
           {loading ? (
             <p role="status">Loading accounts…</p>
           ) : (
+            !accountsError &&
             shownRows.map((row) => (
               <article key={row.id}>
                 <span>
@@ -333,6 +405,11 @@ export default function StaffAccess() {
                 </button>
               </article>
             ))
+          )}
+          {!loading && !accountsError && !shownRows.length && (
+            <p className="account-directory-empty" role="status">
+              No accounts match this group and search.
+            </p>
           )}
         </section>
       )}
@@ -384,6 +461,7 @@ export default function StaffAccess() {
             <p>
               Staff permissions are separate from member types. Open the account you want to manage.
             </p>
+            <p>Showing: {groupInfo.label}.</p>
           </div>
           <div className="account-roster-filters">
             <label className="account-roster-search">
@@ -418,6 +496,7 @@ export default function StaffAccess() {
           {loading ? (
             <p role="status">Loading people…</p>
           ) : (
+            !accountsError &&
             shownRows.map((row) => {
               const own = row.id === user?.id;
               const editable = !own && canManageAccount(profile, row);
@@ -538,6 +617,11 @@ export default function StaffAccess() {
                 </details>
               );
             })
+          )}
+          {!loading && !accountsError && !shownRows.length && (
+            <p className="account-directory-empty" role="status">
+              No accounts match these access filters.
+            </p>
           )}
           <p className="admin-tv-help">
             People with “{PERMISSIONS.find(([id]) => id === 'users')[1]}” can grant only permissions

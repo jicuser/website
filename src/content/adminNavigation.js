@@ -12,8 +12,8 @@ export const ADMIN_GROUPS = [
 export const ADMIN_GROUP_HELP = {
   'People & accounts': 'Members, family connections, staff access and centre records.',
   'Prayer & screens': 'Timetables, downloads, TV screens and the website livestream.',
-  'Learning & programmes': 'Events, Fajr Club and Ramadan, with their published details.',
-  'Services & bookings': 'Enquiries, forms, certificates and hall bookings.',
+  'Learning & programmes': 'Events and Fajr Club, with their published details.',
+  'Services & bookings': 'Enquiries, forms, certificates, hall bookings and Ramadan bookings.',
   'Projects & fundraising': 'Building areas, the prayer hall, sponsorships and payments.',
   'Website & content': 'Pages, menus, notices, posters and public team profiles.',
 };
@@ -231,11 +231,11 @@ export const ADMIN_SECTIONS = [
   },
   {
     id: 'ramadan',
-    name: 'Ramadan',
+    name: 'Ramadan bookings',
     permission: 'ramadan',
-    group: 'Learning & programmes',
+    group: 'Services & bookings',
     description: 'Manage Iftar and Suhoor meal bookings, Daily Giving and screen displays.',
-    keywords: ['iftar', 'suhoor', 'meal', 'sponsor', 'giving', 'donations'],
+    keywords: ['iftar', 'suhoor', 'meal', 'sponsor', 'giving', 'donations', 'season', 'programme'],
   },
   {
     id: 'fajr_club',
@@ -267,7 +267,7 @@ export const ADMIN_SECTIONS = [
     permission: 'users',
     group: 'People & accounts',
     description:
-      'Review pending sign-ups, create accounts and assign access. Manage member details and imports.',
+      'Review requests and manage staff, volunteers, Madrasah, committee and member accounts.',
     keywords: [
       'users',
       'accounts',
@@ -284,6 +284,13 @@ export const ADMIN_SECTIONS = [
       'children',
       'volunteers',
       'staff',
+      'madrasah',
+      'madrassah',
+      'teachers',
+      'students',
+      'parents',
+      'committee',
+      'directory',
       'password',
       'profile',
       'export',

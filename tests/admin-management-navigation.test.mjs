@@ -1,0 +1,116 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ADMIN_SECTIONS, canUseAdminSection } from '../src/content/adminNavigation.js';
+import { adminTaskParams, findAdminTasks } from '../src/features/admin/taskNavigation.js';
+import { availableManagementShortcuts } from '../src/lib/adminQuickActions.js';
+import { hasPermission } from '../supabase/functions/_shared/access.js';
+
+test('staff home exposes account groups and Ramadan without opening a tool category', () => {
+  const shortcuts = availableManagementShortcuts(() => true);
+  assert.deepEqual(
+    shortcuts.map(({ section }) => section),
+    ['users', 'ramadan'],
+  );
+  assert.deepEqual(
+    shortcuts[0].links.map(({ title }) => title),
+    ['Pending requests', 'Staff', 'Volunteers', 'Madrasah', 'Committee', 'Members'],
+  );
+  for (const item of shortcuts) {
+    assert.ok(ADMIN_SECTIONS.some(({ id }) => id === item.section));
+    for (const link of item.links)
+      assert.deepEqual(adminTaskParams(item.section, link.options), {
+        section: item.section,
+        ...link.options,
+      });
+  }
+});
+
+test('direct management shortcuts retain the existing owner and delegated permissions', () => {
+  for (const [profile, expected] of [
+    [{ is_owner: true, permissions: [] }, ['users', 'ramadan']],
+    [{ permissions: ['users'] }, ['users']],
+    [{ permissions: ['finance'] }, ['ramadan']],
+    [{ permissions: ['fundraising'] }, ['ramadan']],
+    [{ permissions: ['tv'] }, []],
+    [{ permissions: [], has_assigned_forms: true }, []],
+    [{ is_owner: true, is_active: false }, []],
+  ]) {
+    const can = (permission) => hasPermission({ is_active: true, ...profile }, permission);
+    assert.deepEqual(
+      availableManagementShortcuts(can).map(({ section }) => section),
+      expected,
+    );
+  }
+  assert.deepEqual(availableManagementShortcuts(null), []);
+});
+
+test('account directory searches preserve group destinations and distinguish public profiles', () => {
+  for (const [query, group] of [
+    ['staff accounts', 'staff'],
+    ['volunteer accounts', 'volunteers'],
+    ['madrasah', 'madrasah'],
+    ['Madrassah accounts', 'madrasah'],
+    ['student accounts', 'madrasah'],
+    ['committee accounts', 'committee'],
+    ['manage committee accounts', 'committee'],
+    ['member directory', 'members'],
+  ]) {
+    const tasks = findAdminTasks(ADMIN_SECTIONS, () => true, query);
+    assert.equal(tasks.length, 1, query);
+    assert.deepEqual(
+      adminTaskParams(tasks[0].id, tasks[0]),
+      {
+        section: 'users',
+        view: 'accounts',
+        group,
+      },
+      query,
+    );
+    assert.deepEqual(
+      findAdminTasks(ADMIN_SECTIONS, (permission) => permission === 'team', query),
+      [],
+    );
+  }
+  for (const query of ['edit committee profile', 'edit staff profile', 'manage founder biography'])
+    assert.deepEqual(
+      findAdminTasks(ADMIN_SECTIONS, () => true, query).map(({ id }) => id),
+      ['team'],
+    );
+});
+
+test('Ramadan bookings live beside other bookings and keep the programme reachable', () => {
+  const section = ADMIN_SECTIONS.find(({ id }) => id === 'ramadan');
+  assert.equal(section.name, 'Ramadan bookings');
+  assert.equal(section.group, 'Services & bookings');
+  for (const permission of ['finance', 'fundraising'])
+    assert.equal(
+      canUseAdminSection(section, (key) =>
+        hasPermission({ is_active: true, permissions: [permission] }, key),
+      ),
+      true,
+    );
+  for (const [query, view] of [
+    ['Ramadan bookings', 'bookings'],
+    ['Iftar', 'bookings'],
+    ['Ramadan programme', 'programme'],
+  ]) {
+    const [task] = findAdminTasks(ADMIN_SECTIONS, () => true, query);
+    assert.deepEqual(adminTaskParams(task.id, task), { section: 'ramadan', view });
+  }
+});
+
+test('unknown account views and groups cannot become editor destinations', () => {
+  assert.deepEqual(
+    adminTaskParams('users', { view: 'delete', group: 'owner', url: 'https://example.invalid' }),
+    { section: 'users' },
+  );
+  assert.deepEqual(adminTaskParams('ramadan', { view: 'bookings', group: 'staff' }), {
+    section: 'ramadan',
+    view: 'bookings',
+  });
+  assert.deepEqual(adminTaskParams('users', { view: 'access', group: 'volunteers' }), {
+    section: 'users',
+    view: 'access',
+    group: 'volunteers',
+  });
+});
