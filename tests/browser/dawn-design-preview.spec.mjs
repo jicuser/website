@@ -73,6 +73,10 @@ test('the gallery keeps real desktop and phone viewports, shareable selection an
     'child-home',
   );
   await expect(preview.locator('[data-screen-id="child-home"]')).toBeVisible();
+  await page.goForward();
+  await expect(page).toHaveURL(/#home$/);
+  await expect(page.getByRole('combobox', { name: 'Screen', exact: true })).toHaveValue('home');
+  await expect(preview.locator('[data-screen-id="home"]')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -85,7 +89,8 @@ test('account filters open the selected example person and preserve nested visib
   await preview
     .getByRole('combobox', { name: 'Account type', exact: true })
     .selectOption('volunteers');
-  await expect(names.getByRole('button')).toHaveText(['Idris']);
+  await expect(names.getByRole('button')).toHaveCount(1);
+  await expect(names.getByRole('button')).toHaveAccessibleName('Idris');
   await names.getByRole('button', { name: 'Idris', exact: true }).click();
   await expect(page.getByRole('combobox', { name: 'Screen', exact: true })).toHaveValue(
     'account-details',

@@ -57,7 +57,13 @@ function choose(id, { replace = false, sampleName } = {}) {
   $('screen-search').value = '';
   renderNavigation();
   frame.title = `${next.title} — JIC screen preview`;
-  frame.src = `screen.html?screen=${encodeURIComponent(next.id)}&gallery=1${sampleName ? `&person=${encodeURIComponent(sampleName)}` : ''}`;
+  const screenUrl = new URL(
+    `screen.html?screen=${encodeURIComponent(next.id)}&gallery=1${sampleName ? `&person=${encodeURIComponent(sampleName)}` : ''}`,
+    location.href,
+  );
+  // Keep navigation history in the gallery; iframe entries otherwise consume Back/Forward.
+  if (frame.contentWindow) frame.contentWindow.location.replace(screenUrl.href);
+  else frame.src = screenUrl.href;
   if (focusArea)
     document.querySelector(`[data-area="${focusArea}"]`)?.focus({ preventScroll: true });
   else if (focusScreen)
