@@ -82,7 +82,7 @@ for (const width of [320, 390, 1280]) {
     await page.getByRole('button', { name: 'All tools', exact: true }).click();
     await areas.getByRole('button', { name: 'Learning & events', exact: true }).click();
     await expect(
-      page.locator('.admin-tool-list').getByRole('button', { name: 'Fajr Club', exact: true }),
+      page.locator('.admin-tool-list').getByRole('button', { name: 'Rijal ul Fajir', exact: true }),
     ).toBeVisible();
     await page.getByRole('button', { name: 'All tools', exact: true }).click();
     await expect(

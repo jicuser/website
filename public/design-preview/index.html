@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta
+      name="description"
+      content="An interactive design preview for the JIC website, member accounts and admin."
+    />
+    <title>JIC · A calmer, connected website</title>
+    <link rel="icon" href="../icons/jic-icon.svg" />
+    <link rel="stylesheet" href="gallery.css" />
+  </head>
+  <body>
+    <a href="#preview" class="skip">Skip to screen preview</a>
+    <header class="gallery-top">
+      <div class="brand">
+        <img src="logo.svg" alt="Jamatia Islamic Centre" /><span>DESIGN STUDIO</span>
+      </div>
+      <p class="preview-note"><span></span>Design preview · example content</p>
+      <button class="quiet" id="coverage-toggle" type="button">
+        Page coverage <span aria-hidden="true">↗</span>
+      </button>
+    </header>
+    <div class="gallery-intro">
+      <div>
+        <p class="kicker">ONE FAMILIAR FEEL. A CLEARER NEXT STEP.</p>
+        <h1>A calmer, connected JIC.</h1>
+      </div>
+      <p>The warmth of Rijal ul Fajir, refined for the website, members and staff.</p>
+    </div>
+    <nav class="area-tabs" aria-label="Preview area"></nav>
+    <div class="workbench">
+      <aside class="sidebar" aria-label="Preview screens">
+        <label class="search-label"
+          >Find a screen<input
+            type="search"
+            id="screen-search"
+            placeholder="Try bookings, children, accounts…"
+        /></label>
+        <div id="screen-list"></div>
+      </aside>
+      <main class="studio" id="preview">
+        <div class="screen-toolbar">
+          <div class="screen-choice">
+            <label for="screen-picker">Screen</label
+            ><select id="screen-picker"></select>
+          </div>
+          <div class="device-switch" role="group" aria-label="Preview size">
+            <button type="button" data-device="desktop" aria-pressed="true">Desktop</button
+            ><button type="button" data-device="phone" aria-pressed="false">Phone</button>
+          </div>
+          <button type="button" id="copy-link" class="quiet">Copy preview link</button>
+        </div>
+        <div class="canvas" id="canvas">
+          <div class="frame" id="frame">
+            <div class="viewport-shell" id="viewport-shell">
+              <iframe
+                title="JIC screen preview"
+                id="screen-frame"
+                src="screen.html?screen=home"
+              ></iframe>
+            </div>
+          </div>
+        </div>
+        <div class="screen-description">
+          <span class="screen-index" id="screen-index"></span>
+          <p id="screen-description"></p>
+          <button type="button" id="next-screen" class="next">
+            Next screen <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </main>
+    </div>
+    <dialog id="coverage-dialog" aria-labelledby="coverage-title">
+      <div class="dialog-heading">
+        <div>
+          <p class="kicker">COMPLETE PAGE MAP</p>
+          <h2 id="coverage-title">Every area has a place.</h2>
+        </div>
+        <button type="button" id="close-coverage" class="quiet">
+          Close <span aria-hidden="true">×</span>
+        </button>
+      </div>
+      <p class="dialog-intro">
+        These are proposed layouts. Related pages share a design family; account access, live
+        bookings and payments are not changed by this preview.
+      </p>
+      <div id="coverage-list"></div>
+    </dialog>
+    <div class="gallery-toast" id="gallery-toast" role="status" aria-live="polite"></div>
+    <script type="module" src="gallery.js"></script>
+  </body>
+</html>

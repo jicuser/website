@@ -1,3 +1,5 @@
+import { FAJR_CLUB_NAME } from '../features/fajr-club/model.js';
+
 /** Shared labels, permissions and purposes for the staff dashboard and navigation. */
 export const ADMIN_GROUPS = [
   'Workspace',
@@ -12,7 +14,7 @@ export const ADMIN_GROUPS = [
 export const ADMIN_GROUP_HELP = {
   'People & accounts': 'Accounts, access and family connections.',
   'Prayer & screens': 'Timetables, TV screens and livestreams.',
-  'Learning & events': 'Madrasah, classes, events and Fajr Club.',
+  'Learning & events': `Madrasah, classes, events and ${FAJR_CLUB_NAME}.`,
   'Bookings & requests': 'Hall bookings, Ramadan and forms.',
   'Finance & fundraising': 'Invoices, payments and appeals.',
   'Website & content': 'Pages, menus, posters and updates.',
@@ -239,11 +241,22 @@ export const ADMIN_SECTIONS = [
   },
   {
     id: 'fajr_club',
-    name: 'Fajr Club',
+    name: FAJR_CLUB_NAME,
     permission: 'content',
     group: 'Learning & events',
     description: 'Set holiday Fajr mornings, children’s breakfast and donation details.',
-    keywords: ['fajr', 'morning', 'holiday', 'parents', 'children', 'breakfast', 'donation'],
+    keywords: [
+      'rijal',
+      'fajr',
+      'fajir',
+      'fajr club',
+      'morning',
+      'holiday',
+      'parents',
+      'children',
+      'breakfast',
+      'donation',
+    ],
   },
   {
     id: 'finance',

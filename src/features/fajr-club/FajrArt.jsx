@@ -1,5 +1,5 @@
 import React, { useId } from 'react';
-import { FAJR_BADGES } from './model';
+import { FAJR_BADGES, FAJR_CLUB_NAME } from './model';
 
 export function DawnArt() {
   const id = useId().replace(/:/g, '');
@@ -100,7 +100,7 @@ export function fajrBadgeSvg(badgeId) {
     star: '<path d="m300 164 29 51 58-5-23 53 23 54-58-5-29 50-29-50-58 5 23-54-23-53 58 5Z"/><path d="m275 264 18 19 34-40"/>',
     arch: '<path d="M224 326V244c0-38 39-57 76-87 37 30 76 49 76 87v82H224Z"/><path d="M245 326v-80c0-24 28-41 55-62 27 21 55 38 55 62v80M269 292l20 20 43-50"/>',
   };
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="800" viewBox="0 0 600 667"><rect width="600" height="667" rx="32" fill="#123943"/><circle cx="300" cy="265" r="174" fill="${badge.colour}" fill-opacity=".12"/><path d="M300 58 354 95 419 97 446 156 496 198 480 263 496 328 446 370 419 429 354 431 300 468 246 431 181 429 154 370 104 328 120 263 104 198 154 156 181 97 246 95Z" fill="#123943" stroke="${badge.colour}" stroke-width="3"/><circle cx="300" cy="263" r="139" stroke="${badge.colour}" stroke-opacity=".35" stroke-dasharray="2 10" fill="none"/><g stroke="${badge.colour}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">${icons[badge.kind]}</g><text x="300" y="511" text-anchor="middle" fill="#fff8ec" font-family="Georgia,serif" font-size="40">${badge.title}</text><text x="300" y="551" text-anchor="middle" fill="${badge.colour}" font-family="Arial,sans-serif" font-size="20">${badge.caption}</text><path d="M232 578h136" stroke="#8dabae" stroke-opacity=".5"/><text x="300" y="611" text-anchor="middle" fill="#c6d7d8" font-family="Arial,sans-serif" font-size="15" letter-spacing="2">JIC · FAJR CLUB</text><text x="300" y="636" text-anchor="middle" fill="#a9c4c6" font-family="Arial,sans-serif" font-size="12">A personal learning journey</text></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="800" viewBox="0 0 600 667"><rect width="600" height="667" rx="32" fill="#123943"/><circle cx="300" cy="265" r="174" fill="${badge.colour}" fill-opacity=".12"/><path d="M300 58 354 95 419 97 446 156 496 198 480 263 496 328 446 370 419 429 354 431 300 468 246 431 181 429 154 370 104 328 120 263 104 198 154 156 181 97 246 95Z" fill="#123943" stroke="${badge.colour}" stroke-width="3"/><circle cx="300" cy="263" r="139" stroke="${badge.colour}" stroke-opacity=".35" stroke-dasharray="2 10" fill="none"/><g stroke="${badge.colour}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">${icons[badge.kind]}</g><text x="300" y="511" text-anchor="middle" fill="#fff8ec" font-family="Georgia,serif" font-size="40">${badge.title}</text><text x="300" y="551" text-anchor="middle" fill="${badge.colour}" font-family="Arial,sans-serif" font-size="20">${badge.caption}</text><path d="M232 578h136" stroke="#8dabae" stroke-opacity=".5"/><text x="300" y="611" text-anchor="middle" fill="#c6d7d8" font-family="Arial,sans-serif" font-size="15" letter-spacing="2">JIC · ${FAJR_CLUB_NAME.toUpperCase()}</text><text x="300" y="636" text-anchor="middle" fill="#a9c4c6" font-family="Arial,sans-serif" font-size="12">A personal learning journey</text></svg>`;
 }
 
 export function BadgeArt({ id, className = '' }) {
@@ -109,7 +109,7 @@ export function BadgeArt({ id, className = '' }) {
     <img
       className={`fajr-badge-art ${className}`}
       src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(fajrBadgeSvg(id))}`}
-      alt={`${badge?.title || 'Fajr Club'} badge`}
+      alt={`${badge?.title || FAJR_CLUB_NAME} badge`}
       width="360"
       height="400"
       loading="lazy"
@@ -123,7 +123,7 @@ export function downloadFajrBadge(id) {
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = `jic-fajr-club-${id}.svg`;
+  anchor.download = `jic-rijal-ul-fajir-${id}.svg`;
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
@@ -148,9 +148,9 @@ export async function shareFajrBadge(id) {
       canvas.getContext('2d').drawImage(img, 0, 0);
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
       if (blob) {
-        const file = new File([blob], `jic-fajr-club-${id}.png`, { type: 'image/png' });
+        const file = new File([blob], `jic-rijal-ul-fajir-${id}.png`, { type: 'image/png' });
         if (navigator.canShare({ files: [file] })) {
-          await navigator.share({ title: `${badge.title} · JIC Fajr Club`, files: [file] });
+          await navigator.share({ title: `${badge.title} · JIC ${FAJR_CLUB_NAME}`, files: [file] });
           return 'Badge shared.';
         }
       }

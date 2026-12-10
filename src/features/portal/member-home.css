@@ -170,6 +170,20 @@
 .member-fajr-card p {
   color: #40585e;
 }
+.member-fajr-card .member-eyebrow {
+  margin-top: 1rem;
+  margin-bottom: 0.25rem;
+  color: #765223;
+  font-size: 0.75rem;
+}
+.member-today-grid .member-fajr-card h3 {
+  margin-top: 0.5rem;
+}
+.member-fajr-card .member-fajr-membership {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  margin-bottom: 0;
+}
 .member-badge-summary {
   display: flex;
   align-items: center;
@@ -424,6 +438,41 @@
   border-radius: 16px;
   padding: 1.25rem;
 }
+.member-rijal-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  padding: 1.5rem;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 100% 100%, #306371, transparent 65%), #123943;
+  color: #fff4df;
+}
+.member-rijal-heading > div {
+  flex: 1 1 24rem;
+}
+.member-rijal-heading h2 {
+  margin-bottom: 0.75rem;
+  color: #fff4df;
+}
+.member-rijal-heading .member-eyebrow {
+  color: #e8c58d;
+}
+.member-rijal-heading p:last-child {
+  margin-bottom: 0;
+  color: #d5e5df;
+  max-width: 62ch;
+  font-size: 0.9375rem;
+}
+.member-rijal-holiday-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #f3d3a0;
+  text-underline-offset: 4px;
+  font-size: 0.9375rem;
+}
 .member-plan-fieldset {
   border: 0;
   padding: 0;
@@ -498,6 +547,9 @@
   }
   .member-hub .member-fajr-plan {
     padding: 0.75rem;
+  }
+  .member-rijal-heading {
+    padding: 1.2rem;
   }
   .member-hub .fajr-badge-grid {
     grid-template-columns: 1fr;

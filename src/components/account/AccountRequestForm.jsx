@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Check, KeyRound, ShieldCheck, UserPlus } from 'lucide-react';
 import HumanCheck from '@/components/HumanCheck';
 import { supabase } from '@/lib/supabaseClient';
+import { FAJR_CLUB_NAME } from '@/features/fajr-club/model';
 import {
   ACCOUNT_REQUEST_ROLES,
   ACCOUNT_REQUEST_FEATURES,
@@ -139,16 +140,22 @@ export default function AccountRequestForm({
               autoComplete="email"
               maxLength={254}
               required
+              aria-describedby="member-request-email-guidance"
               value={form.email}
               onChange={(event) => change('email', event.target.value)}
             />
           </label>
         </div>
+        <p id="member-request-email-guidance" className="workspace-meta">
+          Each member needs a separate sign-in email, which a parent or guardian can manage for a
+          child. Using an existing account’s email will not create another account.
+        </p>
         <label className="workspace-field">
           <span>How are you connected to JIC?</span>
           <select
             name="requested_role"
             required
+            aria-describedby="member-request-type-guidance"
             value={form.requested_role}
             onChange={(event) => change('requested_role', event.target.value)}
           >
@@ -159,6 +166,10 @@ export default function AccountRequestForm({
             ))}
           </select>
         </label>
+        <p id="member-request-type-guidance" className="workspace-meta">
+          Choose Community member for {FAJR_CLUB_NAME} and personal plans, for adults or children. A
+          madrasah place is not required.
+        </p>
         <details className="account-request-options">
           <summary>
             Tell us what you need <span>Optional</span>

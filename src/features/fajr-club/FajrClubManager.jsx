@@ -9,6 +9,7 @@ import { Field, Notice } from '@/features/operations/shared';
 import { isPageVisible } from '@/lib/pageVisibility';
 import {
   FAJR_CLUB_CONFIG_KEY,
+  FAJR_CLUB_NAME,
   FAJR_CLUB_PATH,
   readFajrClubConfig,
   validateFajrClubConfig,
@@ -65,7 +66,7 @@ export default function FajrClubManager() {
       .catch(() => {
         if (active)
           setLoadError(
-            'The saved Fajr Club page could not be loaded. Reload before making changes.',
+            `The saved ${FAJR_CLUB_NAME} page could not be loaded. Reload before making changes.`,
           );
       })
       .finally(() => {
@@ -82,7 +83,7 @@ export default function FajrClubManager() {
     if (!allowed) throw new Error('Website content permission is required.');
     if (loading || loadError) throw new Error('Load the saved page before saving.');
     if (!dirty) return;
-    if (lock.current) throw new Error('Fajr Club is already saving.');
+    if (lock.current) throw new Error(`${FAJR_CLUB_NAME} is already saving.`);
     const submitted = draft;
     const clean = validateFajrClubConfig(submitted);
     lock.current = true;
@@ -94,7 +95,7 @@ export default function FajrClubManager() {
       if (mounted.current) {
         setSaved(clean);
         setDraft((current) => (current === submitted ? clean : current));
-        setMessage('Fajr Club saved. The website now uses these settings.');
+        setMessage(`${FAJR_CLUB_NAME} saved. The website now uses these settings.`);
       }
       window.dispatchEvent(new Event('jic-content-updated'));
     } finally {
@@ -102,7 +103,12 @@ export default function FajrClubManager() {
       if (mounted.current) setSaving(false);
     }
   }, [allowed, loading, loadError, dirty, draft, saveContent]);
-  useRegisterAdminSave(save, allowed && dirty && !loading && !loadError, 'Save Fajr Club', saving);
+  useRegisterAdminSave(
+    save,
+    allowed && dirty && !loading && !loadError,
+    `Save ${FAJR_CLUB_NAME}`,
+    saving,
+  );
   function change(key, value) {
     setDraft((current) => ({ ...current, [key]: value }));
     setError('');
@@ -113,7 +119,7 @@ export default function FajrClubManager() {
     setError('');
     setMessage('');
   }
-  if (!allowed) return <p>Website content access is required to manage Fajr Club.</p>;
+  if (!allowed) return <p>Website content access is required to manage {FAJR_CLUB_NAME}.</p>;
   return (
     <section className="fajr-manager" aria-labelledby="fajr-manager-title">
       <header className="fajr-manager-heading">
@@ -122,7 +128,7 @@ export default function FajrClubManager() {
             <Sunrise size={17} />
             HOLIDAY MORNINGS
           </p>
-          <h2 id="fajr-manager-title">Fajr Club</h2>
+          <h2 id="fajr-manager-title">{FAJR_CLUB_NAME}</h2>
           <p>Set the holiday mornings, children’s breakfast and support details.</p>
         </div>
         <Link
@@ -135,7 +141,7 @@ export default function FajrClubManager() {
           <ArrowUpRight size={16} />
         </Link>
       </header>
-      {loading && <p role="status">Loading Fajr Club settings…</p>}
+      {loading && <p role="status">Loading {FAJR_CLUB_NAME} settings…</p>}
       {loadError && (
         <div role="alert" className="ops-notice ops-error">
           {loadError}
@@ -154,7 +160,7 @@ export default function FajrClubManager() {
           disabled={loading || saving || Boolean(loadError)}
           className="fajr-manager-fields"
         >
-          <legend className="sr-only">Fajr Club content</legend>
+          <legend className="sr-only">{FAJR_CLUB_NAME} content</legend>
           <section className="fajr-manager-section" aria-labelledby="fajr-holidays-heading">
             <div>
               <h3 id="fajr-holidays-heading">Holiday mornings</h3>
@@ -178,7 +184,7 @@ export default function FajrClubManager() {
                   <input
                     value={draft.event.title}
                     maxLength={120}
-                    placeholder="Holiday Fajr Club"
+                    placeholder={FAJR_CLUB_NAME}
                     onChange={(event) => changeEvent('title', event.target.value)}
                   />
                 </Field>
@@ -326,11 +332,13 @@ export default function FajrClubManager() {
               className="ops-button"
               disabled={!dirty}
               onClick={() =>
-                save().catch((failure) => setError(failure.message || 'Could not save Fajr Club.'))
+                save().catch((failure) =>
+                  setError(failure.message || `Could not save ${FAJR_CLUB_NAME}.`),
+                )
               }
             >
               <Save size={17} />
-              {saving ? 'Saving…' : 'Save Fajr Club'}
+              {saving ? 'Saving…' : `Save ${FAJR_CLUB_NAME}`}
             </button>
             <span>{dirty ? 'Unsaved changes' : 'Up to date'}</span>
           </div>
@@ -339,7 +347,7 @@ export default function FajrClubManager() {
           <div className="fajr-manager-preview-art">
             <DawnArt />
           </div>
-          <span className="fajr-eyebrow">JIC · FAJR CLUB</span>
+          <span className="fajr-eyebrow">JIC · {FAJR_CLUB_NAME}</span>
           <h3>{draft.title}</h3>
           <p>{draft.introduction}</p>
           <small>Welcome preview</small>

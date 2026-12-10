@@ -19,6 +19,8 @@ import { isPageVisible } from '@/lib/pageVisibility';
 import QuranReadingPlan from '@/components/worship/QuranReadingPlan';
 import { FajrJourney, FajrLearning, FajrBadges } from '@/features/fajr-club/FajrClubPage';
 import {
+  FAJR_CLUB_NAME,
+  FAJR_CLUB_PATH,
   londonFajrDate,
   normaliseFajrProgress,
   updateFajrProgress,
@@ -84,7 +86,7 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
   const isChild = age === 'child';
   const planViews = [
     ['quran', 'Qur’an'],
-    ['fajr', 'Fajr Club'],
+    ['fajr', FAJR_CLUB_NAME],
     ...(!isChild ? [['qada', 'Qada prayers']] : []),
   ].filter(([id]) => visible(`personal.${id}`));
   const firstPlan = planViews[0]?.[0];
@@ -285,7 +287,8 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
               {visible('personal.fajr') && (
                 <article className="member-fajr-card">
                   <Sunrise size={31} />
-                  <h3>A brighter start.</h3>
+                  <p className="member-eyebrow">Your morning progress</p>
+                  <h3>{FAJR_CLUB_NAME}</h3>
                   <p>
                     {journey.loading
                       ? 'Loading your saved Fajr progress…'
@@ -293,7 +296,10 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
                         ? 'Open your journey to reload your saved progress.'
                         : fajr.days.length
                           ? `${fajr.days.length} daily steps saved. Your progress stays with you.`
-                          : 'Learn a little, build a morning routine and collect your first badge.'}
+                          : 'Save a small step, build a morning routine and collect your first badge.'}
+                  </p>
+                  <p className="member-fajr-membership">
+                    For adults and children. No madrasah enrolment needed.
                   </p>
                   {!journey.loading && !journey.error && (
                     <span className="member-badge-summary">
@@ -302,7 +308,7 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
                     </span>
                   )}
                   <button type="button" onClick={() => go('fajr')}>
-                    My Fajr journey
+                    Open {FAJR_CLUB_NAME}
                   </button>
                 </article>
               )}
@@ -408,14 +414,24 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
       )}
       {view === 'fajr' && (
         <div className="fajr-club-page member-fajr-plan">
+          <header className="member-rijal-heading">
+            <div>
+              <p className="member-eyebrow">Your own progress</p>
+              <h2>{FAJR_CLUB_NAME}</h2>
+              <p>
+                A little learning, a morning routine and progress to keep. Every member can take
+                part, including children who do not attend the madrasah.
+              </p>
+            </div>
+            <Link className="member-rijal-holiday-link" to={FAJR_CLUB_PATH}>
+              Holiday mornings at JIC
+            </Link>
+          </header>
           <fieldset disabled={!canSave} className="member-plan-fieldset">
             <FajrJourney key={subject} controller={fajrController} />
             <FajrLearning key={`learn:${subject}`} controller={fajrController} />
           </fieldset>
           <FajrBadges key={`badges:${subject}`} controller={fajrController} />
-          <Link className="member-text-button" to="/fajr-club">
-            Fajr Club times and community page
-          </Link>
         </div>
       )}
       {view === 'qada' &&
@@ -550,6 +566,12 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
               Choose an age group to tailor the personal area. This preference does not change
               account permissions or approved membership.
             </p>
+            {subject === 'self' && (
+              <p className="member-note">
+                Children can have their own member account and personal plans without a madrasah
+                place. A parent or guardian can help them get started.
+              </p>
+            )}
             <label className="member-age-label">
               Age group
               <select
@@ -573,8 +595,8 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
           <div className="member-panel">
             <h3>Family connections</h3>
             <p>
-              Children linked by the centre appear in the profile selector. Their plans stay
-              separate from yours.
+              Each member keeps their own progress. Learning profiles linked by the centre appear in
+              the profile selector, with their plans separate from yours.
             </p>
             {home.family.length || linkedAccounts.length ? (
               <ul className="member-family-list">

@@ -10,6 +10,7 @@ import useLearningAccess from '@/features/learning/useLearningAccess';
 import { AdminSaveProvider } from '@/context/AdminSaveContext';
 import { canViewAccountFeature, canViewAccountSection } from '@/features/access/accountExperience';
 import AccountSectionGate from '@/features/access/AccountSectionGate';
+import { FAJR_CLUB_NAME } from '@/features/fajr-club/model';
 const LearningPortal = lazy(() => import('@/features/learning/LearningPortal'));
 const MemberForms = lazy(() => import('@/components/workspace/CustomFormsWorkspace'));
 const learningTabs = new Set(['learning', 'family', 'fees', 'manage', 'admissions']);
@@ -74,15 +75,17 @@ export default function CommunityPortalPage() {
                   <span>
                     <strong>Qur’an & personal goals</strong>
                     <small>
-                      Continue reading, collect Fajr badges and keep private prayer plans.
+                      Continue reading, track {FAJR_CLUB_NAME} progress and keep private plans.
                     </small>
                   </span>
                 </li>
                 <li>
                   <Users aria-hidden="true" />
                   <span>
-                    <strong>Family & learning</strong>
-                    <small>Linked children, classes and published progress.</small>
+                    <strong>Adults & children</strong>
+                    <small>
+                      Children can have their own member account. No madrasah enrolment needed.
+                    </small>
                   </span>
                 </li>
                 <li>

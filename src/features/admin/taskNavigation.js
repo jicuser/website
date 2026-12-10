@@ -60,7 +60,11 @@ const ACTION_INTENTS = [
       /\b(assign|assigned|anonymous|anonymity|sponsor|sponsorship|funded)\b.*\b(space|spaces)\b|\b(prayer space|prayer spaces)\b.*\b(assign|assigned|anonymous|sponsor|sponsorship|funded)\b/,
   },
   { id: 'prayer_space', pattern: /\b(prayer space|prayer spaces|appeal|landing page)\b/ },
-  { id: 'fajr_club', pattern: /\b(fajr club|fajar club|fajir club|fajr campaign|fajr journey)\b/ },
+  {
+    id: 'fajr_club',
+    pattern:
+      /\b(rijal ul fajir|rijal ul fajr|rijal|fajr club|fajar club|fajir club|fajr campaign|fajr journey)\b/,
+  },
   {
     id: 'prayer',
     view: 'design',

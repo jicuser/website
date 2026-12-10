@@ -1,5 +1,6 @@
 import { normalizeClock } from '../../lib/clockTime.js';
 
+export const FAJR_CLUB_NAME = 'Rijal ul Fajir';
 export const FAJR_CLUB_CONFIG_KEY = 'fajr_club_page';
 export const FAJR_PROGRESS_KEY = 'jic.fajr-club.progress.v1';
 export const FAJR_PROGRESS_SCHEMA_VERSION = 1;
@@ -7,8 +8,7 @@ export const FAJR_CLUB_PATH = '/fajr-club';
 
 export const DEFAULT_FAJR_CLUB = {
   title: 'Fajr together this holiday.',
-  introduction:
-    'A simple holiday Fajr Club for children and their parents. Join the jama’ah at Jamatia Islamic Centre, then stay for a simple breakfast for the children.',
+  introduction: `${FAJR_CLUB_NAME} brings children and their parents together for Fajr during the school holidays. Join the jama’ah at Jamatia Islamic Centre, then stay for a simple breakfast for the children.`,
   communityTitle: 'Come with your child.',
   communityText:
     'During the school holidays, families are invited to join Fajr together at the masjid. Children attend with a parent or guardian, who stays with them throughout.',

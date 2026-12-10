@@ -105,6 +105,7 @@ function fajr({ user = null, loading = false, days = [], config = {} } = {}) {
 
 test('Fajr opens holiday dates and children’s breakfast details without an account', () => {
   const guest = fajr();
+  assert.match(text(guest[0]), /Rijal ul Fajir/);
   const main = guest.find((node) => node.props?.className === 'fajr-button fajr-button-gold');
   assert.equal(text(main), 'See holiday dates');
   assert.equal(main.props.href, '#fajr-mornings');
@@ -273,6 +274,8 @@ test('Fajr is findable in the existing Hub group and obeys both page and group v
     false,
   );
   for (const [query, path] of [
+    ['Rijal ul Fajir', '/fajr-club'],
+    ['Fajr Club', '/fajr-club'],
     ['family morning', '/fajr-club'],
     ['ramadan reading plan', '/ramadan'],
     ['prayer space sponsorship', '/fund-a-prayer-space'],

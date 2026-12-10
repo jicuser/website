@@ -17,13 +17,13 @@ async function openClub(page, config = {}) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const state = await sitewideFixture(page, {
     content: {
-      fajr_club_page: JSON.stringify({ title: 'Holiday Fajr Club', ...config }),
+      fajr_club_page: JSON.stringify({ title: 'Holiday Rijal ul Fajir', ...config }),
     },
   });
   await page.goto('/fajr-club');
   const club = page.locator('.fajr-club-page');
   // Wait for saved content so negative checks cannot pass against the initial defaults.
-  await expect(club.getByRole('heading', { level: 1 })).toHaveText('Holiday Fajr Club');
+  await expect(club.getByRole('heading', { level: 1 })).toHaveText('Holiday Rijal ul Fajir');
   return { club, state };
 }
 

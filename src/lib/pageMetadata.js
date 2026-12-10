@@ -72,6 +72,8 @@ const descriptions = {
     'Find Madrassah classes, enrolment and information for parents at Jamatia Islamic Centre, Birmingham.',
   '/youth':
     'Explore youth activities, Islamic learning and ways to get involved at Jamatia Islamic Centre.',
+  '/fajr-club':
+    'School-holiday Fajr mornings for children with their parents at Jamatia Islamic Centre, followed by a simple breakfast for the children. Find announced dates and ways to help.',
   '/donate':
     'Find ways to donate and support the worship, learning and community work of Jamatia Islamic Centre.',
   '/get-involved':

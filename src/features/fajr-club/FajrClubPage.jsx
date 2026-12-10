@@ -23,6 +23,7 @@ import { displayTime } from '@/lib/timetable';
 import {
   FAJR_BADGES,
   FAJR_CLUB_CONFIG_KEY,
+  FAJR_CLUB_NAME,
   FAJR_CLUB_PATH,
   FAJR_LESSONS,
   earnedFajrBadges,
@@ -49,7 +50,7 @@ export function FajrJourney({ controller }) {
     >
       <div className="fajr-section-heading">
         <div>
-          <p className="fajr-eyebrow">YOUR FAJR JOURNEY</p>
+          <p className="fajr-eyebrow">{FAJR_CLUB_NAME} · MY PROGRESS</p>
           <h2 id="fajr-journey-title">
             Start a habit.
             <br />
@@ -412,14 +413,14 @@ export default function FajrClubPage() {
     try {
       if (navigator.share) {
         await navigator.share({
-          title: 'Fajr Club · Jamatia Islamic Centre',
+          title: `${FAJR_CLUB_NAME} · Jamatia Islamic Centre`,
           text: 'School-holiday Fajr mornings for children and their parents at JIC.',
           url: pageUrl,
         });
         return;
       }
       await navigator.clipboard.writeText(pageUrl);
-      setShareMessage('Fajr Club link copied.');
+      setShareMessage(`${FAJR_CLUB_NAME} link copied.`);
     } catch (error) {
       if (error?.name !== 'AbortError') {
         setShowLink(true);
@@ -433,7 +434,7 @@ export default function FajrClubPage() {
         <div className="fajr-hero-top">
           <span className="fajr-eyebrow">
             <Sunrise size={19} />
-            JIC · FAJR CLUB
+            JIC · {FAJR_CLUB_NAME}
           </span>
           {can('content') && (
             <Link to="/admin?section=fajr_club" className="fajr-manage">
@@ -470,7 +471,7 @@ export default function FajrClubPage() {
             </p>
             {showLink && (
               <label className="fajr-copy-link">
-                Fajr Club link
+                {FAJR_CLUB_NAME} link
                 <input readOnly value={pageUrl} onFocus={(event) => event.target.select()} />
               </label>
             )}
@@ -595,7 +596,9 @@ export default function FajrClubPage() {
               <>
                 <span className="fajr-eyebrow">NEXT SCHOOL HOLIDAYS</span>
                 <h3 id="fajr-dates-title">Dates to be confirmed</h3>
-                <p>The next Fajr Club mornings will appear here once the dates are confirmed.</p>
+                <p>
+                  The next {FAJR_CLUB_NAME} mornings will appear here once the dates are confirmed.
+                </p>
                 <p>Children’s breakfasts take place on announced club mornings only.</p>
               </>
             )}

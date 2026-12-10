@@ -71,6 +71,8 @@ test('floor layout, Fajr Club and member imports resolve to their own permitted 
   for (const [query, id, tab] of [
     ['move pillars', 'prayer_space', 'layout'],
     ['edit floor plan', 'prayer_space', 'layout'],
+    ['Rijal ul Fajir', 'fajr_club', undefined],
+    ['edit rijal ul fajr', 'fajr_club', undefined],
     ['Fajr Club', 'fajr_club', undefined],
     ['edit fajir club', 'fajr_club', undefined],
     ['export member CSV', 'users', undefined],

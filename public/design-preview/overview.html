@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>JIC · Design overview</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f2ede4;
+        color: #163b44;
+        font-family: Arial, sans-serif;
+      }
+      main {
+        max-width: 1350px;
+        margin: auto;
+        padding: 34px 30px 30px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        gap: 28px;
+        align-items: end;
+        margin-bottom: 28px;
+      }
+      .kicker {
+        margin: 0 0 12px;
+        color: #735326;
+        letter-spacing: 0.14em;
+        font-size: 10px;
+        text-transform: uppercase;
+        font-weight: 700;
+      }
+      h1 {
+        margin: 0 0 10px;
+        font:
+          40px/1.1 Georgia,
+          serif;
+        letter-spacing: -0.04em;
+      }
+      header p:last-child {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.6;
+        color: #576b6b;
+      }
+      .all-designs {
+        flex-shrink: 0;
+        padding: 13px 18px;
+        min-height: 44px;
+        border-radius: 8px;
+        color: #fff5e5;
+        background: #163b44;
+        text-decoration: none;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .screens {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 24px;
+      }
+      article {
+        min-width: 0;
+      }
+      .caption {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 13px;
+      }
+      h2 {
+        font-size: 16px;
+        font-weight: 600;
+        margin: 0;
+      }
+      .caption a {
+        font-size: 11px;
+        color: #52696d;
+        text-underline-offset: 3px;
+        min-height: 32px;
+        display: inline-flex;
+        align-items: center;
+      }
+      .phone {
+        border: 1px solid #bdc8c4;
+        border-radius: 24px;
+        overflow: hidden;
+        background: #fff;
+        box-shadow: 0 14px 30px #173c4320;
+        padding: 7px;
+      }
+      iframe {
+        display: block;
+        width: 100%;
+        height: 800px;
+        border: 0;
+        border-radius: 18px;
+        background: #fbf7f0;
+      }
+      .note {
+        font-size: 11px;
+        line-height: 1.6;
+        color: #5d7071;
+        margin: 13px 4px 0;
+      }
+      footer {
+        margin: 24px 0 0;
+        font-size: 10px;
+        color: #647778;
+        text-align: center;
+      }
+      a:focus-visible {
+        outline: 3px solid #9c742f;
+        outline-offset: 4px;
+      }
+      @media (max-width: 850px) {
+        .screens {
+          grid-template-columns: 1fr;
+          max-width: 420px;
+          margin: auto;
+          gap: 30px;
+        }
+        header {
+          align-items: start;
+          flex-direction: column;
+        }
+        main {
+          padding: 25px 20px;
+        }
+        h1 {
+          font-size: 34px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <p class="kicker">Jamatia Islamic Centre · Design preview · example content</p>
+          <h1>A familiar feel across JIC.</h1>
+          <p>
+            The warmth of Rijal ul Fajir, carried into the public website, members’ accounts and
+            admin.
+          </p>
+        </div>
+        <a class="all-designs" href="index.html">Explore all designs →</a>
+      </header>
+      <div class="screens">
+        <article>
+          <div class="caption">
+            <h2>Public website</h2>
+            <a href="index.html#home">Open design ↗</a>
+          </div>
+          <div class="phone">
+            <iframe src="screen.html?screen=home" title="Public homepage design"></iframe>
+          </div>
+          <p class="note">
+            Prayer times first, followed by a few clear ways to find what you need.
+          </p>
+        </article>
+        <article>
+          <div class="caption">
+            <h2>A child’s member account</h2>
+            <a href="index.html#child-home">Open design ↗</a>
+          </div>
+          <div class="phone">
+            <iframe
+              src="screen.html?screen=child-home"
+              title="Child member homepage design"
+            ></iframe>
+          </div>
+          <p class="note">
+            Their own progress and a simple next step, without needing a madrasah place.
+          </p>
+        </article>
+        <article>
+          <div class="caption">
+            <h2>Admin accounts</h2>
+            <a href="index.html#accounts">Open design ↗</a>
+          </div>
+          <div class="phone">
+            <iframe
+              src="screen.html?screen=accounts"
+              title="Admin accounts directory design"
+            ></iframe>
+          </div>
+          <p class="note">
+            One names list. Filter, select a person, then open the settings you need.
+          </p>
+        </article>
+      </div>
+      <footer>
+        These are proposed layouts with example content. Preview controls do not change live
+        accounts or records.
+      </footer>
+    </main>
+  </body>
+</html>

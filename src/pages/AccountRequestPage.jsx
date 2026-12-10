@@ -18,6 +18,10 @@ export default function AccountRequestPage() {
               Tell us what you need. If your request is approved, an admin will create your account
               and choose the access you need.
             </p>
+            <p className="workspace-meta">
+              Member accounts are available for adults and children, including children who do not
+              attend the madrasah. A parent or guardian should help with a child’s request.
+            </p>
           </div>
           <Link to="/portal">Already have an account? Sign in</Link>
         </header>

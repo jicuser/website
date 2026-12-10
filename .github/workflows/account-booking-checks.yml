@@ -1,9 +1,11 @@
-name: Accounts, Ramadan and holiday Fajr
+name: Accounts, bookings and Rijal ul Fajir
 
 on:
   pull_request:
     branches: [main]
     paths:
+      - 'public/design-preview/**'
+      - 'src/content/**'
       - 'src/components/admin/**'
       - 'src/components/account/**'
       - 'src/components/workspace/**'
@@ -31,6 +33,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'public/design-preview/**'
+      - 'src/content/**'
       - 'src/components/admin/**'
       - 'src/components/account/**'
       - 'src/components/workspace/**'
@@ -81,11 +85,15 @@ jobs:
               tests/browser/admin-reliability.spec.mjs
               tests/browser/portal-sign-in.spec.mjs
           - group: ramadan-fajr
-            name: Ramadan and holiday Fajr
+            name: Ramadan and Rijal ul Fajir
             files: >-
               tests/browser/meal-sponsorship.spec.mjs
               tests/browser/fajr-club-public.spec.mjs
               tests/browser/fajr-manager.spec.mjs
+              tests/browser/child-member-rijal.spec.mjs
+          - group: design
+            name: Website design previews
+            files: tests/browser/dawn-design-preview.spec.mjs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

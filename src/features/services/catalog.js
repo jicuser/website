@@ -1,3 +1,4 @@
+import { FAJR_CLUB_NAME } from '../fajr-club/model.js';
 import { isPageVisible } from '../../lib/pageVisibility.js';
 
 /** Mosque services and participation. Website tools live in content/readLearn.js. */
@@ -127,13 +128,15 @@ export const SERVICE_CATALOG = [
   },
   {
     id: 'fajr',
-    title: 'Fajr Club',
+    title: FAJR_CLUB_NAME,
     description: 'Holiday Fajr mornings with parents, followed by breakfast for children.',
     category: 'community',
     to: '/fajr-club',
-    action: 'Open Fajr Club',
+    action: `Open ${FAJR_CLUB_NAME}`,
     icon: 'users',
     keywords: [
+      'rijal',
+      'fajr club',
       'fajar',
       'fajir',
       'dawn',

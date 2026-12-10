@@ -1,3 +1,5 @@
+import { FAJR_CLUB_NAME } from '../fajr-club/model.js';
+
 /** Account views narrow existing data access; they never grant staff permissions. */
 export const ACCOUNT_SECTIONS = [
   {
@@ -6,7 +8,7 @@ export const ACCOUNT_SECTIONS = [
     description: 'Private progress saved by this person.',
     features: [
       { key: 'personal.quran', label: 'Qur’an reading' },
-      { key: 'personal.fajr', label: 'Fajr journey' },
+      { key: 'personal.fajr', label: `${FAJR_CLUB_NAME} progress` },
       { key: 'personal.qada', label: 'Qada tracker' },
       { key: 'personal.activities', label: 'My activities and fundraisers' },
     ],

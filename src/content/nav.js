@@ -1,3 +1,5 @@
+import { FAJR_CLUB_NAME } from '../features/fajr-club/model.js';
+
 /** Legacy extension address retained for existing CMS content and shared links. */
 export const MASJID_EXTENSION_TABS = [
   { name: 'Masjid Extension', path: '/projects/masjid-extension' },
@@ -84,7 +86,7 @@ const SECTION_GROUPS = [
     children: [
       { name: 'Browse the Hub', path: '/services' },
       { name: 'Events & programmes', path: '/events' },
-      { name: 'Fajr Club', path: '/fajr-club' },
+      { name: FAJR_CLUB_NAME, path: '/fajr-club' },
       { name: 'Support & Wellbeing', path: '/services/support' },
       { name: 'Marriage & Family', path: '/services/marriage-family' },
       { name: 'Skills & Careers', path: '/services/skills-careers' },

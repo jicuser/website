@@ -40,7 +40,7 @@ test('member home RPCs isolate private progress, account activity and linked-fam
   await db.exec(learning.match(/create function private\.own_student\b[\s\S]*?\$\$;/i)[0]);
   await db.exec(await readFile(migration('20261130035531_member_personal_home.sql'), 'utf8'));
 
-  for (let number = 1; number <= 12; number += 1) {
+  for (let number = 1; number <= 13; number += 1) {
     await db.query(
       'insert into profiles(id,display_name,is_owner,permissions) values($1,$2,$3,$4)',
       [
@@ -180,6 +180,44 @@ test('member home RPCs isolate private progress, account activity and linked-fam
     assert.deepEqual(latest.data.qada, { fajr: 12, dhuhr: 3, witr: 0 });
     await assert.rejects(save(1, 'qada', { fajr: 0 }, 2), /another window/);
   });
+
+  await t.test(
+    'a child member keeps private Fajr progress without a student record, enrollment or learning release',
+    async () => {
+      const member = await home(13);
+      assert.equal(member.membership_kind, 'member');
+      assert.deepEqual(member.family, []);
+      assert.deepEqual(member.courses, []);
+      assert.equal(
+        (
+          await db.query('select count(*)::integer count from learning_students where user_id=$1', [
+            id(13),
+          ])
+        ).rows[0].count,
+        0,
+      );
+      await save(13, 'preferences', { ageBand: 'child' });
+      await db.exec('update private.learning_release set enabled=false');
+      try {
+        const written = await save(13, 'fajr', fajr, 1);
+        assert.equal(written.subject, 'self');
+        assert.equal(written.version, 2);
+        assert.deepEqual(written.data.preferences, { ageBand: 'child' });
+        assert.deepEqual((await read(13)).data.fajr, fajr);
+        assert.deepEqual((await home(13)).courses, []);
+        for (const account of [2, 3, 4, 5]) {
+          await assert.rejects(read(account, id(13)), /linked family access/);
+          await assert.rejects(save(account, 'fajr', fajr, 2, id(13)), /linked family access/);
+        }
+        assert.deepEqual((await read(13)).data, {
+          preferences: { ageBand: 'child' },
+          fajr,
+        });
+      } finally {
+        await db.exec('update private.learning_release set enabled=true');
+      }
+    },
+  );
 
   await t.test(
     'clearing existing and never-saved profiles preserves a version tombstone',

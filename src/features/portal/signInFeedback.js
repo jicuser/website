@@ -1,3 +1,5 @@
+import { FAJR_CLUB_NAME } from '../fajr-club/model.js';
+
 import { magicLinkOptions } from './model.js';
 
 export function emailLinkWait(lastRequest, email, now = Date.now()) {
@@ -63,7 +65,7 @@ export function signInReturnLabel(destination) {
       '/account/certificates': 'your certificates',
       '/account/invoices': 'your invoices',
       '/fundraise/new': 'your fundraiser',
-      '/fajr-club': 'Fajr Club',
+      '/fajr-club': FAJR_CLUB_NAME,
       '/portal': 'your JIC account',
     }[path] || 'the page you opened'
   );

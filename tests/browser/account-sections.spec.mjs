@@ -274,7 +274,9 @@ for (const width of [320, 1280]) {
     await expect(editor.locator('.account-section-contents')).toHaveCount(0);
     await editor.getByRole('checkbox', { name: 'Personal plans', exact: true }).check();
     await editor.getByRole('checkbox', { name: 'Qur’an reading', exact: true }).uncheck();
-    await expect(editor.getByRole('checkbox', { name: 'Fajr journey', exact: true })).toBeChecked();
+    await expect(
+      editor.getByRole('checkbox', { name: 'Rijal ul Fajir progress', exact: true }),
+    ).toBeChecked();
     await editor.locator('.account-links-panel > summary').click();
     await expect(
       editor.getByRole('button', { name: 'Link an account', exact: true }),
