@@ -1420,3 +1420,141 @@
 .fajr-call-to-prayer a { color:#185064; font-weight:600; text-underline-offset:4px; }
 .fajr-call-to-prayer > div + div { border-left:2px solid #cda56a; padding-left:1.5rem; }
 @media(max-width:650px) { .fajr-call-to-prayer { grid-template-columns:1fr; gap:1rem; } }
+
+.fajr-club-page .fajr-holiday-mornings {
+  align-items: start;
+}
+.fajr-club-page .fajr-holiday-steps {
+  list-style: none;
+  margin: 25px 0 0;
+  padding: 0;
+}
+.fajr-club-page .fajr-holiday-steps li {
+  display: flex;
+  gap: 17px;
+  padding: 17px 0;
+  border-bottom: 1px solid #e1e6dc;
+}
+.fajr-club-page .fajr-holiday-steps li > span {
+  flex: none;
+  width: 29px;
+  color: #9a7545;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  padding-top: 3px;
+}
+.fajr-club-page .fajr-holiday-steps h3 {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.fajr-club-page .fajr-holiday-steps p {
+  margin-top: 5px;
+  color: #5d746d;
+  font-size: 13px;
+  line-height: 1.75;
+}
+.fajr-club-page .fajr-together-copy > .fajr-holiday-family-note {
+  margin-top: 18px;
+  font-size: 12px;
+  color: #5d746d;
+  line-height: 1.75;
+}
+.fajr-club-page .fajr-holiday-dates {
+  scroll-margin-top: 115px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fajr-club-page .fajr-holiday-dates:focus-visible {
+  outline: 3px solid #bf7a30;
+  outline-offset: 5px;
+}
+.fajr-club-page .fajr-holiday-dates .fajr-event-date {
+  font-size: 16px;
+}
+.fajr-club-page .fajr-holiday-breakfast {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 50px;
+  margin-bottom: 55px;
+  padding: 42px;
+  border: 1px solid #e5dfd2;
+  border-radius: 15px;
+  background: #f4efe5;
+  scroll-margin-top: 115px;
+}
+.fajr-club-page .fajr-holiday-breakfast h2 {
+  max-width: 410px;
+  margin-top: 15px;
+  font-size: clamp(32px, 3.5vw, 44px);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.fajr-club-page .fajr-holiday-breakfast .fajr-eyebrow {
+  color: #8a6840;
+  font-size: 10px;
+}
+.fajr-club-page .fajr-holiday-breakfast-copy > p,
+.fajr-club-page .fajr-holiday-support > p {
+  margin-top: 18px;
+  color: #586b66;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.fajr-club-page .fajr-holiday-breakfast-copy > .fajr-holiday-breakfast-note {
+  display: flex;
+  gap: 10px;
+  padding-top: 17px;
+  border-top: 1px solid #deddd0;
+  font-size: 12px;
+}
+.fajr-club-page .fajr-holiday-breakfast-note svg {
+  flex: none;
+  margin-top: 3px;
+}
+.fajr-club-page .fajr-holiday-support {
+  min-width: 0;
+  align-self: center;
+  padding-left: 36px;
+  border-left: 1px solid #deddd0;
+}
+.fajr-club-page .fajr-holiday-support > svg {
+  color: #9a7545;
+  margin-bottom: 15px;
+}
+.fajr-club-page .fajr-holiday-support h3 {
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.fajr-club-page .fajr-holiday-support .fajr-text-button {
+  min-height: 44px;
+  margin-top: 15px;
+  line-height: 1.6;
+}
+.fajr-club-page .fajr-holiday-support .fajr-text-button svg {
+  flex: none;
+}
+@media (max-width: 700px) {
+  .fajr-club-page .fajr-holiday-mornings {
+    padding-top: 40px;
+  }
+  .fajr-club-page .fajr-holiday-steps {
+    margin-top: 18px;
+  }
+  .fajr-club-page .fajr-holiday-breakfast {
+    grid-template-columns: 1fr;
+    gap: 30px;
+    padding: 28px;
+    margin-bottom: 36px;
+  }
+  .fajr-club-page .fajr-holiday-support {
+    padding: 25px 0 0;
+    border-left: 0;
+    border-top: 1px solid #deddd0;
+  }
+  .fajr-club-page .fajr-holiday-breakfast-copy > p,
+  .fajr-club-page .fajr-holiday-support > p {
+    font-size: 13px;
+  }
+}

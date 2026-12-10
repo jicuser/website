@@ -6,14 +6,17 @@ export const FAJR_PROGRESS_SCHEMA_VERSION = 1;
 export const FAJR_CLUB_PATH = '/fajr-club';
 
 export const DEFAULT_FAJR_CLUB = {
-  title: 'Meet the dawn. Together.',
+  title: 'Fajr together this holiday.',
   introduction:
-    'Join your community for Fajr at Jamatia Islamic Centre. Bring a friend, make time for prayer and help the next generation feel at home in the masjid.',
-  communityTitle: 'Make Fajr part of your day.',
+    'A simple holiday Fajr Club for children and their parents. Join the jama’ah at Jamatia Islamic Centre, then stay for a simple breakfast for the children.',
+  communityTitle: 'Come with your child.',
   communityText:
-    'Invite your family into a calmer morning. Make a simple plan together, come to the masjid for Fajr, and carry a little kindness into the day.',
+    'During the school holidays, families are invited to join Fajr together at the masjid. Children attend with a parent or guardian, who stays with them throughout.',
   familyNote:
-    'Children should come with a parent or guardian unless an organised session confirms other arrangements.',
+    'Children must be accompanied by a parent or guardian throughout. Breakfast is for children only.',
+  breakfastText: 'A simple breakfast for children after Fajr, on the advertised club mornings.',
+  supportText: 'A few small, voluntary donations will help cover breakfast for the children.',
+  supportUrl: '',
   defaultGoal: 7,
   showJourney: true,
   showLearning: true,
@@ -26,7 +29,7 @@ export const DEFAULT_FAJR_CLUB = {
     venue: '',
     details: '',
     registrationUrl: '',
-    registrationLabel: 'Session details & registration',
+    registrationLabel: 'Holiday morning details',
   },
 };
 
@@ -76,6 +79,9 @@ export function readFajrClubConfig(value) {
     communityTitle: plain(source.communityTitle, base.communityTitle, 100) || base.communityTitle,
     communityText: plain(source.communityText, base.communityText, 800) || base.communityText,
     familyNote: plain(source.familyNote, base.familyNote, 400) || base.familyNote,
+    breakfastText: plain(source.breakfastText, base.breakfastText, 500) || base.breakfastText,
+    supportText: plain(source.supportText, base.supportText, 500) || base.supportText,
+    supportUrl: fajrLink(source.supportUrl),
     defaultGoal: source.defaultGoal === 14 ? 14 : 7,
     showJourney: source.showJourney !== false,
     showLearning: source.showLearning !== false,
@@ -102,12 +108,18 @@ export function validateFajrClubConfig(value) {
     ['communityTitle', 100],
     ['communityText', 800],
     ['familyNote', 400],
+    ['breakfastText', 500],
+    ['supportText', 500],
   ]) {
     if (typeof value[key] !== 'string' || !value[key].trim() || value[key].length > max)
       throw new Error(
         `Complete ${key.replace(/([A-Z])/g, ' $1').toLowerCase()} using up to ${max} characters.`,
       );
   }
+  if (value.supportUrl && !fajrLink(value.supportUrl))
+    throw new Error(
+      'Use a secure https:// breakfast support link or a website path beginning with /.',
+    );
   const e = value.event || {};
   if (e.registrationUrl && !fajrLink(e.registrationUrl))
     throw new Error('Use a secure https:// registration link or a website path beginning with /.');

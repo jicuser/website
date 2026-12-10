@@ -380,8 +380,10 @@ test('family connections and madrasah guardian links use separate actions and pr
   ).toHaveCount(0);
   await editor.getByRole('button', { name: 'Link an account', exact: true }).click();
   await editor.getByLabel('Find a name', { exact: true }).fill('Bilal');
-  await editor.getByLabel('Account', { exact: true }).selectOption(bilal.id);
-  await editor.getByLabel('The linked person is their', { exact: true }).selectOption('child');
+  await editor.getByRole('combobox', { name: 'Account', exact: true }).selectOption(bilal.id);
+  await editor
+    .getByRole('combobox', { name: 'The linked person is their', exact: true })
+    .selectOption('child');
   await editor.getByRole('button', { name: 'Save account link', exact: true }).click();
   await expect(editor.getByRole('status')).toHaveText('Accounts linked.');
   expect(evidence.records.get(amina.id).student_links).toEqual([primary]);
@@ -391,8 +393,12 @@ test('family connections and madrasah guardian links use separate actions and pr
   await editor.getByRole('button', { name: 'Link a madrasah student', exact: true }).click();
   await editor.getByLabel('Student name', { exact: true }).fill('Safiya');
   await editor.getByRole('button', { name: 'Find students', exact: true }).click();
-  await editor.getByLabel('Student', { exact: true }).selectOption(students[1].student_id);
-  await editor.getByLabel('This account is the student’s', { exact: true }).selectOption('parent');
+  await editor
+    .getByRole('combobox', { name: 'Student', exact: true })
+    .selectOption(students[1].student_id);
+  await editor
+    .getByRole('combobox', { name: 'This account is the student’s', exact: true })
+    .selectOption('parent');
   await editor.getByRole('button', { name: 'Save guardian link', exact: true }).click();
   await expect(editor.getByRole('status')).toHaveText('Madrasah guardian link saved.');
   await editor
@@ -571,8 +577,10 @@ test('a teacher with personal learning disabled can navigate to their assigned t
   await expect(page).toHaveURL(/\/portal\?tab=learning$/);
   const areas = page.getByRole('navigation', { name: 'Learning areas', exact: true });
   await expect(areas.getByRole('link')).toHaveText(['Learning & teaching']);
-  await page.getByLabel('Learning area', { exact: true }).selectOption('madrassah');
-  const courses = page.getByLabel('Course', { exact: true });
+  await page
+    .getByRole('combobox', { name: 'Learning area', exact: true })
+    .selectOption('madrassah');
+  const courses = page.getByRole('combobox', { name: 'Course', exact: true });
   await expect(courses.getByRole('option', { name: otherCourse.title, exact: true })).toHaveCount(
     0,
   );
@@ -644,8 +652,10 @@ test('a member sees only enabled learning contents even from a hidden family-vie
   ).toHaveCount(0);
   await expect(family).not.toContainText('Previously shared assessment');
   await page.goto('/portal?tab=learning');
-  await page.getByLabel('Learning area', { exact: true }).selectOption('madrassah');
-  await page.getByLabel('Course', { exact: true }).selectOption(course.id);
+  await page
+    .getByRole('combobox', { name: 'Learning area', exact: true })
+    .selectOption('madrassah');
+  await page.getByRole('combobox', { name: 'Course', exact: true }).selectOption(course.id);
   await expect(page.getByRole('tablist', { name: 'Course sections' }).getByRole('tab')).toHaveText([
     'Classes & timetable',
   ]);

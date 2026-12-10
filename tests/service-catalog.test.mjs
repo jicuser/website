@@ -130,13 +130,13 @@ test('a new CMS visibility value changes the results without changing the catalo
   const getContent = (key, fallback) => content.get(key) ?? fallback;
   assert.deepEqual(
     findServices({ query: 'children', getContent }).map(({ id }) => id),
-    ['learning'],
+    ['learning', 'fajr'],
   );
 
   content.set('page-visibility:/madrassah', 'true');
   assert.deepEqual(
     findServices({ query: 'children', getContent }).map(({ id }) => id),
-    ['learning', 'madrassah'],
+    ['learning', 'madrassah', 'fajr'],
   );
 });
 

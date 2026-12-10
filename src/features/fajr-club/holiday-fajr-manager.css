@@ -1,0 +1,63 @@
+.fajr-manager-section {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+  padding: 21px;
+  border: 1px solid #dce5e1;
+  border-radius: 12px;
+  background: #fff;
+}
+.fajr-manager-section h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  color: #23434b;
+}
+.fajr-manager-section p {
+  margin: 0;
+  color: #5c7277;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.fajr-manager-section .fajr-manager-help {
+  font-size: 11px;
+}
+.fajr-manager-section-fields {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.fajr-manager-disclosure {
+  display: block;
+}
+.fajr-manager-disclosure > summary {
+  padding-block: 3px;
+  color: #294d54;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+}
+.fajr-manager-disclosure > summary:focus-visible {
+  outline: 3px solid #c5964a;
+  outline-offset: 5px;
+  border-radius: 3px;
+}
+.fajr-manager-disclosure[open] > .fajr-manager-section-fields {
+  padding-top: 18px;
+}
+.fajr-manager-preview-summary {
+  color: #e4e9dd;
+  font-size: 12px;
+  line-height: 1.7;
+  margin-bottom: 20px;
+}
+.fajr-manager-preview-summary p {
+  margin: 8px 0;
+}
+@media (max-width: 520px) {
+  .fajr-manager-section {
+    padding: 16px;
+  }
+  .fajr-manager-date-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -103,38 +103,40 @@ function fajr({ user = null, loading = false, days = [], config = {} } = {}) {
   })();
 }
 
-test('Fajr starts or continues the actual journey and explains guest/account storage separately', () => {
+test('Fajr opens holiday dates and children’s breakfast details without an account', () => {
   const guest = fajr();
   const main = guest.find((node) => node.props?.className === 'fajr-button fajr-button-gold');
-  assert.equal(text(main), 'Start my journey');
-  assert.equal(main.props.href, '#fajr-journey');
-  const signIn = guest.filter(
-    (node) => node.type === link && node.props.to === '/portal?view=fajr',
-  );
-  assert.equal(signIn.length, 2);
-  assert.match(text(signIn[0]), /Request an account or sign in/);
+  assert.equal(text(main), 'See holiday dates');
+  assert.equal(main.props.href, '#fajr-mornings');
   assert.match(
-    text(guest.find((node) => node.props?.className === 'fajr-account-next')),
-    /separate, private journey/,
+    text(guest.find((node) => node.props?.id === 'fajr-mornings')),
+    /Dates to be confirmed/,
   );
+  assert.match(text(guest[0]), /No JIC account needed/);
+  assert.match(text(guest[0]), /parent or guardian, who stays throughout/);
+  assert.match(
+    text(guest.find((node) => node.props?.id === 'fajr-breakfast')),
+    /Breakfast is for children only/,
+  );
+  const support = guest.find((node) => node.props?.id === 'fajr-support');
+  assert.match(text(support), /voluntary donations/);
   assert.ok(
-    guest.findIndex((node) => node.type === 'fieldset') <
-      guest.findIndex((node) => node.props?.className === 'fajr-call-to-prayer'),
+    support.props.children.some((node) => node?.type === 'a' && node.props.href === '/contact'),
   );
+  assert.ok(guest.some((node) => node.props?.id === 'fajr-times'));
 
   const member = fajr({ user: { id: 'member' }, days: ['2027-02-08'] });
   assert.equal(
     text(member.find((node) => node.props?.className === 'fajr-button fajr-button-gold')),
-    'Continue my journey',
+    'See holiday dates',
   );
-  assert.match(
-    text(member.find((node) => node.props?.className === 'fajr-account-next')),
-    /Open My JIC/,
-  );
-  assert.doesNotMatch(
-    text(member.find((node) => node.props?.className === 'fajr-account-next')),
-    /Request account/,
-  );
+  for (const view of [guest, member]) {
+    assert.equal(
+      view.filter((node) => node.type === link && node.props.to === '/portal?view=fajr').length,
+      0,
+    );
+    assert.equal(view.filter((node) => node.props?.href === '#fajr-journey').length, 0);
+  }
 });
 
 test('Fajr account prompts wait for identity and journey links respect the page switch', () => {

@@ -31,7 +31,6 @@ import {
   readFajrClubConfig,
   visibleFajrEvent,
 } from './model';
-import useFajrProgress from './useFajrProgress';
 import { BadgeArt, DawnArt, downloadFajrBadge, shareFajrBadge } from './FajrArt';
 import './fajr-club.css';
 
@@ -400,12 +399,12 @@ export function FajrBadges({ controller }) {
 
 export default function FajrClubPage() {
   const { getContent } = useContent();
-  const { can, user, loading: accountLoading } = useAuth();
+  const { can } = useAuth();
   const config = readFajrClubConfig(getContent(FAJR_CLUB_CONFIG_KEY, ''));
-  const controller = useFajrProgress(config.defaultGoal);
   const prayers = usePublicPrayerTimes();
   const times = nextFajrTimes(prayers.todaysTimes, prayers.tomorrowsTimes, prayers.currentDate);
-  const event = visibleFajrEvent(config, controller.today);
+  const event = visibleFajrEvent(config);
+  const supportUrl = config.supportUrl || '/contact';
   const [shareMessage, setShareMessage] = useState('');
   const [showLink, setShowLink] = useState(false);
   const pageUrl = `${window.location.origin}${FAJR_CLUB_PATH}`;
@@ -414,7 +413,7 @@ export default function FajrClubPage() {
       if (navigator.share) {
         await navigator.share({
           title: 'Fajr Club · Jamatia Islamic Centre',
-          text: 'A little learning and a brighter start together.',
+          text: 'School-holiday Fajr mornings for children and their parents at JIC.',
           url: pageUrl,
         });
         return;
@@ -445,15 +444,14 @@ export default function FajrClubPage() {
         </div>
         <div className="fajr-hero-grid">
           <div className="fajr-hero-copy">
-            <span className="fajr-hero-tag">ONE DAWN. ONE COMMUNITY.</span>
+            <span className="fajr-hero-tag">SCHOOL HOLIDAYS. A BRIGHTER START.</span>
             <h1 id="fajr-title">{config.title}</h1>
             <p>{config.introduction}</p>
             <div className="fajr-hero-actions">
-              {config.showJourney && (
-                <a className="fajr-button fajr-button-gold" href="#fajr-journey">
-                  {controller.progress.days.length ? 'Continue my journey' : 'Start my journey'}
-                </a>
-              )}
+              <a className="fajr-button fajr-button-gold" href="#fajr-mornings">
+                See holiday dates
+                <ArrowRight size={17} aria-hidden="true" />
+              </a>
               <button className="fajr-button fajr-button-ghost" type="button" onClick={sharePage}>
                 <Share2 size={17} />
                 Invite someone
@@ -463,14 +461,10 @@ export default function FajrClubPage() {
               <a href="#fajr-times">
                 Fajr times <ArrowRight size={15} aria-hidden="true" />
               </a>
-              {!accountLoading && config.showJourney && (
-                <Link to="/portal?view=fajr">
-                  {user ? 'My JIC & family journeys' : 'Request an account or sign in'}
-                  <ArrowRight size={15} aria-hidden="true" />
-                </Link>
-              )}
             </div>
-            <p className="fajr-hero-footnote">Friends, families and a place in the congregation.</p>
+            <p className="fajr-hero-footnote">
+              Children with their parents. No JIC account needed.
+            </p>
             <p className="fajr-share-feedback" role="status">
               {shareMessage}
             </p>
@@ -521,89 +515,66 @@ export default function FajrClubPage() {
         </div>
       </section>
       <div className="fajr-page-body">
-        <nav className="fajr-page-nav" aria-label="On this page">
-          <a href="#fajr-times">Fajr times</a>
-          {config.showJourney && <a href="#fajr-journey">My journey</a>}
-          {config.showLearning && <a href="#fajr-learn">Learn a little</a>}
-          {config.showBadges && <a href="#fajr-badges">My badges</a>}
-          <a href="#fajr-together">Come together</a>
-        </nav>
-        <fieldset className="fajr-journey-fieldset" disabled={controller.disabled}>
-          {config.showJourney && <FajrJourney controller={controller} />}
-          {config.showLearning && <FajrLearning controller={controller} />}
-        </fieldset>
-        {controller.storageError && controller.refresh && (
-          <button type="button" className="fajr-text-button" onClick={controller.refresh}>
-            Refresh my saved progress
-          </button>
-        )}
-        {!accountLoading && config.showJourney && (
-          <div className="fajr-account-next">
-            <Lock size={18} aria-hidden="true" />
-            <p>
-              {user
-                ? 'Your journey is linked to your JIC account. Manage your own progress and linked family profiles in My JIC.'
-                : 'Trying the journey here? Steps stay on this browser. Request a JIC account for a separate, private journey you can return to on another device after approval.'}
-            </p>
-            <Link to="/portal?view=fajr" className="fajr-text-button">
-              {user ? 'Open My JIC' : 'Request account / sign in'}
-              <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </div>
-        )}
-        <section className="fajr-call-to-prayer" aria-labelledby="fajr-prayer-call">
-          <div>
-            <p className="fajr-eyebrow">BEGIN WITH PRAYER</p>
-            <h2 id="fajr-prayer-call">There’s a place for you in the row.</h2>
-            <p>
-              Check the jama’ah time above, arrange to come with someone and arrive ready for
-              prayer. Children are welcome with a parent or guardian.
-            </p>
-          </div>
-          <div>
-            <p>The dawn recitation is described as witnessed in Qur’an 17:78.</p>
-            <a href="/worship/quran?surah=17&ayah=78">Read the verse</a>
-            <p>Sahih Muslim 656a describes the great reward of Isha and Fajr in congregation.</p>
-            <a href="https://sunnah.com/muslim:656a" target="_blank" rel="noopener noreferrer">
-              Read the hadith
-            </a>
-          </div>
-        </section>
-        {config.showBadges && <FajrBadges controller={controller} />}
         <section
-          id="fajr-together"
-          className="fajr-section fajr-together"
-          aria-labelledby="fajr-together-title"
+          className="fajr-section fajr-together fajr-holiday-mornings"
+          aria-labelledby="fajr-holiday-title"
         >
           <div className="fajr-together-copy">
             <span className="fajr-soft-icon">
-              <Users size={25} />
+              <Users size={25} aria-hidden="true" />
             </span>
-            <p className="fajr-eyebrow">FAMILY. FRIENDSHIP. COMMUNITY.</p>
-            <h2 id="fajr-together-title">{config.communityTitle}</h2>
+            <p className="fajr-eyebrow">HOLIDAY MORNINGS AT THE MASJID</p>
+            <h2 id="fajr-holiday-title">{config.communityTitle}</h2>
             <p>{config.communityText}</p>
-            <p className="fajr-family-note">
-              <Heart size={17} />
-              {config.familyNote}
-            </p>
-            <Link to="/contact" className="fajr-text-button">
-              Speak to the JIC team
-              <ArrowRight size={17} />
-            </Link>
+            <ol className="fajr-holiday-steps" aria-label="A club morning">
+              <li>
+                <span aria-hidden="true">01</span>
+                <div>
+                  <h3>Come together</h3>
+                  <p>Children come with a parent or guardian, who stays throughout the morning.</p>
+                </div>
+              </li>
+              <li>
+                <span aria-hidden="true">02</span>
+                <div>
+                  <h3>Pray Fajr</h3>
+                  <p>Join the jama’ah together. Check the masjid timetable for the prayer time.</p>
+                </div>
+              </li>
+              <li>
+                <span aria-hidden="true">03</span>
+                <div>
+                  <h3>Children’s breakfast</h3>
+                  <p>
+                    A simple breakfast for children only, after Fajr on announced club mornings.
+                  </p>
+                </div>
+              </li>
+            </ol>
+            {config.familyNote && <p className="fajr-holiday-family-note">{config.familyNote}</p>}
           </div>
-          <div className="fajr-community-card">
+          <div
+            id="fajr-mornings"
+            tabIndex={-1}
+            className="fajr-community-card fajr-holiday-dates"
+            role="region"
+            aria-labelledby="fajr-dates-title"
+          >
             {event ? (
               <>
-                <span className="fajr-eyebrow">AT THE MASJID</span>
-                <h3>{event.title}</h3>
+                <span className="fajr-eyebrow">CONFIRMED HOLIDAY DATES</span>
+                <h3 id="fajr-dates-title">{event.title}</h3>
                 <p className="fajr-event-date">
-                  {fajrDateLabel(event.startDate)}
-                  {event.endDate &&
-                    event.endDate !== event.startDate &&
-                    ` – ${fajrDateLabel(event.endDate)}`}
+                  <time dateTime={event.startDate}>{fajrDateLabel(event.startDate)}</time>
+                  {event.endDate && event.endDate !== event.startDate && (
+                    <>
+                      {' – '}
+                      <time dateTime={event.endDate}>{fajrDateLabel(event.endDate)}</time>
+                    </>
+                  )}
                 </p>
                 <p className="fajr-event-venue">
-                  <MapPin size={17} />
+                  <MapPin size={17} aria-hidden="true" />
                   {event.venue}
                 </p>
                 <p className="fajr-event-details">{event.details}</p>
@@ -616,36 +587,48 @@ export default function FajrClubPage() {
                       : {})}
                   >
                     {event.registrationLabel}
-                    <ArrowRight size={17} />
+                    <ArrowRight size={17} aria-hidden="true" />
                   </a>
                 )}
               </>
             ) : (
               <>
-                <span className="fajr-eyebrow">MAKE A SIMPLE PLAN</span>
-                <h3>
-                  Tomorrow starts
-                  <br />
-                  this evening.
-                </h3>
-                <ol>
-                  <li>
-                    <span>01</span>Check the Fajr time together.
-                  </li>
-                  <li>
-                    <span>02</span>Choose a calm bedtime and prepare what you need.
-                  </li>
-                  <li>
-                    <span>03</span>Begin gently. Help each other along.
-                  </li>
-                </ol>
-                <p>Organised Fajr Club session details will appear here when confirmed.</p>
-                <Link to="/prayer-times" className="fajr-text-button">
-                  Plan with the prayer timetable
-                  <ArrowRight size={17} />
-                </Link>
+                <span className="fajr-eyebrow">NEXT SCHOOL HOLIDAYS</span>
+                <h3 id="fajr-dates-title">Dates to be confirmed</h3>
+                <p>The next Fajr Club mornings will appear here once the dates are confirmed.</p>
+                <p>Children’s breakfasts take place on announced club mornings only.</p>
               </>
             )}
+          </div>
+        </section>
+        <section
+          id="fajr-breakfast"
+          className="fajr-holiday-breakfast"
+          aria-labelledby="fajr-breakfast-title"
+        >
+          <div className="fajr-holiday-breakfast-copy">
+            <span className="fajr-eyebrow">A LITTLE TIME TOGETHER</span>
+            <h2 id="fajr-breakfast-title">A simple breakfast for the children.</h2>
+            <p>{config.breakfastText}</p>
+            <p className="fajr-holiday-breakfast-note">
+              <Users size={18} aria-hidden="true" />
+              Parents and guardians stay with their children. Breakfast is for children only.
+            </p>
+          </div>
+          <div id="fajr-support" className="fajr-holiday-support">
+            <Heart size={23} aria-hidden="true" />
+            <h3>A little help with breakfast</h3>
+            <p>{config.supportText}</p>
+            <a
+              className="fajr-text-button"
+              href={supportUrl}
+              {...(supportUrl.startsWith('https:')
+                ? { target: '_blank', rel: 'noopener noreferrer' }
+                : {})}
+            >
+              {config.supportUrl ? 'Help with children’s breakfast' : 'Speak to the JIC team'}
+              <ArrowRight size={17} aria-hidden="true" />
+            </a>
           </div>
         </section>
         <p className="fajr-closing">

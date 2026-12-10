@@ -242,8 +242,8 @@ export const ADMIN_SECTIONS = [
     name: 'Fajr Club',
     permission: 'content',
     group: 'Learning & events',
-    description: 'Edit the Fajr Club page, family journey and confirmed session details.',
-    keywords: ['fajr', 'morning', 'badges', 'children', 'campaign'],
+    description: 'Set holiday Fajr mornings, children’s breakfast and donation details.',
+    keywords: ['fajr', 'morning', 'holiday', 'parents', 'children', 'breakfast', 'donation'],
   },
   {
     id: 'finance',

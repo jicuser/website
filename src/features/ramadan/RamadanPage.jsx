@@ -56,7 +56,10 @@ export default function RamadanPage({ kind = null }) {
     if (available.length !== selected.length) {
       setSelected(available);
       setStep('dates');
-      setError('Some selected days are no longer available. Please check your dates again.');
+      setError(
+        (current) =>
+          current || 'Some selected days are no longer available. Please check your dates again.',
+      );
     }
   }, [state.data, state.loading, state.error, kind, receipt, busy, selected]);
   useEffect(() => {

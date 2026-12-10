@@ -84,10 +84,10 @@ test('a Suhoor meal request selects days independently from Iftar and blocks res
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByLabel('Your name', { exact: false }).fill('Suhoor sponsor');
   await page.getByLabel('Phone or email', { exact: false }).fill('sponsor@example.test');
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.getByLabel('Show my name on the sponsorship board')).not.toBeChecked();
-  await page.getByRole('button', { name: 'Review answers', exact: true }).click();
-  await expect(page.locator('.smart-form-booking-summary')).toContainText('9 February 2027');
+  await page.getByRole('button', { name: 'Review request', exact: true }).click();
+  await expect(page.locator('.ramadan-public-selection')).toContainText('9 February 2027');
+  await expect(page.locator('.ramadan-public-review')).toContainText('Anonymous');
   expect(writes).toHaveLength(0);
   await page.getByRole('button', { name: 'Request sponsorship', exact: true }).click();
   await expect(
@@ -96,6 +96,8 @@ test('a Suhoor meal request selects days independently from Iftar and blocks res
   expect(writes).toHaveLength(1);
   expect(writes[0].kind).toBe('suhoor');
   expect(writes[0].dates).toEqual(['2027-02-09']);
+  expect(writes[0].show_name).toBe(false);
+  await expect(page.locator('.ramadan-public-reference')).toContainText('RAM-SUHOOR-TEST');
   expect(errors).toEqual([]);
 });
 test('the homepage day-card option links to the enabled meal booking pages', async ({ page }) => {
@@ -109,19 +111,18 @@ test('the homepage day-card option links to the enabled meal booking pages', asy
 });
 
 for (const width of [320, 390]) {
-  test(`public sponsorship month keeps multi-selection and a real scrolling table at ${width}px`, async ({
+  test(`public sponsorship calendar keeps multi-selection, date ranges and a scrolling sponsorship list at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 });
     const { writes, errors } = await fixture(page);
     await page.goto('/ramadan/suhoor');
-    await expect(page.getByRole('button', { name: 'Month', exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
     const month = page.getByRole('group', { name: 'Ramadan month' });
     await expect(page.getByLabel('Your name', { exact: true })).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Choose your dates first' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Choose your days', exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeDisabled();
     await expect(month.getByRole('button')).toHaveCount(30);
     expect((await month.boundingBox()).height).toBeLessThan(550);
     await expect(month.getByRole('button', { name: /^Day 2,/ })).toBeDisabled();
@@ -133,24 +134,41 @@ for (const width of [320, 390]) {
     await expect(first).toHaveAttribute('aria-pressed', 'true');
     await expect(last).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('heading', { name: '2 days selected', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Table', exact: true }).click();
-    const tableRegion = page.getByRole('region', { name: 'Ramadan sponsorship table' });
+    await page.getByText('View sponsorships', { exact: true }).click();
+    const tableRegion = page.locator('.ramadan-public-sponsors .sponsorship-table-wrap');
+    await expect(tableRegion.locator('table')).toBeVisible();
+    await expect(tableRegion.locator('tbody tr')).toHaveCount(30);
     expect(
       await tableRegion.locator('table').evaluate((node) => getComputedStyle(node).display),
     ).toBe('table');
     expect(await tableRegion.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
-    await expect(
-      tableRegion.getByRole('button', { name: 'Select 30 Ramadan, 10 March 2027' }),
-    ).toHaveAttribute('aria-pressed', 'true');
-    await page.getByRole('button', { name: 'Month', exact: true }).click();
-    await page.getByText('Choose a date range', { exact: true }).click();
+    await expect(first).toHaveAttribute('aria-pressed', 'true');
+    await expect(last).toHaveAttribute('aria-pressed', 'true');
+    await page.getByText('View sponsorships', { exact: true }).click();
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(month).toHaveCount(0);
+    await expect(page.locator('.ramadan-public-selection')).toContainText('2 days selected');
+    await page.getByRole('button', { name: 'Change dates', exact: true }).click();
+    await expect(first).toHaveAttribute('aria-pressed', 'true');
+    await expect(last).toHaveAttribute('aria-pressed', 'true');
+    await page.getByText('Select several days', { exact: true }).click();
     const range = page.getByRole('group', { name: 'Sponsorship date range' });
     await range.getByLabel('From', { exact: true }).selectOption('2027-02-27');
     await range.getByLabel('To', { exact: true }).selectOption('2027-03-03');
+    await range.getByRole('button', { name: 'Select these days', exact: true }).click();
     await expect(month.getByRole('button')).toHaveCount(30);
-    await expect(month.locator('button:enabled')).toHaveCount(5);
+    await expect(month.locator('button:enabled')).toHaveCount(28);
+    await expect(month.locator('button[aria-pressed="true"]')).toHaveCount(7);
+    for (const day of [1, 19, 20, 21, 22, 23, 30]) {
+      await expect(month.getByRole('button', { name: new RegExp(`^Day ${day},`) })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    }
     await page.getByRole('button', { name: 'Clear selection', exact: true }).click();
     await expect(first).toHaveAttribute('aria-pressed', 'false');
+    await expect(month.locator('button[aria-pressed="true"]')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeDisabled();
     await expect(page.getByLabel('Your name', { exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
@@ -166,19 +184,19 @@ test('a newly reserved date clears selection but keeps the request error and con
   const { writes, errors } = await fixture(page, { failRequest: true });
   await page.goto('/ramadan/suhoor');
   await page.getByRole('button', { name: /^Day 1,/ }).click();
-  await page.getByRole('button', { name: 'Show all questions', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByLabel('Your name', { exact: false }).fill('Returning sponsor');
   await page.getByLabel('Phone or email', { exact: false }).fill('returning@example.test');
-  await page.getByRole('button', { name: 'Review answers', exact: true }).click();
+  await page.getByRole('button', { name: 'Review request', exact: true }).click();
   await page.getByRole('button', { name: 'Request sponsorship', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Choose your days', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Day 1,/ })).toBeDisabled();
+  await expect(page.getByLabel('Your name', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('alert')).toContainText(
     'That day has just been reserved. Choose another date.',
   );
-  await expect(page.getByRole('heading', { name: 'Choose your dates first' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Day 1,/ })).toBeDisabled();
-  await expect(page.getByLabel('Your name', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: /^Day 4,/ }).click();
-  await page.getByRole('button', { name: 'Show all questions', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.getByLabel('Your name', { exact: false })).toHaveValue('Returning sponsor');
   await expect(page.getByLabel('Phone or email', { exact: false })).toHaveValue(
     'returning@example.test',

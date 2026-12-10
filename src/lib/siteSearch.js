@@ -7,7 +7,7 @@ const aliases = {
   '/prayer-times':
     'salah namaz salat jamaat jamaah timetable today birmingham west midlands woodlands road masjid jic',
   '/prayer-times/jummah': 'juma jumma friday khutbah sermon',
-  '/fajr-club': 'fajar fajir dawn morning family journey habit badges congregation',
+  '/fajr-club': 'fajar fajir dawn morning family holiday parents children breakfast congregation',
   '/ramadan': 'ramadhan fasting iftar suhoor sehri prayer timetable quran reading plan taraweeh',
   '/fund-a-prayer-space': 'prayer space sponsor sponsorship appeal hall floor plan glass funding',
   '/madrassah': 'madrasah madrasa school children education',

@@ -10,12 +10,12 @@ import { isPageVisible } from '@/lib/pageVisibility';
 import {
   FAJR_CLUB_CONFIG_KEY,
   FAJR_CLUB_PATH,
-  FAJR_LESSONS,
   readFajrClubConfig,
   validateFajrClubConfig,
 } from './model';
 import { DawnArt } from './FajrArt';
 import './fajr-club.css';
+import './holiday-fajr-manager.css';
 
 export default function FajrClubManager() {
   const { can } = useAuth();
@@ -23,7 +23,6 @@ export default function FajrClubManager() {
   const allowed = can('content');
   const [draft, setDraft] = useState(() => readFajrClubConfig(null));
   const [saved, setSaved] = useState(() => readFajrClubConfig(null));
-  const [tab, setTab] = useState('page');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [error, setError] = useState('');
@@ -121,12 +120,17 @@ export default function FajrClubManager() {
         <div>
           <p className="fajr-eyebrow">
             <Sunrise size={17} />
-            COMMUNITY & LEARNING
+            HOLIDAY MORNINGS
           </p>
           <h2 id="fajr-manager-title">Fajr Club</h2>
-          <p>Set the welcome, learning tools and confirmed sessions in one place.</p>
+          <p>Set the holiday mornings, children’s breakfast and support details.</p>
         </div>
-        <Link className="ops-secondary" to={FAJR_CLUB_PATH} target="_blank">
+        <Link
+          className="ops-secondary"
+          to={FAJR_CLUB_PATH}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           View page
           <ArrowUpRight size={16} />
         </Link>
@@ -145,25 +149,137 @@ export default function FajrClubManager() {
         </div>
       )}
       <Notice error={error} message={message} />
-      <div className="fajr-manager-tabs" role="group" aria-label="Fajr Club settings">
-        {[
-          ['page', 'Welcome & community'],
-          ['tools', 'Journey & learning'],
-          ['session', 'Session & registration'],
-        ].map(([id, label]) => (
-          <button type="button" key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>
-            {label}
-          </button>
-        ))}
-      </div>
       <div className="fajr-manager-grid">
         <fieldset
           disabled={loading || saving || Boolean(loadError)}
           className="fajr-manager-fields"
         >
           <legend className="sr-only">Fajr Club content</legend>
-          {tab === 'page' && (
-            <>
+          <section className="fajr-manager-section" aria-labelledby="fajr-holidays-heading">
+            <div>
+              <h3 id="fajr-holidays-heading">Holiday mornings</h3>
+              <p>Children come to Fajr with a parent or guardian, who stays with them.</p>
+            </div>
+            <label className="fajr-manager-check">
+              <input
+                type="checkbox"
+                checked={draft.event.enabled}
+                onChange={(event) => changeEvent('enabled', event.target.checked)}
+              />
+              Show confirmed holiday dates
+            </label>
+            <p className="fajr-manager-help">
+              Until dates are confirmed, the page says they will be announced here. Past dates
+              disappear automatically.
+            </p>
+            {draft.event.enabled && (
+              <div className="fajr-manager-section-fields">
+                <Field label="Session title">
+                  <input
+                    value={draft.event.title}
+                    maxLength={120}
+                    placeholder="Holiday Fajr Club"
+                    onChange={(event) => changeEvent('title', event.target.value)}
+                  />
+                </Field>
+                <div className="fajr-manager-date-pair">
+                  <Field label="Start date">
+                    <input
+                      type="date"
+                      value={draft.event.startDate}
+                      onChange={(event) => changeEvent('startDate', event.target.value)}
+                    />
+                  </Field>
+                  <Field label="End date (optional)">
+                    <input
+                      type="date"
+                      min={draft.event.startDate || undefined}
+                      value={draft.event.endDate}
+                      onChange={(event) => changeEvent('endDate', event.target.value)}
+                    />
+                  </Field>
+                </div>
+                <Field label="Venue">
+                  <input
+                    value={draft.event.venue}
+                    maxLength={180}
+                    placeholder="Jamatia Islamic Centre"
+                    onChange={(event) => changeEvent('venue', event.target.value)}
+                  />
+                </Field>
+                <Field
+                  label="Holiday morning details"
+                  hint="Say which mornings are running and where families should meet. Fajr prayer times come from the published timetable."
+                >
+                  <textarea
+                    value={draft.event.details}
+                    maxLength={1200}
+                    rows={4}
+                    onChange={(event) => changeEvent('details', event.target.value)}
+                  />
+                </Field>
+                <details className="fajr-manager-disclosure">
+                  <summary>Optional details link</summary>
+                  <div className="fajr-manager-section-fields">
+                    <Field
+                      label="Session details link (optional)"
+                      hint="Use a website path or a secure https:// address."
+                    >
+                      <input
+                        value={draft.event.registrationUrl}
+                        maxLength={1000}
+                        placeholder="/contact"
+                        onChange={(event) => changeEvent('registrationUrl', event.target.value)}
+                      />
+                    </Field>
+                    <Field label="Link button text">
+                      <input
+                        value={draft.event.registrationLabel}
+                        maxLength={60}
+                        onChange={(event) => changeEvent('registrationLabel', event.target.value)}
+                      />
+                    </Field>
+                  </div>
+                </details>
+              </div>
+            )}
+          </section>
+          <section className="fajr-manager-section" aria-labelledby="fajr-breakfast-heading">
+            <div>
+              <h3 id="fajr-breakfast-heading">Breakfast &amp; support</h3>
+              <p>A simple breakfast for the children only, supported by small donations.</p>
+            </div>
+            <Field label="Breakfast message">
+              <textarea
+                value={draft.breakfastText}
+                rows={3}
+                maxLength={500}
+                onChange={(event) => change('breakfastText', event.target.value)}
+              />
+            </Field>
+            <Field label="Donation message">
+              <textarea
+                value={draft.supportText}
+                rows={3}
+                maxLength={500}
+                onChange={(event) => change('supportText', event.target.value)}
+              />
+            </Field>
+            <Field
+              label="Breakfast support link (optional)"
+              hint="Add an approved link for breakfast donations. Leave blank to direct people to the JIC contact page."
+            >
+              <input
+                value={draft.supportUrl}
+                maxLength={1000}
+                placeholder="https://"
+                onChange={(event) => change('supportUrl', event.target.value)}
+              />
+            </Field>
+          </section>
+          <details className="fajr-manager-section fajr-manager-disclosure">
+            <summary>Page wording</summary>
+            <div className="fajr-manager-section-fields">
               <Field label="Main heading">
                 <input
                   value={draft.title}
@@ -202,144 +318,8 @@ export default function FajrClubManager() {
                   onChange={(event) => change('familyNote', event.target.value)}
                 />
               </Field>
-            </>
-          )}
-          {tab === 'tools' && (
-            <>
-              <Field
-                label="Default journey goal"
-                hint="Visitors can choose a different goal. Existing progress is kept."
-              >
-                <select
-                  value={draft.defaultGoal}
-                  onChange={(event) => change('defaultGoal', Number(event.target.value))}
-                >
-                  <option value={7}>7 days</option>
-                  <option value={14}>14 days</option>
-                </select>
-              </Field>
-              {[
-                ['showJourney', 'Show the daily journey'],
-                ['showLearning', 'Show the short learning cards'],
-                ['showBadges', 'Show the badge collection'],
-              ].map(([key, label]) => (
-                <label className="fajr-manager-check" key={key}>
-                  <input
-                    type="checkbox"
-                    checked={draft[key]}
-                    onChange={(event) => change(key, event.target.checked)}
-                  />
-                  {label}
-                </label>
-              ))}
-              <div className="fajr-manager-note">
-                <strong>Private, gentle progress</strong>
-                <p>
-                  Guest steps and badges are saved on that browser. Staff do not see a child’s
-                  learning history. Progress counts learning and reflection, with no public rankings
-                  or attendance claims.
-                </p>
-                <p>
-                  Hiding a section keeps saved progress intact. Badges linked to a hidden section
-                  can still show existing achievements.
-                </p>
-              </div>
-              <div className="fajr-manager-note">
-                <strong>Prayer times and teaching sources</strong>
-                <p>
-                  The page reads the published masjid timetable automatically. Update Fajr in the
-                  timetable editor.
-                </p>
-                <Link to="/admin?section=prayer">Open prayer timetable controls</Link>
-                <ul>
-                  {FAJR_LESSONS.map((lesson) => (
-                    <li key={lesson.id}>
-                      <a href={lesson.source} target="_blank" rel="noopener noreferrer">
-                        {lesson.sourceLabel}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-                <p>The learning cards keep their source links with the teaching.</p>
-              </div>
-            </>
-          )}
-          {tab === 'session' && (
-            <>
-              <label className="fajr-manager-check">
-                <input
-                  type="checkbox"
-                  checked={draft.event.enabled}
-                  onChange={(event) => changeEvent('enabled', event.target.checked)}
-                />
-                Show a confirmed organised session
-              </label>
-              <p>
-                Without a session, the page shows a simple family morning plan. Past sessions
-                disappear automatically after their end date in London.
-              </p>
-              <Field label="Session title">
-                <input
-                  value={draft.event.title}
-                  maxLength={120}
-                  onChange={(event) => changeEvent('title', event.target.value)}
-                />
-              </Field>
-              <div className="fajr-manager-date-pair">
-                <Field label="Start date">
-                  <input
-                    type="date"
-                    value={draft.event.startDate}
-                    onChange={(event) => changeEvent('startDate', event.target.value)}
-                  />
-                </Field>
-                <Field label="End date (optional)">
-                  <input
-                    type="date"
-                    min={draft.event.startDate || undefined}
-                    value={draft.event.endDate}
-                    onChange={(event) => changeEvent('endDate', event.target.value)}
-                  />
-                </Field>
-              </div>
-              <Field label="Venue">
-                <input
-                  value={draft.event.venue}
-                  maxLength={180}
-                  onChange={(event) => changeEvent('venue', event.target.value)}
-                />
-              </Field>
-              <Field
-                label="Confirmed session details"
-                hint="Include the meeting time, activities, suitable ages and supervision arrangements. Mention refreshments or rewards only when agreed."
-              >
-                <textarea
-                  value={draft.event.details}
-                  maxLength={1200}
-                  rows={5}
-                  onChange={(event) => changeEvent('details', event.target.value)}
-                />
-              </Field>
-              <Field
-                label="Registration or session-details link (optional)"
-                hint="Use an existing JIC form path or a secure https:// address."
-              >
-                <input
-                  value={draft.event.registrationUrl}
-                  maxLength={1000}
-                  placeholder="/forms/your-form"
-                  onChange={(event) => changeEvent('registrationUrl', event.target.value)}
-                />
-              </Field>
-              <Field label="Link button text">
-                <input
-                  value={draft.event.registrationLabel}
-                  maxLength={60}
-                  onChange={(event) => changeEvent('registrationLabel', event.target.value)}
-                />
-              </Field>
-            </>
-          )}
+            </div>
+          </details>
           <div className="fajr-manager-save">
             <button
               type="button"
@@ -363,6 +343,10 @@ export default function FajrClubManager() {
           <h3>{draft.title}</h3>
           <p>{draft.introduction}</p>
           <small>Welcome preview</small>
+          <div className="fajr-manager-preview-summary">
+            <p>Parents or guardians stay with their children.</p>
+            <p>Breakfast is for children only.</p>
+          </div>
           <div className="fajr-manager-visibility">
             <strong>
               {isPageVisible(getContent, FAJR_CLUB_PATH) ? 'Page is visible' : 'Page is hidden'}

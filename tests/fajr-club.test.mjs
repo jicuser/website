@@ -184,3 +184,65 @@ test('registration links reject script, protocol-relative, credential and contro
   assert.equal(clean.event.registrationUrl, '');
   assert.equal('donorNames' in clean, false);
 });
+
+test('older saved Fajr pages gain breakfast details without resetting their existing content or private settings', () => {
+  const legacy = {
+    title: 'Our holiday mornings',
+    defaultGoal: 14,
+    showJourney: false,
+    showLearning: false,
+    showBadges: false,
+    event: {
+      enabled: true,
+      title: 'Winter mornings',
+      startDate: '2026-12-21',
+      endDate: '2026-12-24',
+      venue: 'JIC',
+      details: 'Meet at the main entrance before jama’ah.',
+    },
+  };
+  const loaded = readFajrClubConfig(JSON.stringify(legacy));
+  const saved = validateFajrClubConfig({ ...loaded, supportUrl: '/contact' });
+  assert.equal(saved.title, legacy.title);
+  assert.equal(saved.defaultGoal, 14);
+  assert.equal(saved.showJourney, false);
+  assert.equal(saved.showLearning, false);
+  assert.equal(saved.showBadges, false);
+  assert.equal(saved.breakfastText, DEFAULT_FAJR_CLUB.breakfastText);
+  assert.equal(saved.supportText, DEFAULT_FAJR_CLUB.supportText);
+  assert.equal(saved.event.startDate, legacy.event.startDate);
+  assert.equal(saved.event.details, legacy.event.details);
+  assert.equal(saved.supportUrl, '/contact');
+});
+
+test('breakfast support has no invented payment destination and rejects unsafe or oversized saved content', () => {
+  assert.equal(readFajrClubConfig(null).supportUrl, '');
+  for (const supportUrl of [
+    'javascript:alert(1)',
+    '//evil.example',
+    '/\\evil.example',
+    'https://user:pass@example.org',
+    'https://example.org/\u0000bad',
+    'http://example.org',
+    '/'.repeat(1001),
+  ]) {
+    assert.equal(readFajrClubConfig({ supportUrl }).supportUrl, '');
+    assert.throws(
+      () => validateFajrClubConfig({ ...DEFAULT_FAJR_CLUB, supportUrl }),
+      /secure.*breakfast support link/,
+    );
+  }
+  assert.equal(
+    validateFajrClubConfig({ ...DEFAULT_FAJR_CLUB, supportUrl: 'https://example.org/breakfast' })
+      .supportUrl,
+    'https://example.org/breakfast',
+  );
+  assert.throws(
+    () => validateFajrClubConfig({ ...DEFAULT_FAJR_CLUB, breakfastText: 'x'.repeat(501) }),
+    /breakfast text.*500/,
+  );
+  assert.throws(
+    () => validateFajrClubConfig({ ...DEFAULT_FAJR_CLUB, supportText: '' }),
+    /support text/,
+  );
+});

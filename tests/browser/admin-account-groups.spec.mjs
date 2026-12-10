@@ -146,15 +146,21 @@ for (const width of [320, 1280]) {
     await expect(page.locator('.account-category-overview, .account-admin-tabs')).toHaveCount(0);
     await expect(directory).not.toContainText('@example.invalid');
     expect(evidence.reads.some((path) => path.endsWith('/rpc/owner_account_roster'))).toBe(false);
-    await directory.getByLabel('Account type', { exact: true }).selectOption('volunteers');
+    await directory
+      .getByRole('combobox', { name: 'Account type', exact: true })
+      .selectOption('volunteers');
     await expect(names.getByRole('button')).toHaveText(['Volunteer account']);
-    await directory.getByLabel('Account type', { exact: true }).selectOption('madrasah');
+    await directory
+      .getByRole('combobox', { name: 'Account type', exact: true })
+      .selectOption('madrasah');
     await expect(names.getByRole('button')).toHaveText([
       'Guardian account',
       'Student account',
       'Teacher account',
     ]);
-    await directory.getByLabel('Account type', { exact: true }).selectOption('committee');
+    await directory
+      .getByRole('combobox', { name: 'Account type', exact: true })
+      .selectOption('committee');
     await names.getByRole('button', { name: 'Committee account', exact: true }).click();
     let person = page.getByRole('region', { name: 'Account for Committee account', exact: true });
     await expect(
@@ -162,11 +168,15 @@ for (const width of [320, 1280]) {
     ).toBeFocused();
     await expect(directory).toHaveCount(0);
     await person.getByRole('button', { name: 'Back to accounts', exact: true }).click();
-    await expect(directory.getByLabel('Account type', { exact: true })).toHaveValue('committee');
+    await expect(
+      directory.getByRole('combobox', { name: 'Account type', exact: true }),
+    ).toHaveValue('committee');
     await expect(
       names.getByRole('button', { name: 'Committee account', exact: true }),
     ).toBeFocused();
-    await directory.getByLabel('Account type', { exact: true }).selectOption('volunteers');
+    await directory
+      .getByRole('combobox', { name: 'Account type', exact: true })
+      .selectOption('volunteers');
     await names.getByRole('button', { name: 'Volunteer account', exact: true }).click();
     person = page.getByRole('region', { name: 'Account for Volunteer account', exact: true });
     await person.locator('.account-details-section > summary').click();
@@ -204,7 +214,9 @@ test('staff home opens the single Accounts directory and tool search retains acc
   await expect(
     directory.getByRole('list', { name: 'Account names' }).getByRole('button'),
   ).toHaveCount(8);
-  await directory.getByLabel('Account type', { exact: true }).selectOption('volunteers');
+  await directory
+    .getByRole('combobox', { name: 'Account type', exact: true })
+    .selectOption('volunteers');
   await expect(directory.getByRole('list', { name: 'Account names' })).toHaveText(
     'Volunteer account',
   );
@@ -216,7 +228,9 @@ test('staff home opens the single Accounts directory and tool search retains acc
     'Committee account',
   );
   // Returning to the same deep-link task resets only a clean, local directory filter.
-  await directory.getByLabel('Account type', { exact: true }).selectOption('volunteers');
+  await directory
+    .getByRole('combobox', { name: 'Account type', exact: true })
+    .selectOption('volunteers');
   await page.locator('.admin-quick-find > summary').click();
   await page.getByRole('searchbox', { name: 'Find a staff tool' }).fill('committee accounts');
   await page.locator('.admin-quick-find-results').getByRole('button').click();
@@ -256,9 +270,13 @@ test('name and status filters combine without changing account access', async ({
   await expect(directory.getByRole('list', { name: 'Account names' })).toHaveText(
     'Teacher account',
   );
-  await directory.getByLabel('Account status', { exact: true }).selectOption('disabled');
+  await directory
+    .getByRole('combobox', { name: 'Account status', exact: true })
+    .selectOption('disabled');
   await expect(directory).toContainText('No accounts match these filters.');
-  await directory.getByLabel('Account status', { exact: true }).selectOption('enabled');
+  await directory
+    .getByRole('combobox', { name: 'Account status', exact: true })
+    .selectOption('enabled');
   await expect(directory.getByRole('list', { name: 'Account names' })).toHaveText(
     'Teacher account',
   );
