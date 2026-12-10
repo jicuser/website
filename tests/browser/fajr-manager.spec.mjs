@@ -82,9 +82,9 @@ for (const width of [320, 1280]) {
   }) => {
     await page.setViewportSize({ width, height: 900 });
     const { state, manager } = await openManager(page);
-    await expect(manager.getByLabel('Breakfast message', { exact: true })).toHaveValue(
-      savedConfig.breakfastText,
-    );
+    await expect(
+      manager.getByRole('textbox', { name: 'Breakfast message', exact: true }),
+    ).toHaveValue(savedConfig.breakfastText);
     await expect(
       manager.getByRole('heading', { name: 'Holiday mornings', exact: true }),
     ).toBeVisible();
@@ -116,10 +116,10 @@ for (const width of [320, 1280]) {
       manager.getByLabel('Session details link (optional)', { exact: false }),
     ).toBeHidden();
     await manager
-      .getByLabel('Breakfast message', { exact: true })
+      .getByRole('textbox', { name: 'Breakfast message', exact: true })
       .fill('A simple breakfast for children only after Fajr.');
     await manager
-      .getByLabel('Donation message', { exact: true })
+      .getByRole('textbox', { name: 'Donation message', exact: true })
       .fill('A few small donations cover breakfast for the children.');
     await manager
       .getByLabel('Breakfast support link (optional)', { exact: false })
@@ -160,9 +160,9 @@ test('breakfast support rejects an unsafe URL without writing and accepts a secu
   page,
 }) => {
   const { state, manager } = await openManager(page);
-  await expect(manager.getByLabel('Breakfast message', { exact: true })).toHaveValue(
-    savedConfig.breakfastText,
-  );
+  await expect(
+    manager.getByRole('textbox', { name: 'Breakfast message', exact: true }),
+  ).toHaveValue(savedConfig.breakfastText);
   const support = manager.getByLabel('Breakfast support link (optional)', { exact: false });
   await support.fill('javascript:alert(1)');
   await manager.getByRole('button', { name: 'Save Fajr Club', exact: true }).click();
@@ -186,7 +186,9 @@ test('failed Fajr settings load disables editing until a successful explicit rel
   await expect(manager.getByRole('alert')).toContainText(
     'The saved Fajr Club page could not be loaded. Reload before making changes.',
   );
-  await expect(manager.getByLabel('Breakfast message', { exact: true })).toBeDisabled();
+  await expect(
+    manager.getByRole('textbox', { name: 'Breakfast message', exact: true }),
+  ).toBeDisabled();
   await expect(
     manager.getByRole('checkbox', { name: 'Show confirmed holiday dates', exact: true }),
   ).toBeDisabled();
@@ -195,10 +197,12 @@ test('failed Fajr settings load disables editing until a successful explicit rel
   state.failLoad = false;
   await manager.getByRole('button', { name: 'Reload settings', exact: true }).click();
   await expect(manager.getByRole('alert')).toHaveCount(0);
-  await expect(manager.getByLabel('Breakfast message', { exact: true })).toHaveValue(
-    savedConfig.breakfastText,
-  );
-  await expect(manager.getByLabel('Breakfast message', { exact: true })).toBeEnabled();
+  await expect(
+    manager.getByRole('textbox', { name: 'Breakfast message', exact: true }),
+  ).toHaveValue(savedConfig.breakfastText);
+  await expect(
+    manager.getByRole('textbox', { name: 'Breakfast message', exact: true }),
+  ).toBeEnabled();
   await expect(manager.getByRole('button', { name: 'Save Fajr Club', exact: true })).toBeDisabled();
   expect(state.managerReads).toBeGreaterThanOrEqual(2);
   expect(state.writes).toEqual([]);
@@ -209,7 +213,7 @@ test('a failed breakfast save keeps the draft and retries without changing legac
   page,
 }) => {
   const { state, manager } = await openManager(page, { failSave: true });
-  const breakfast = manager.getByLabel('Breakfast message', { exact: true });
+  const breakfast = manager.getByRole('textbox', { name: 'Breakfast message', exact: true });
   await expect(breakfast).toHaveValue(savedConfig.breakfastText);
   await breakfast.fill('Children’s breakfast on confirmed holiday mornings.');
   await manager.getByRole('button', { name: 'Save Fajr Club', exact: true }).click();

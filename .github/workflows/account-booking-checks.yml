@@ -65,8 +65,27 @@ concurrency:
 
 jobs:
   interactions:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: accounts
+            name: Accounts and staff tools
+            files: >-
+              tests/browser/account-sections.spec.mjs
+              tests/browser/admin-account-groups.spec.mjs
+              tests/browser/admin-account-requests.spec.mjs
+              tests/browser/admin-reliability.spec.mjs
+              tests/browser/portal-sign-in.spec.mjs
+          - group: ramadan-fajr
+            name: Ramadan and holiday Fajr
+            files: >-
+              tests/browser/meal-sponsorship.spec.mjs
+              tests/browser/fajr-club-public.spec.mjs
+              tests/browser/fajr-manager.spec.mjs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -77,23 +96,13 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - name: Check accounts, Ramadan requests and holiday Fajr
-        run: >-
-          npx playwright test
-          tests/browser/account-sections.spec.mjs
-          tests/browser/admin-account-groups.spec.mjs
-          tests/browser/admin-account-requests.spec.mjs
-          tests/browser/admin-reliability.spec.mjs
-          tests/browser/portal-sign-in.spec.mjs
-          tests/browser/meal-sponsorship.spec.mjs
-          tests/browser/fajr-club-public.spec.mjs
-          tests/browser/fajr-manager.spec.mjs
-          --reporter=line
+      - name: Check ${{ matrix.name }}
+        run: npx playwright test ${{ matrix.files }} --reporter=line
       - name: Save focused browser evidence
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: account-booking-browser-verification
+          name: account-booking-browser-verification-${{ matrix.group }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 3
