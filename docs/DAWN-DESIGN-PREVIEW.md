@@ -28,6 +28,8 @@ The interactive examples include page/area navigation, exact phone/desktop viewp
 
 Assets are first-party: two existing JIC logo SVGs are copied into the preview directory, and the real current-hall image is referenced from `/images/prayer-spaces/hall-current.webp`. There are no third-party scripts, fonts or trackers.
 
+The preview assets use stable filenames. The scoped hosting headers require revalidation, and revisioned asset/frame URLs clear previously cached versions. When updating these assets, advance the `v=20261210-3` revision in the gallery, screen and overview entry points together.
+
 ## Verification
 
 `tests/browser/dawn-design-preview.spec.mjs` covers all 69 rendered phone screens, no horizontal overflow, explicit example/noindex labels, exact device viewports, shareable selection, preserved keyboard focus, selected-person navigation, nested visibility choices, booking review and local progress. It also asserts no backend requests or writes.

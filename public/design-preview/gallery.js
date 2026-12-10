@@ -1,4 +1,4 @@
-import { areas, screens } from './catalog.js';
+import { areas, screens } from './catalog.js?v=20261210-3';
 const $ = (id) => document.getElementById(id);
 const frame = $('screen-frame');
 let current = screens.find((screen) => screen.id === location.hash.slice(1)) || screens[0];
@@ -58,7 +58,7 @@ function choose(id, { replace = false, sampleName } = {}) {
   renderNavigation();
   frame.title = `${next.title} — JIC screen preview`;
   const screenUrl = new URL(
-    `screen.html?screen=${encodeURIComponent(next.id)}&gallery=1${sampleName ? `&person=${encodeURIComponent(sampleName)}` : ''}`,
+    `screen.html?screen=${encodeURIComponent(next.id)}&gallery=1&v=20261210-3${sampleName ? `&person=${encodeURIComponent(sampleName)}` : ''}`,
     location.href,
   );
   // Keep navigation history in the gallery; iframe entries otherwise consume Back/Forward.

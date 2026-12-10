@@ -1,0 +1,6 @@
+<IfModule mod_headers.c>
+  # These review assets use readable filenames rather than the app's build hashes.
+  <FilesMatch "\.(html|css|js)$">
+    Header always set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

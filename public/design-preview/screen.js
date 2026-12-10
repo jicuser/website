@@ -1,4 +1,4 @@
-import { screens } from './catalog.js';
+import { screens } from './catalog.js?v=20261210-3';
 const params = new URLSearchParams(location.search);
 const screen = screens.find((item) => item.id === params.get('screen')) || screens[0];
 const escape = (value) =>
