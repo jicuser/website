@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { motion } from 'framer-motion';
 import { BookOpen, Heart, Moon, Trophy } from 'lucide-react';
@@ -87,6 +88,16 @@ export default function YouthPage({ view = 'overview' }) {
         {view === 'itikaf' ? <YouthRegistrationSection /> : <YouthActivitiesSection />}
         {view === 'overview' && (
           <div className="guidance-page-width">
+            <section className="mb-5 rounded-2xl border border-border bg-card/80 p-4 sm:p-5">
+              <h2 className="text-xl font-semibold">Ask about taking part</h2>
+              <p className="mt-2 mb-4 text-muted-foreground">
+                Ask about activities, trips, projects or youth classes. A parent or guardian can
+                enquire for a child. The team will confirm availability and any consent needed.
+              </p>
+              <Link className="jic-button" to="/forms/youth-enquiry">
+                Send a youth enquiry
+              </Link>
+            </section>
             <GuidancePanel journeyId="youth" />
           </div>
         )}

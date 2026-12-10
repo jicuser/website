@@ -5,6 +5,11 @@ const question = (title, choices) => ({ title, choices });
 const result = (title, body, steps, links) => ({ title, body, steps, links });
 const contact = link('Contact the centre', '/contact');
 const programmes = link('View published programmes', '/education/programmes');
+const classInterest = link('Register class interest', '/forms/class-interest');
+const imamEnquiry = link('Ask to speak with the Imam', '/forms/imam-enquiry');
+const careersEnquiry = link('Ask about skills & careers at JIC', '/forms/skills-careers-enquiry');
+const youthEnquiry = link('Send a youth enquiry', '/forms/youth-enquiry');
+const communityEnquiry = link('Send a community enquiry', '/forms/community-enquiry');
 export const HELP_RESOURCES = {
   wellbeing: link('NHS mental health information', 'https://www.nhs.uk/mental-health/'),
   urgent: link(
@@ -42,7 +47,7 @@ const educationNodes = {
       'Read the fees and any entry requirements shown.',
       'Ask the team if the page does not show current availability.',
     ],
-    [link('Browse adult classes', '/education/courses'), programmes],
+    [link('Browse adult classes', '/education/courses'), classInterest, programmes],
   ),
   classes: result(
     'Explore Madrassah learning',
@@ -89,7 +94,7 @@ const educationNodes = {
       'Compare the subject, audience and schedule.',
       'Check any published registration instructions.',
     ],
-    [programmes, contact],
+    [programmes, classInterest],
   ),
 };
 
@@ -234,7 +239,11 @@ const careersNodes = {
       'Tailor your CV and keep track of applications.',
       'Use official careers advice to explore unfamiliar roles.',
     ],
-    [HELP_RESOURCES.careers, link('Find a job on GOV.UK', 'https://www.gov.uk/find-a-job')],
+    [
+      HELP_RESOURCES.careers,
+      link('Find a job on GOV.UK', 'https://www.gov.uk/find-a-job'),
+      careersEnquiry,
+    ],
   ),
   training: result(
     'Compare training routes',
@@ -247,6 +256,7 @@ const careersNodes = {
     [
       link('Find a course', 'https://nationalcareers.service.gov.uk/find-a-course'),
       link('Find an apprenticeship', 'https://www.gov.uk/apply-apprenticeship'),
+      careersEnquiry,
     ],
   ),
   apprenticeship: result(
@@ -266,7 +276,7 @@ const careersNodes = {
       'Note the tasks you enjoy and the skills you want to develop.',
       'Explore two or three roles and compare their training routes.',
     ],
-    [HELP_RESOURCES.careers],
+    [HELP_RESOURCES.careers, careersEnquiry],
   ),
 };
 
@@ -380,7 +390,7 @@ export const GUIDED_JOURNEYS = {
           'Consider expectations, responsibilities and practical plans together.',
           'Ask the Imam about religious questions and any preparation sessions currently available.',
         ],
-        [contact, link('Nikah arrangements', '/services/nikah')],
+        [imamEnquiry, link('Nikah arrangements', '/services/nikah')],
       ),
       family: result(
         'Find the appropriate person to ask',
@@ -389,7 +399,7 @@ export const GUIDED_JOURNEYS = {
           'Start with the general topic; you do not need to send private family details through a general enquiry.',
           'Ask how any personal information will be handled before sharing it.',
         ],
-        [contact, link('Madrassah information', '/madrassah')],
+        [imamEnquiry, link('Madrassah information', '/madrassah')],
       ),
       relationship: result(
         'Choose the right kind of support',
@@ -399,7 +409,7 @@ export const GUIDED_JOURNEYS = {
           'For legal questions, use a qualified adviser.',
           'For safety or abuse concerns, use specialist support directly.',
         ],
-        [HELP_RESOURCES.safety, contact],
+        [HELP_RESOURCES.safety, imamEnquiry],
       ),
       safety: supportNodes.safety,
     },
@@ -567,7 +577,7 @@ export const GUIDED_JOURNEYS = {
           'Check the age group, dates and location.',
           'Read any registration or parent/guardian consent requirements.',
         ],
-        [programmes],
+        [programmes, youthEnquiry],
       ),
       volunteer: result(
         'Explore volunteering',
@@ -631,12 +641,18 @@ export const GUIDANCE_PAGES = {
     title: 'Support & Wellbeing',
     intro: 'Find practical help, wellbeing information and ways to connect.',
     journey: 'support',
+    enquiry: communityEnquiry,
+    enquiryNote:
+      'Ask about support or activities at JIC. Share only the details needed for an initial enquiry. This inbox is not an emergency service.',
     links: [HELP_RESOURCES.wellbeing, HELP_RESOURCES.practical, programmes],
   },
   family: {
     title: 'Marriage & Family',
     intro: 'Nikah, preparation and family questions in one place.',
     journey: 'family',
+    enquiry: imamEnquiry,
+    enquiryNote:
+      'Ask about a conversation with the Imam. Start with the general topic and a suitable contact time; the team will confirm availability.',
     links: [
       link('Arrange a Nikah', '/services/nikah'),
       link('Hall hire', '/services/hall-booking'),
@@ -647,6 +663,9 @@ export const GUIDANCE_PAGES = {
     title: 'Skills & Careers',
     intro: 'Find a useful next step for work or learning.',
     journey: 'careers',
+    enquiry: careersEnquiry,
+    enquiryNote:
+      'Ask which skills or careers activities may be available at JIC. This is an enquiry; an advice session, course or placement is not confirmed.',
     links: [HELP_RESOURCES.cv, HELP_RESOURCES.careers],
     note: 'Guidance and external resources. For JIC activities, see the published programmes.',
   },

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 
 const SpecialServicesSection = () => {
@@ -28,19 +29,27 @@ const SpecialServicesSection = () => {
             <ul className="space-y-3 text-gray-600 dark:text-gray-300">
               <li className="flex items-start">
                 <span className="text-primary mr-2">•</span>
-                Nikah (Islamic marriage) ceremonies
+                <Link className="text-primary hover:underline" to="/services/nikah">
+                  Nikah (Islamic marriage) enquiries
+                </Link>
               </li>
               <li className="flex items-start">
                 <span className="text-primary mr-2">•</span>
-                Pre-marriage counseling
+                <Link className="text-primary hover:underline" to="/forms/imam-enquiry">
+                  Ask about marriage preparation
+                </Link>
               </li>
               <li className="flex items-start">
                 <span className="text-primary mr-2">•</span>
-                Marriage certificate issuance
+                <Link className="text-primary hover:underline" to="/services/certificates">
+                  Marriage certificate requests
+                </Link>
               </li>
               <li className="flex items-start">
                 <span className="text-primary mr-2">•</span>
-                Marriage hall rental for ceremonies
+                <Link className="text-primary hover:underline" to="/services/hall-booking">
+                  Hall hire for ceremonies
+                </Link>
               </li>
             </ul>
           </motion.div>
@@ -58,19 +67,27 @@ const SpecialServicesSection = () => {
             <ul className="space-y-3 text-gray-600 dark:text-gray-300">
               <li className="flex items-start">
                 <span className="text-primary mr-2">•</span>
-                Janazah (funeral) prayers
+                <Link className="text-primary hover:underline" to="/funerals">
+                  Janazah (funeral) arrangements
+                </Link>
               </li>
               <li className="flex items-start">
                 <span className="text-primary mr-2">•</span>
-                Guidance on Islamic burial procedures
+                <Link className="text-primary hover:underline" to="/funerals/what-to-do">
+                  Guidance on the next steps
+                </Link>
               </li>
               <li className="flex items-start">
                 <span className="text-primary mr-2">•</span>
-                Coordination with local cemeteries
+                <Link className="text-primary hover:underline" to="/forms/funeral-enquiry">
+                  Ask about funeral coordination
+                </Link>
               </li>
               <li className="flex items-start">
                 <span className="text-primary mr-2">•</span>
-                Support for bereaved families
+                <Link className="text-primary hover:underline" to="/services/support">
+                  Support for bereaved families
+                </Link>
               </li>
             </ul>
           </motion.div>

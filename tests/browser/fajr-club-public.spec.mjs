@@ -69,8 +69,8 @@ for (const [layout, viewport] of [
     const support = club.locator('#fajr-support');
     await expect(support).toContainText(/voluntary/i);
     await expect(
-      support.getByRole('link', { name: 'Speak to the JIC team', exact: true }),
-    ).toHaveAttribute('href', '/contact');
+      support.getByRole('link', { name: 'Help with children’s breakfast', exact: true }),
+    ).toHaveAttribute('href', '/forms/fajr-breakfast-support');
     await expect(support.locator('a[href="/donate"]')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
       true,
@@ -144,18 +144,18 @@ for (const [destination, href] of [
   });
 }
 
-test('an unsafe breakfast support link falls back to contacting the team', async ({ page }) => {
+test('an unsafe breakfast support link falls back to the breakfast enquiry', async ({ page }) => {
   const { club, state } = await openClub(page, {
     supportUrl: 'javascript:alert(document.domain)',
   });
   const support = club.locator('#fajr-support');
-  const contact = support.getByRole('link', { name: 'Speak to the JIC team', exact: true });
-  await expect(contact).toHaveAttribute('href', '/contact');
-  await expect(support.getByRole('link', { name: 'Help with children’s breakfast' })).toHaveCount(
-    0,
-  );
+  const contact = support.getByRole('link', {
+    name: 'Help with children’s breakfast',
+    exact: true,
+  });
+  await expect(contact).toHaveAttribute('href', '/forms/fajr-breakfast-support');
   await contact.click();
-  await expect(page).toHaveURL('/contact');
+  await expect(page).toHaveURL('/forms/fajr-breakfast-support');
   expect(state.errors).toEqual([]);
   expect(state.writes).toEqual([]);
 });

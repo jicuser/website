@@ -28,6 +28,13 @@ export default function CommunityGuidancePage({ kind }) {
         </header>
         {['support', 'family'].includes(kind) && <UrgentHelp />}
         <GuidanceTopics key={kind} journeyId={page.journey} />
+        <section className="guidance-panel" aria-label="Ask the JIC team">
+          <h2>Ask the JIC team</h2>
+          <p>{page.enquiryNote}</p>
+          <div className="guidance-links">
+            <GuidanceLink item={page.enquiry} />
+          </div>
+        </section>
       </div>
       <nav className="guidance-direct-links" aria-label="Browse directly">
         <span>Go straight to</span>

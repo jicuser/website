@@ -33,7 +33,10 @@ const PAGE_ACTIONS = {
     { label: 'Today’s prayer times', to: '/prayer-times', icon: CalendarDays },
   ],
   '/services/jummah': [{ label: 'Jummah times', to: '/prayer-times/jummah', icon: CalendarDays }],
-  '/services/quran-classes': [{ label: 'Find classes', to: '/education', icon: GraduationCap }],
+  '/services/quran-classes': [
+    { label: 'Find classes', to: '/education', icon: GraduationCap },
+    { label: 'Register class interest', to: '/forms/class-interest', icon: Mail },
+  ],
   '/services/community-services': [
     { label: 'Community services', to: '/services/community', icon: ArrowRight },
   ],
@@ -64,19 +67,21 @@ const PAGE_ACTIONS = {
   ],
   '/youth/projects': [
     { label: 'Youth at JIC', to: '/youth', icon: ArrowRight },
-    { label: 'Ask about youth projects', to: '/contact', icon: Mail },
+    { label: 'Ask about youth projects', to: '/forms/youth-enquiry', icon: Mail },
   ],
   '/youth/activities': [
     { label: 'Explore youth activities', to: '/youth', icon: ArrowRight },
-    { label: 'Ask about taking part', to: '/contact', icon: Mail },
+    { label: 'Ask about taking part', to: '/forms/youth-enquiry', icon: Mail },
   ],
-  '/youth/trips-events': [{ label: 'Ask about trips & events', to: '/contact', icon: Mail }],
+  '/youth/trips-events': [
+    { label: 'Ask about trips & events', to: '/forms/youth-enquiry', icon: Mail },
+  ],
   '/youth/volunteering': [
     { label: 'Ask about volunteering', to: '/get-involved/volunteer', icon: ArrowRight },
   ],
   '/youth/classes-skills': [
     { label: 'Explore classes & programmes', to: '/education/programmes', icon: GraduationCap },
-    { label: 'Ask about youth learning', to: '/contact', icon: Mail },
+    { label: 'Ask about youth learning', to: '/forms/youth-enquiry', icon: Mail },
   ],
 };
 

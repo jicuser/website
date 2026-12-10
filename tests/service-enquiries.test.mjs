@@ -12,15 +12,22 @@ import {
   hallFormPrefill,
 } from '../src/lib/serviceEnquiries.js';
 
+const originalServiceSlugs = [
+  'nikah-enquiry',
+  'funeral-enquiry',
+  'hall-booking',
+  'community-enquiry',
+];
+
 test('each service has one named enquiry and canonical source page', () => {
-  assert.equal(new Set(SERVICE_ENQUIRIES.map((form) => form.slug)).size, 4);
+  assert.equal(new Set(SERVICE_ENQUIRIES.map((form) => form.slug)).size, SERVICE_ENQUIRIES.length);
   assert.equal(serviceEnquiryForPath('/services/nikah').slug, 'nikah-enquiry');
   assert.equal(serviceEnquiryForPath('/funerals/contact-support').slug, 'funeral-enquiry');
   for (const path of ['/funerals', '/funerals/what-to-do', '/services/funeral-services'])
     assert.equal(serviceEnquiryForPath(path).slug, 'funeral-enquiry');
   for (const path of ['/services/community', '/services/community-services'])
     assert.equal(serviceEnquiryForPath(path).slug, 'community-enquiry');
-  assert.equal(serviceEnquiryForPath('/get-involved/volunteer'), null);
+  assert.equal(serviceEnquiryForPath('/get-involved/volunteer').slug, 'volunteer-enquiry');
   assert.equal(serviceEnquiryForPath('/unknown'), null);
 });
 
@@ -34,11 +41,12 @@ test('journeys carry a dedicated form identity and registry links normalize acce
     assert.equal(serviceEnquiry(SERVICE_JOURNEYS[kind].formSlug).slug, slug);
   }
   for (const { page, slug } of SERVICE_ENQUIRIES) {
-    assert.equal(serviceEnquiryForPath(`${page}/`).slug, slug);
-    assert.equal(serviceEnquiryForPath(`${page}/?from=guide#enquire`).slug, slug);
+    const [pathname, hash] = page.split('#');
+    assert.equal(serviceEnquiryForPath(page).slug, slug);
+    assert.equal(serviceEnquiryForPath(`${pathname}/?from=guide#${hash || 'enquire'}`).slug, slug);
   }
   assert.equal(serviceEnquiryForPath('/funerals/').slug, 'funeral-enquiry');
-  assert.equal(serviceEnquiryForPath('/get-involved/volunteer/'), null);
+  assert.equal(serviceEnquiryForPath('/get-involved/volunteer/').slug, 'volunteer-enquiry');
 });
 
 test('hall dates are unknown until explicitly published; part-day slots do not claim full-day availability', () => {
@@ -78,7 +86,7 @@ test('service release publishes actual forms, keeps responses private and preser
     'utf8',
   );
   await db.exec(sql);
-  for (const { slug } of SERVICE_ENQUIRIES) {
+  for (const slug of originalServiceSlugs) {
     const form = await as(null, () => rpc('get_public_form', [slug]), 'anon');
     assert.equal(form.slug, slug);
     assert.ok(form.schema.fields.some((field) => field.id === 'email' && field.required));

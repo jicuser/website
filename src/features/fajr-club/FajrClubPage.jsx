@@ -405,7 +405,8 @@ export default function FajrClubPage() {
   const prayers = usePublicPrayerTimes();
   const times = nextFajrTimes(prayers.todaysTimes, prayers.tomorrowsTimes, prayers.currentDate);
   const event = visibleFajrEvent(config);
-  const supportUrl = config.supportUrl || '/contact';
+  const supportUrl = config.supportUrl || '/forms/fajr-breakfast-support';
+  const registrationUrl = event?.registrationUrl || '/forms/fajr-club-registration';
   const [shareMessage, setShareMessage] = useState('');
   const [showLink, setShowLink] = useState(false);
   const pageUrl = `${window.location.origin}${FAJR_CLUB_PATH}`;
@@ -579,18 +580,16 @@ export default function FajrClubPage() {
                   {event.venue}
                 </p>
                 <p className="fajr-event-details">{event.details}</p>
-                {event.registrationUrl && (
-                  <a
-                    className="fajr-button"
-                    href={event.registrationUrl}
-                    {...(event.registrationUrl.startsWith('https:')
-                      ? { target: '_blank', rel: 'noopener noreferrer' }
-                      : {})}
-                  >
-                    {event.registrationLabel}
-                    <ArrowRight size={17} aria-hidden="true" />
-                  </a>
-                )}
+                <a
+                  className="fajr-button"
+                  href={registrationUrl}
+                  {...(registrationUrl.startsWith('https:')
+                    ? { target: '_blank', rel: 'noopener noreferrer' }
+                    : {})}
+                >
+                  {event.registrationUrl ? event.registrationLabel : 'Ask about joining'}
+                  <ArrowRight size={17} aria-hidden="true" />
+                </a>
               </>
             ) : (
               <>
@@ -600,6 +599,9 @@ export default function FajrClubPage() {
                   The next {FAJR_CLUB_NAME} mornings will appear here once the dates are confirmed.
                 </p>
                 <p>Children’s breakfasts take place on announced club mornings only.</p>
+                <Link className="fajr-button" to="/forms/fajr-club-registration">
+                  Register interest <ArrowRight size={17} aria-hidden="true" />
+                </Link>
               </>
             )}
           </div>
@@ -629,7 +631,7 @@ export default function FajrClubPage() {
                 ? { target: '_blank', rel: 'noopener noreferrer' }
                 : {})}
             >
-              {config.supportUrl ? 'Help with children’s breakfast' : 'Speak to the JIC team'}
+              Help with children’s breakfast
               <ArrowRight size={17} aria-hidden="true" />
             </a>
           </div>

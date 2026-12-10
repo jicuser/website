@@ -95,6 +95,22 @@ function PublicForm({
       : undefined;
   const questions = bookingQuestions(form?.schema.fields || [], booking);
   useEffect(() => {
+    if (
+      slug !== 'class-interest' ||
+      !programme?.title ||
+      !form?.schema.fields.some((field) => field.id === 'course_interest' && field.type === 'text')
+    )
+      return;
+    setAnswers((current) =>
+      current.course_interest
+        ? current
+        : {
+            ...current,
+            course_interest: programme.title,
+          },
+    );
+  }, [slug, programme?.title, form]);
+  useEffect(() => {
     setManagedForm(null);
     if (!auth.user) return undefined;
     const controller = new AbortController();
@@ -263,6 +279,7 @@ function PublicForm({
             {['nikah-enquiry', 'hall-booking', 'funeral-enquiry'].includes(slug) && (
               <p>This does not confirm a booking or date.</p>
             )}
+            {service?.receiptNote && <p>{service.receiptNote}</p>}
             <p className="workspace-meta">Reference: {receipt}</p>
             {auth.user ? (
               <Link className="workspace-button" to="/contact">

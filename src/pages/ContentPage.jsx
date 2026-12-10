@@ -180,6 +180,24 @@ function Page({ slug }) {
               </p>
             </section>
           )}
+          {page.registration === 'none' &&
+            page.form?.slug === 'class-interest' &&
+            page.form.open &&
+            registrationPath && (
+              <section
+                className="mt-6 rounded-2xl border border-border bg-card/80 p-5"
+                aria-label="Programme enquiries"
+              >
+                <h2 className="text-xl font-semibold">Have a question about this programme?</h2>
+                <p className="mt-2">Ask the team about suitability or availability.</p>
+                <Link
+                  className="inline-flex rounded-xl bg-primary text-primary-foreground px-5 py-3 mt-3 font-semibold"
+                  to={registrationPath}
+                >
+                  Ask about this programme
+                </Link>
+              </section>
+            )}
         </div>
       </div>
     </article>

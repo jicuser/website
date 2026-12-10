@@ -122,7 +122,12 @@ test('Fajr opens holiday dates and children’s breakfast details without an acc
   const support = guest.find((node) => node.props?.id === 'fajr-support');
   assert.match(text(support), /voluntary donations/);
   assert.ok(
-    support.props.children.some((node) => node?.type === 'a' && node.props.href === '/contact'),
+    support.props.children.some(
+      (node) => node?.type === 'a' && node.props.href === '/forms/fajr-breakfast-support',
+    ),
+  );
+  assert.ok(
+    guest.some((node) => node.type === link && node.props.to === '/forms/fajr-club-registration'),
   );
   assert.ok(guest.some((node) => node.props?.id === 'fajr-times'));
 

@@ -37,6 +37,11 @@ export default function ContentPageEditor({ page, poster, initialPlacement, onSa
   const [message, setMessage] = useState('');
   const [forms, setForms] = useState([]);
   const [formsError, setFormsError] = useState('');
+  const linkedForm =
+    forms.find((form) => form.id === draft.form_id) ||
+    (savedPage?.form_id === draft.form_id ? savedPage?.form : null);
+  const optionalClassEnquiry =
+    draft.registration === 'none' && linkedForm?.slug === 'class-interest';
   const [creating, setCreating] = useState(false);
   const [previewPane, setPreviewPane] = useState(false);
   const [mobilePreview, setMobilePreview] = useState(true);
@@ -416,7 +421,12 @@ export default function ContentPageEditor({ page, poster, initialPlacement, onSa
               <select
                 aria-label="Registration"
                 value={draft.registration}
-                onChange={(event) => patch({ registration: event.target.value })}
+                onChange={(event) =>
+                  patch({
+                    registration: event.target.value,
+                    ...(event.target.value === 'none' ? { form_id: null } : {}),
+                  })
+                }
               >
                 {REGISTRATION_TYPES.map(([value, label]) => (
                   <option key={value} value={value}>
@@ -425,6 +435,18 @@ export default function ContentPageEditor({ page, poster, initialPlacement, onSa
                 ))}
               </select>
             </label>
+            {optionalClassEnquiry && (
+              <div className="admin-actions">
+                <p>This page has an optional class enquiry. Registration is not required.</p>
+                <button
+                  type="button"
+                  className="admin-button"
+                  onClick={() => patch({ form_id: null })}
+                >
+                  Remove enquiry link
+                </button>
+              </div>
+            )}
             {draft.registration !== 'none' && (
               <>
                 <label>
