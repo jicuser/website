@@ -1,0 +1,77 @@
+.jic-topic-icon {
+  --topic-ink: #205d50;
+  --topic-gold: #bf944a;
+  --topic-soft: #e6eee6;
+  --topic-paper: #f8f2e5;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+  color: var(--topic-ink);
+  overflow: visible;
+}
+.jic-topic-icon .jic-topic-gold {
+  fill: var(--topic-gold);
+  stroke: var(--topic-gold);
+}
+.jic-topic-icon .jic-topic-gold[fill='none'] {
+  fill: none;
+}
+.jic-topic-icon .jic-topic-soft {
+  fill: var(--topic-soft);
+}
+.jic-topic-icon .jic-topic-paper {
+  fill: var(--topic-paper);
+  stroke: var(--topic-gold);
+  stroke-opacity: 0.42;
+}
+.jic-topic-icon .jic-topic-frame {
+  stroke: var(--topic-gold);
+  stroke-opacity: 0.35;
+  stroke-width: 0.7;
+}
+.jic-public-route .jic-topic-icon {
+  color: var(--topic-ink);
+}
+.jic-page-heading .jic-page-symbol > .jic-topic-icon {
+  width: 64px;
+  height: 70.4px;
+}
+.jic-page-choices .jic-page-choice-symbol > .jic-topic-icon {
+  width: 36px;
+  height: 36px;
+}
+.community-hub .community-hub-card-icon > .jic-topic-icon {
+  width: 32px;
+  height: 32px;
+}
+.dark .jic-topic-icon,
+[data-theme='dark'] .jic-topic-icon,
+.jic-topic-icon.is-inverse,
+.fajr-hero .jic-topic-icon {
+  --topic-ink: #d7e6d8;
+  --topic-gold: #edcb86;
+  --topic-soft: #254e48;
+  --topic-paper: #143931;
+}
+@media (max-width: 600px) {
+  .jic-page-heading .jic-page-symbol > .jic-topic-icon {
+    width: 44px;
+    height: 48.4px;
+  }
+  .jic-page-choices .jic-page-choice-symbol > .jic-topic-icon {
+    width: 30px;
+    height: 30px;
+  }
+  .community-hub .community-hub-card-icon > .jic-topic-icon {
+    width: 28px;
+    height: 28px;
+  }
+}
+@media (forced-colors: active) {
+  .jic-topic-icon {
+    --topic-ink: CanvasText;
+    --topic-gold: CanvasText;
+    --topic-soft: Canvas;
+    --topic-paper: Canvas;
+  }
+}

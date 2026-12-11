@@ -8,6 +8,9 @@ import { supabase } from '@/lib/supabaseClient';
 import { formAction, visibleAnswers, visibleFields } from '@/lib/customForms';
 import { programmeForForm, programmeSlugFromSearch } from '@/lib/programmeJourney';
 import { serviceEnquiry, hallFormPrefill } from '@/lib/serviceEnquiries';
+import { donationFormPrefill } from '@/lib/donationEnquiries';
+import { pageTopic } from '@/lib/pageTopics';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
 import { checked } from '@/components/workspace/shared';
 import { SITE } from '@/content/site';
 import SmartForm from '@/components/workspace/SmartForm';
@@ -18,6 +21,7 @@ import {
 } from '../../supabase/functions/custom-forms/validation.mjs';
 import '@/styles/workspace.css';
 import '@/styles/custom-forms.css';
+import '@/styles/programme-pages.css';
 
 export default function PublicFormPage() {
   const { slug } = useParams();
@@ -78,6 +82,7 @@ function PublicForm({
   const service = serviceEnquiry(slug);
   const [answers, setAnswers] = useState(() => ({
     ...hallFormPrefill(slug, search),
+    ...donationFormPrefill(slug, search),
     ...initialAnswers,
   }));
   const [uploads, setUploads] = useState({});
@@ -360,7 +365,14 @@ function PublicForm({
               }
             }}
           >
-            {!embedded && <FormHeading>{titleOverride || form.title}</FormHeading>}
+            {!embedded && (
+              <header className="public-form-topic-heading">
+                {pageTopic(`/forms/${slug}`) && (
+                  <JicTopicIcon topic={pageTopic(`/forms/${slug}`)} size={58} variant="arch" />
+                )}
+                <FormHeading>{titleOverride || form.title}</FormHeading>
+              </header>
+            )}
             {!embedded && <p>{form.description}</p>}
             <p className="workspace-meta">
               <Link to="/privacy">How we use your information</Link>

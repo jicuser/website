@@ -4,6 +4,7 @@ import { BankDetails } from '@/features/operations/Donations';
 import { CAMPAIGN_PURPOSE } from '@/features/operations/model';
 import PrayerSpaceDialog from './PrayerSpaceDialog';
 import { formatPrayerMoney } from './giving';
+import { donationEnquiryPath } from '@/lib/donationEnquiries';
 
 export default function PrayerContribution({ amountPence, giving, spaceId, onClose }) {
   return (
@@ -27,6 +28,19 @@ export default function PrayerContribution({ amountPence, giving, spaceId, onClo
           Campaign progress updates after your donation is received and confirmed.
         </p>
       )}
+      <p className="ps-payment-note">
+        Tell the team which space interests you, or report your transfer for the treasurer to check.
+      </p>
+      <Link
+        className="ps-button ps-button-gold ps-full"
+        to={donationEnquiryPath('prayer-space-support', {
+          amount: String(amountPence / 100),
+          space: spaceId,
+        })}
+        onClick={onClose}
+      >
+        Send a prayer-space enquiry
+      </Link>
       <Link className="ps-button ps-button-navy ps-full" to={giving.href} onClick={onClose}>
         {giving.campaign ? 'Open the campaign' : 'More ways to give'}
       </Link>

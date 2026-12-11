@@ -90,6 +90,8 @@ function fajr({ user = null, loading = false, days = [], config = {} } = {}) {
       usePublicPrayerTimes: () => ({ currentDate: new Date('2027-02-09T10:00:00Z') }),
     },
     '@/lib/timetable': timetable,
+    '@/components/icons/JicTopicIcon': empty,
+    '@/components/HeroAtmosphere': { PageAtmosphere: empty },
     './model': fajrModel,
     './useFajrProgress': () => ({
       today: '2027-02-09',
@@ -113,14 +115,14 @@ test('Fajr opens holiday dates and children’s breakfast details without an acc
     text(guest.find((node) => node.props?.id === 'fajr-mornings')),
     /Dates to be confirmed/,
   );
-  assert.match(text(guest[0]), /No JIC account needed/);
-  assert.match(text(guest[0]), /parent or guardian, who stays throughout/);
+  assert.match(text(guest[0]), /No account needed/);
+  assert.match(text(guest[0]), /parent or guardian stays with each child throughout/);
   assert.match(
     text(guest.find((node) => node.props?.id === 'fajr-breakfast')),
-    /Breakfast is for children only/,
+    /Breakfast is provided for children/,
   );
   const support = guest.find((node) => node.props?.id === 'fajr-support');
-  assert.match(text(support), /voluntary donations/);
+  assert.match(text(support), /voluntary donation/);
   assert.ok(
     support.props.children.some(
       (node) => node?.type === 'a' && node.props.href === '/forms/fajr-breakfast-support',
@@ -169,6 +171,8 @@ function ramadan({ now = '2027-02-09T10:00:00Z', season = true, rows = [] } = {}
       },
       '@/lib/pageVisibility': { isPageVisible: () => true },
       '@/components/shell/PageMetadata': empty,
+      '@/components/icons/JicTopicIcon': empty,
+      '@/components/HeroAtmosphere': { PageAtmosphere: empty },
       '@/hooks/useDisplayClock': () => new Date(now),
       '@/lib/bookingCalendar': calendar,
       '@/lib/timetable': timetable,

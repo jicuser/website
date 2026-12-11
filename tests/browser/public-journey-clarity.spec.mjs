@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { DEFAULT_STAGES } from '../../src/features/projects/model.js';
+import { SERVICE_FORM_DEFINITIONS } from '../helpers/serviceFormDefinitions.mjs';
 
 test.use({ screenshot: 'off' });
 
@@ -16,12 +17,20 @@ async function fixture(page, content = {}) {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     if (request.method() !== 'GET' && !path.includes('/rpc/')) state.writes.push(path);
-    const data = path.endsWith('/page_content')
-      ? Object.entries(content).map(([content_key, content_value]) => ({
-          content_key,
-          content_value,
-        }))
-      : [];
+    let data = [];
+    if (path.endsWith('/page_content'))
+      data = Object.entries(content).map(([content_key, content_value]) => ({
+        content_key,
+        content_value,
+      }));
+    else if (path.endsWith('/get_public_form')) {
+      const definition = SERVICE_FORM_DEFINITIONS.find(
+        (form) => form.slug === request.postDataJSON().p_slug,
+      );
+      data = definition
+        ? { ...definition, id: '60000000-0000-4000-8000-000000000001', version: 1 }
+        : null;
+    }
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify(data) });
   });
   return state;
@@ -126,7 +135,12 @@ test('thin youth and Madrassah pages explain the next step and preserve saved pa
     }),
   });
   for (const [path, description, label, destination] of [
-    ['/youth/projects', 'Ask about current youth projects', 'Ask about youth projects', '/contact'],
+    [
+      '/youth/projects',
+      'Ask about current youth projects',
+      'Ask about youth projects',
+      '/forms/youth-enquiry',
+    ],
     [
       '/youth/activities',
       'Explore the types of youth activities',
@@ -178,9 +192,20 @@ test('thin youth and Madrassah pages explain the next step and preserve saved pa
   await expect(page.locator('.managed-page-copy')).toContainText(
     'Published guidance from our youth team.',
   );
+  const tripEnquiry = page
+    .locator('main')
+    .getByRole('link', { name: 'Ask about trips & events', exact: true });
+  await expect(tripEnquiry).toHaveAttribute('href', '/forms/youth-enquiry');
+  await tripEnquiry.click();
+  await expect(page).toHaveURL('/forms/youth-enquiry');
   await expect(
-    page.locator('main').getByRole('link', { name: 'Ask about trips & events', exact: true }),
-  ).toHaveAttribute('href', '/contact');
+    page.getByRole('heading', {
+      name: SERVICE_FORM_DEFINITIONS.find((form) => form.slug === 'youth-enquiry').title,
+      exact: true,
+      level: 1,
+    }),
+  ).toBeVisible();
+  await expect(page.locator('.smart-form')).toBeVisible();
   expect(state.errors).toEqual([]);
   expect(state.writes).toEqual([]);
 });

@@ -1,3 +1,5 @@
+import { pageEffectKey } from './pageAtmosphere.js';
+
 const CONTENT_LIMIT = 200000;
 export const PAGE_PREVIEW_EVENT = 'jic-page-preview';
 
@@ -44,7 +46,9 @@ export function sanitizePreviewPage(value) {
     kind: ['page', 'course', 'activity', 'talk', 'event', 'announcement'].includes(value.kind)
       ? value.kind
       : 'page',
-    registration: ['interest', 'application', 'registration'].includes(value.registration)
+    registration: ['enquiry', 'interest', 'application', 'registration'].includes(
+      value.registration,
+    )
       ? value.registration
       : 'none',
     published: value.published === true,
@@ -72,6 +76,7 @@ export function installPagePreviewBridge(onContent) {
         ([key, text]) =>
           [
             `page:${contentPath}`,
+            pageEffectKey(contentPath),
             ...(pathname === '/services/hall-booking' ? ['hall_details'] : []),
             ...(pathname === '/funerals' ? ['funeral_facilities'] : []),
             ...(pathname === '/services/nikah' ? ['nikah_venue'] : []),

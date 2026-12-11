@@ -6,6 +6,10 @@ import { useContent } from '@/context/ContentContext';
 import { useAuth } from '@/context/AuthContext';
 import { isPageVisible } from '@/lib/pageVisibility';
 import ImageViewer from '@/components/ImageViewer';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
+import { PageAtmosphere } from '@/components/HeroAtmosphere';
+import { pageTopic } from '@/lib/pageTopics';
+import { projectSupportForm } from '@/lib/donationEnquiries';
 import {
   DEFAULT_STAGES,
   PROJECT_KEY,
@@ -91,7 +95,7 @@ function AreaUpdates({ stage, onImage }) {
             Further project updates will appear here when confirmed.
           </p>
         )}
-        <Link className="ops-text-link" to="/contact">
+        <Link className="ops-text-link" to={`/forms/${projectSupportForm(stage.id)}`}>
           Ask the project team
         </Link>
       </div>
@@ -122,6 +126,11 @@ function AreaWorkspace({ stage, showPrayerHall, active, onImage }) {
       hidden={!active}
     >
       <div className="project-area-heading">
+        <JicTopicIcon
+          topic={pageTopic(`/projects/${stage.id}`) || 'project'}
+          size={50}
+          variant="arch"
+        />
         <div>
           <p className="ops-eyebrow">
             Our masjid · {showPrayerHall ? 'A shared place to pray' : 'Project area'}
@@ -234,7 +243,7 @@ export default function ProjectTimeline() {
       <Helmet>
         <title>Our Masjid Project | Jamatia Islamic Centre</title>
       </Helmet>
-      <header className="project-compact-heading">
+      <header className="project-compact-heading jic-atmosphere-host">
         <div>
           <p className="ops-eyebrow">Built together. A shared future.</p>
           <h1>Our masjid project.</h1>
@@ -254,6 +263,7 @@ export default function ProjectTimeline() {
         >
           <img src="/optimized/jic-about-760.webp" alt="Jamatia Islamic Centre from above" />
         </button>
+        <PageAtmosphere pagePath="/projects" />
       </header>
       {stages.length > 0 ? (
         <div className="project-building-explorer" id="project-stages">
@@ -295,7 +305,7 @@ export default function ProjectTimeline() {
                 {stage.status === 'completed' ? (
                   <Check size={17} aria-hidden="true" />
                 ) : (
-                  <Building2 size={17} aria-hidden="true" />
+                  <JicTopicIcon topic={pageTopic(`/projects/${stage.id}`) || 'project'} size={28} />
                 )}
                 <span>{stage.title}</span>
               </button>
@@ -325,8 +335,8 @@ export default function ProjectTimeline() {
               <Heart size={17} /> Support JIC
             </Link>
           )}
-          <Link className="ops-text-link" to="/contact">
-            Talk to the team
+          <Link className="ops-text-link" to={`/forms/${projectSupportForm(selected?.id)}`}>
+            Ask about {selected?.title || 'supporting JIC'}
           </Link>
         </div>
       </div>

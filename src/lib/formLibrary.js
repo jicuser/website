@@ -5,6 +5,7 @@ export const FORM_GROUPS = [
   ['all', 'All groups'],
   ['madrasah', 'Madrasah'],
   ['education', 'Courses & youth'],
+  ['donations', 'Donations & appeals'],
   ['services', 'Contact & services'],
   ['ramadan', 'Ramadan & Itikaf'],
   ['other', 'Other forms'],

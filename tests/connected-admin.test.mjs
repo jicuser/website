@@ -141,6 +141,98 @@ test('interest questions are independently editable, not shared mutable objects'
   const second = interestQuestions();
   assert.equal(second.find((f) => f.id === 'availability').options.includes('Changed'), false);
 });
+test('programme templates keep their own names, routes and independent questions', async () => {
+  const { programmeFormDraft } = await templates();
+  const arabic = programmeFormDraft({
+    title: 'Arabic foundations',
+    slug: 'arabic-foundations',
+    registration: 'enquiry',
+    placement: '/education/courses',
+  });
+  const seekers = programmeFormDraft({
+    title: 'Seeker’s Gateway',
+    slug: 'seekers-gateway',
+    registration: 'interest',
+    placement: '/education/courses',
+  });
+  assert.equal(arabic.slug, 'arabic-foundations-enquiry');
+  assert.equal(seekers.slug, 'seekers-gateway-interest');
+  assert.match(arabic.title, /Arabic foundations/);
+  assert.match(seekers.title, /Seeker’s Gateway/);
+  for (const draft of [arabic, seekers]) {
+    assert.equal(
+      draft.schema.fields.some((field) => field.id === 'course_interest'),
+      false,
+    );
+    assert.equal(
+      draft.schema.fields.some((field) => ['file', 'image'].includes(field.type)),
+      false,
+    );
+    assert.match(draft.description, /does not confirm a place or take a payment/);
+  }
+  arabic.schema.fields.find((field) => field.id === 'enquiry_type').options.push('Changed option');
+  assert.equal(
+    seekers.schema.fields
+      .find((field) => field.id === 'enquiry_type')
+      .options.includes('Changed option'),
+    false,
+  );
+  const long = programmeFormDraft({
+    title: 'A'.repeat(200),
+    slug: 'a'.repeat(80),
+    registration: 'registration',
+    placement: '/education',
+  });
+  assert.ok(long.slug.length <= 80);
+  assert.ok(long.title.length <= 160);
+});
+test('dedicated programme forms stay distinct and findable in the education catalogue', async () => {
+  const { filterFormLibrary, formUsageSummary } = await library();
+  const { PROGRAMME_ENQUIRIES } = await import('../src/lib/programmeEnquiries.js');
+  const rows = PROGRAMME_ENQUIRIES.map((entry, index) => ({
+    id: index,
+    slug: entry.slug,
+    title: entry.title,
+    enabled: true,
+    published_version: 1,
+  }));
+  assert.equal(new Set(rows.map((row) => row.slug)).size, 6);
+  assert.deepEqual(
+    filterFormLibrary(rows, { group: 'education' }, () => true),
+    rows,
+  );
+  for (const entry of PROGRAMME_ENQUIRIES)
+    assert.equal(formUsageSummary({ slug: entry.slug }), `Used on ${entry.pageName}`);
+});
+test('new youth programme templates let adults enquire for themselves and require guardian confirmation for children', async () => {
+  const { programmeFormDraft } = await templates();
+  const { validateSchema, validateAnswers } =
+    await import('../supabase/functions/custom-forms/validation.mjs');
+  const { schema } = programmeFormDraft({
+    title: 'Youth study group',
+    slug: 'youth-study',
+    registration: 'enquiry',
+    placement: '/youth',
+  });
+  validateSchema(schema);
+  const adult = {
+    name: 'Example adult',
+    email: 'adult@example.test',
+    enquiry_type: 'Ask about suitability',
+    contact_type: 'Myself (18 or over)',
+  };
+  assert.deepEqual(validateAnswers(schema, adult), adult);
+  const parent = { ...adult, contact_type: 'Parent or guardian' };
+  assert.throws(() => validateAnswers(schema, parent), /required/);
+  parent.learner_age = '14–17';
+  assert.throws(() => validateAnswers(schema, parent), /required/);
+  parent.guardian_confirmation = true;
+  assert.deepEqual(validateAnswers(schema, parent), parent);
+  assert.throws(
+    () => validateAnswers(schema, { ...parent, contact_type: adult.contact_type }),
+    /hidden/,
+  );
+});
 test('published prayer times exclude placeholders and invalid clocks', async () => {
   const { hasPublishedTime } = await import(timesURL);
   for (const value of [

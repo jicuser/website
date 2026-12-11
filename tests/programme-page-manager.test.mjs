@@ -33,6 +33,8 @@ for (const name of ['ContentPages', 'ContentPageEditor', 'PosterWorkflow']) {
             '@/components/workspace/shared':
               'export const checked = async value => { const result = await value; if(result?.error) throw result.error; return result?.data; };',
             '@/components/admin/PageEditor': 'export default function PageEditor(){return null;}',
+            '@/components/admin/PageEffectPicker':
+              'export default function PageEffectPicker(){return null;}',
             '@/components/workspace/CustomFormsBuilder':
               'export default function CustomFormsBuilder(){return null;}',
             '@/lib/images': 'export const IMAGE_ACCEPT = "image/*";',
@@ -270,7 +272,11 @@ test('opening a linked form protects unsaved page edits and form creation requir
   );
   let tree = view.render();
   assert.ok(
-    !nodes(tree).some((node) => node.type === 'button' && /Create new form/.test(textOf(node))),
+    !nodes(tree).some(
+      (node) =>
+        node.type === 'button' &&
+        /Create (this programme’s own|an optional enquiry) form/.test(textOf(node)),
+    ),
   );
   control(tree, 'Page title', 'input').props.onChange({ target: { value: 'Changed title' } });
   tree = view.render();
@@ -333,7 +339,7 @@ test('a parent page draft remains registered while a pristine nested form editor
   control(view.render(), 'Page title', 'input').props.onChange({
     target: { value: 'Changed programme title' },
   });
-  button(view.render(), '+ Create new form').props.onClick();
+  button(view.render(), '+ Create this programme’s own form').props.onClick();
   view.render();
   assert.equal(view.data.dirty, true);
   assert.equal(await view.data.save(), false);
@@ -348,6 +354,50 @@ test('a parent page draft remains registered while a pristine nested form editor
     'Changed programme title',
   );
   assert.equal(view.data.dirty, true);
+});
+
+test('an optional programme enquiry is created with its own identity and saved with an explicit link', async () => {
+  const view = fixture('ContentPageEditor', {
+    page: {
+      ...existing,
+      title: 'Open Qur’an Circle',
+      slug: 'open-quran-circle',
+      registration: 'none',
+      form_id: null,
+    },
+  });
+  button(view.render(), '+ Create an optional enquiry form').props.onClick();
+  const tree = view.render();
+  const builder = nodes(tree).find((node) => typeof node.props?.onSaved === 'function');
+  assert.equal(builder.props.initialDraft.slug, 'open-quran-circle-enquiry');
+  assert.match(builder.props.initialDraft.title, /Open Qur’an Circle/);
+  assert.equal(
+    builder.props.initialDraft.schema.fields.some((field) => field.id === 'course_interest'),
+    false,
+  );
+  builder.props.onSaved({
+    id: 'circle-form',
+    slug: 'open-quran-circle-enquiry',
+    title: 'Open Qur’an Circle enquiry',
+    published_version: 1,
+    enabled: true,
+  });
+  assert.equal(control(view.render(), 'Registration', 'select').props.value, 'enquiry');
+  assert.equal(control(view.render(), 'Linked form', 'select').props.value, 'circle-form');
+  assert.equal(view.calls.length, 0);
+  await view.data.save();
+  assert.equal(view.calls[0].payload.p_page.registration, 'enquiry');
+  assert.equal(view.calls[0].payload.p_page.form_id, 'circle-form');
+});
+
+test('choosing no registration removes an optional enquiry link only when the page is saved', async () => {
+  const view = fixture('ContentPageEditor', { page: { ...existing, registration: 'enquiry' } });
+  control(view.render(), 'Registration', 'select').props.onChange({ target: { value: 'none' } });
+  view.render();
+  assert.equal(view.calls.length, 0);
+  await view.data.save();
+  assert.equal(view.calls[0].payload.p_page.registration, 'none');
+  assert.equal(view.calls[0].payload.p_page.form_id, null);
 });
 
 test('page saves retain dirty registration and expose local busy until the save finishes', async () => {

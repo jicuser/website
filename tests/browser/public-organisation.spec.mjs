@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { CONTACT_FORM, CONTACT_RECEIPT } from './helpers/builtInForms.mjs';
+import { SERVICE_FORM_DEFINITIONS } from '../helpers/serviceFormDefinitions.mjs';
+
+const volunteerForm = {
+  ...SERVICE_FORM_DEFINITIONS.find((form) => form.slug === 'volunteer-enquiry'),
+  id: '60000000-0000-4000-8000-000000000002',
+  version: 1,
+};
 
 const campaigns = ['masjid', 'community'].map((category, index) => ({
   id: `campaign-${index}`,
@@ -19,6 +26,11 @@ async function prepare(page, theme = 'dark') {
     localStorage.setItem('jic-theme', value);
     sessionStorage.setItem('jic-salawat-shown', '1');
   }, theme);
+  await page.route('**/*', (route) =>
+    ['127.0.0.1', 'localhost'].includes(new URL(route.request().url()).hostname)
+      ? route.continue()
+      : route.abort(),
+  );
   await page.route('**/preview-api/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
     let data = [];
@@ -28,7 +40,13 @@ async function prepare(page, theme = 'dark') {
         ? campaigns.filter((campaign) => campaign.slug === body.p_slug)
         : campaigns;
     } else if (path.endsWith('/rpc/get_public_form')) {
-      data = CONTACT_FORM;
+      const { p_slug } = route.request().postDataJSON();
+      data =
+        p_slug === 'contact-us'
+          ? CONTACT_FORM
+          : p_slug === volunteerForm.slug
+            ? volunteerForm
+            : null;
     } else if (path.endsWith('/functions/v1/custom-forms')) {
       writes.push(route.request().postDataJSON());
       data = { ok: true, id: CONTACT_RECEIPT };
@@ -118,18 +136,35 @@ test('portal access is in the menu, Read & Learn keeps reading links, and volunt
   await expect(
     page.getByRole('heading', { name: 'Volunteer with JIC', exact: true }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Show all questions', exact: true }).click();
-  await page.getByLabel('Name', { exact: false }).fill('Example volunteer');
-  await page.getByLabel('Email address', { exact: false }).fill('volunteer@example.test');
-  await page
-    .getByLabel('Your message', { exact: false })
-    .fill('I can help at weekend community events.');
-  await page.getByRole('button', { name: 'Review answers', exact: true }).click();
-  await page.getByRole('button', { name: 'Send message', exact: true }).click();
+  const form = page.locator('.smart-form');
+  await form.getByRole('button', { name: 'Show all questions', exact: true }).click();
+  await form.locator('[name="name"]').fill('Example volunteer');
+  await form.locator('[name="phone"]').fill('07700 900123');
+  await form.locator('[name="email"]').fill('volunteer@example.test');
+  await form.locator('[name="contact_type"]').selectOption('For myself (18 or over)');
+  await form.locator('[name="interests"]').selectOption('Events and hospitality');
+  await form.locator('[name="skills"]').fill('I can help at weekend community events.');
+  await form.locator('[name="availability"]').fill('Saturday afternoons');
+  await form.getByRole('button', { name: 'Review answers', exact: true }).click();
+  expect(writes).toEqual([]);
+  await form.getByRole('button', { name: 'Send enquiry', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Thank you', exact: true })).toBeVisible();
   expect(writes).toHaveLength(1);
-  expect(writes[0].slug).toBe('contact-us');
-  expect(writes[0].answers.question).toContain('Volunteering enquiry');
+  expect(writes[0]).toMatchObject({
+    action: 'submit',
+    slug: volunteerForm.slug,
+    version: 1,
+    answers: {
+      name: 'Example volunteer',
+      phone: '07700 900123',
+      email: 'volunteer@example.test',
+      contact_type: 'For myself (18 or over)',
+      interests: ['Events and hospitality'],
+      skills: 'I can help at weekend community events.',
+      availability: 'Saturday afternoons',
+    },
+  });
+  expect(writes[0].answers.age_band).toBeUndefined();
 });
 
 test('Salah alerts enable the default in one action and preserve custom settings', async ({

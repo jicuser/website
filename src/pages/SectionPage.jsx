@@ -3,6 +3,9 @@ import { ArrowLeft, ArrowRight, CalendarDays, GraduationCap, Mail } from 'lucide
 import { Link, useLocation } from 'react-router-dom';
 import ManagedPageContent from '@/components/ManagedPageContent';
 import { serviceEnquiryForPath } from '@/lib/serviceEnquiries';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
+import { pageTopic } from '@/lib/pageTopics';
+import { PageAtmosphere } from '@/components/HeroAtmosphere';
 
 const PAGE_DESCRIPTIONS = {
   '/services/daily-prayers':
@@ -106,7 +109,13 @@ export default function SectionPage({
 
   return (
     <section className="mx-auto w-full max-w-5xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
-      <div className="max-w-3xl">
+      <div className="max-w-3xl jic-atmosphere-host">
+        <JicTopicIcon
+          className="float-right ml-4 mb-2"
+          topic={pageTopic(pathname) || 'community'}
+          size={72}
+          variant="arch"
+        />
         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-primary">
           {eyebrow}
         </p>
@@ -150,6 +159,7 @@ export default function SectionPage({
             )}
           </div>
         )}
+        <PageAtmosphere pagePath={pathname} />
       </div>
     </section>
   );

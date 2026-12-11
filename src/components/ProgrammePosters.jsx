@@ -72,7 +72,9 @@ export default function ProgrammePosters({ listing = false }) {
         <p className="jic-programme-detail">{item.detail}</p>
         <Link to={item.to === pathname ? '/contact' : item.to}>
           {item.registration && item.registration !== 'none'
-            ? 'Details & registration'
+            ? item.registration === 'enquiry'
+              ? 'Details & enquiries'
+              : 'Details & registration'
             : item.to === pathname
               ? 'Enquire at the centre'
               : 'Explore programme'}{' '}

@@ -8,14 +8,15 @@ export const FAJR_CLUB_PATH = '/fajr-club';
 
 export const DEFAULT_FAJR_CLUB = {
   title: 'Fajr together this holiday.',
-  introduction: `${FAJR_CLUB_NAME} brings children and their parents together for Fajr during the school holidays. Join the jama’ah at Jamatia Islamic Centre, then stay for a simple breakfast for the children.`,
-  communityTitle: 'Come with your child.',
+  introduction: `${FAJR_CLUB_NAME} brings families to the masjid for Fajr during the school holidays. Join us on a club morning for prayer, followed by breakfast for the children.`,
+  communityTitle: 'A morning to share.',
   communityText:
-    'During the school holidays, families are invited to join Fajr together at the masjid. Children attend with a parent or guardian, who stays with them throughout.',
-  familyNote:
-    'Children must be accompanied by a parent or guardian throughout. Breakfast is for children only.',
-  breakfastText: 'A simple breakfast for children after Fajr, on the advertised club mornings.',
-  supportText: 'A few small, voluntary donations will help cover breakfast for the children.',
+    'A welcoming start to the day: prayer, familiar faces and a little time together at the masjid.',
+  familyNote: 'A parent or guardian stays with each child throughout the morning.',
+  breakfastText:
+    'After the prayer, children can sit down to breakfast and spend time with their friends at the masjid.',
+  supportText:
+    'A small, voluntary donation, some food or a little of your time can help provide breakfast for the children. The team will agree arrangements with you.',
   supportUrl: '',
   defaultGoal: 7,
   showJourney: true,

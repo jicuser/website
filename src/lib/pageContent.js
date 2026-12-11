@@ -21,6 +21,7 @@ export const PAGE_KINDS = [
 ];
 export const REGISTRATION_TYPES = [
   ['none', 'No registration'],
+  ['enquiry', 'Optional programme enquiry'],
   ['interest', 'Register interest'],
   ['application', 'Application required'],
   ['registration', 'Registration required'],

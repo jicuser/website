@@ -1,3 +1,6 @@
+import { DONATION_ENQUIRIES, campaignDonationEnquiry } from './donationEnquiries.js';
+import { PROGRAMME_ENQUIRIES } from './programmeEnquiries.js';
+
 // One visitor-facing identity for each service, reused by links and the admin catalogue.
 export const SERVICE_ENQUIRIES = [
   {
@@ -53,6 +56,8 @@ export const SERVICE_ENQUIRIES = [
     title: 'Children’s breakfast support',
     page: '/fajr-club#fajr-breakfast',
     pageName: 'Children’s breakfast',
+    topic: 'fajr',
+    group: 'donations',
     description: 'Offer a donation, food or help with the children’s breakfast.',
     receiptNote: 'Your offer has been sent to the team. No payment has been taken.',
   },
@@ -100,10 +105,12 @@ export const SERVICE_ENQUIRIES = [
     receiptNote:
       'The office will check the record and any access requirements before issuing or changing a certificate.',
   },
+  ...PROGRAMME_ENQUIRIES,
+  ...DONATION_ENQUIRIES,
 ];
 
 export const serviceEnquiry = (slug) =>
-  SERVICE_ENQUIRIES.find((item) => item.slug === slug) || null;
+  SERVICE_ENQUIRIES.find((item) => item.slug === slug) || campaignDonationEnquiry(slug);
 export function serviceEnquiryForPath(path) {
   const pathname = path.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
   const fragment = path.split('#')[1]?.split('?')[0].replace(/\/+$/, '');
@@ -120,6 +127,8 @@ export function serviceEnquiryForPath(path) {
   )
     return serviceEnquiry('funeral-enquiry');
   if (pathname === '/services/community-services') return serviceEnquiry('community-enquiry');
+  if (pathname === '/projects/main-prayer-hall' || pathname === '/space')
+    return serviceEnquiry('prayer-space-support');
   return SERVICE_ENQUIRIES.find((item) => item.page === pathname) || null;
 }
 

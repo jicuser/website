@@ -8,6 +8,9 @@ import BuiltInForm from '@/components/sections/BuiltInForm';
 import { serviceEnquiry } from '@/lib/serviceEnquiries';
 import { useContent } from '@/context/ContentContext';
 import { isPageVisible } from '@/lib/pageVisibility';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
+import { pageTopic } from '@/lib/pageTopics';
+import { PageAtmosphere } from '@/components/HeroAtmosphere';
 import '@/styles/services.css';
 
 export function JourneySteps({ steps, label = 'How it works' }) {
@@ -31,7 +34,13 @@ export default function ServiceJourney({ journey }) {
   const { getContent } = useContent();
   return (
     <div className="service-page service-page--questions">
-      <header className="service-guided-heading">
+      <header className="service-guided-heading jic-atmosphere-host">
+        <JicTopicIcon
+          className="float-right ml-4 mb-2"
+          topic={pageTopic(enquiry?.page || '/services')}
+          size={72}
+          variant="arch"
+        />
         <Link className="guidance-back-link" to="/services">
           Community Hub
         </Link>
@@ -43,6 +52,7 @@ export default function ServiceJourney({ journey }) {
             : 'Call the office · '}
           {SITE.phone}
         </a>
+        <PageAtmosphere />
       </header>
       <section id="enquire" className="service-questions" aria-label={journey.title}>
         {enquiry ? (

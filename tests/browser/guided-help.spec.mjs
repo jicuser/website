@@ -58,7 +58,9 @@ test('careers questions give a useful result, backtracking clears the branch, an
 }) => {
   await prepare(page);
   await page.goto('/services/skills-careers');
-  const guide = page.locator('.guidance-panel');
+  const guide = page
+    .getByRole('region', { name: 'Choose a topic', exact: true })
+    .locator('.guidance-panel');
   await page
     .getByRole('group', { name: 'Topics', exact: true })
     .getByRole('button', { name: 'CV & interviews', exact: true })
@@ -84,7 +86,10 @@ test('support answers cause no writes, storage or URL changes and clear on leavi
 }) => {
   await prepare(page);
   await page.goto('/services/support');
-  const guide = page.locator('.guidance-panel');
+  const guide = page
+    .getByRole('region', { name: 'Choose a topic', exact: true })
+    .locator('.guidance-panel');
+  await expect(page.getByRole('region', { name: 'Ask the JIC team', exact: true })).toBeVisible();
   await expect(page.locator('.guidance-urgent a[href="tel:999"]')).toBeVisible();
   const storage = () =>
     page.evaluate(() => ({ local: { ...localStorage }, session: { ...sessionStorage } }));
@@ -119,7 +124,9 @@ for (const [id, path] of [
     }) => {
       await prepare(page);
       await page.goto(path);
-      const guide = page.locator('.guidance-panel');
+      const guide = page
+        .getByRole('region', { name: 'Choose a topic', exact: true })
+        .locator('.guidance-panel');
       const paths = [];
       function walk(nodeId, choices) {
         const node = GUIDED_JOURNEYS[id].nodes[nodeId];

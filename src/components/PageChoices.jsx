@@ -5,6 +5,8 @@ import { pageName } from '@/content/pageDirectory';
 import { useContent } from '@/context/ContentContext';
 import { isPageVisible } from '@/lib/pageVisibility';
 import { navigationName } from '@/lib/navigationConfiguration';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
+import { pageTopic } from '@/lib/pageTopics';
 
 export default function PageChoices({ items, label }) {
   const { getContent } = useContent();
@@ -14,9 +16,13 @@ export default function PageChoices({ items, label }) {
     <nav className="jic-page-choices" aria-label={label}>
       {visibleItems.map(({ path, title, description, icon: Icon, featured }) => (
         <Link key={path} to={path} className={`jic-page-choice${featured ? ' is-featured' : ''}`}>
-          {Icon && (
+          {(pageTopic(path) || Icon) && (
             <span className="jic-page-choice-symbol" aria-hidden="true">
-              <Icon size={24} strokeWidth={1.5} />
+              {pageTopic(path) ? (
+                <JicTopicIcon topic={pageTopic(path)} size={38} />
+              ) : (
+                <Icon size={24} strokeWidth={1.5} />
+              )}
             </span>
           )}
           <span className="jic-page-choice-copy">

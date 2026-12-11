@@ -44,7 +44,7 @@ for (const [layout, viewport] of [
 
     await expect(club).toContainText(/school holidays/i);
     await expect(club).toContainText(/parent or guardian.*stay/i);
-    await expect(club).toContainText(/breakfast.*children only/i);
+    await expect(club).toContainText(/breakfast is provided for children/i);
     await expect(club).toContainText(/no (JIC )?account (is )?(needed|required)/i);
     await expect(
       club.getByRole('link', { name: /request.*account|sign in|my.*journey|my.*badges/i }),

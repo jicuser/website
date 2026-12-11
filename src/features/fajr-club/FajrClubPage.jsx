@@ -6,7 +6,6 @@ import {
   Check,
   ChevronRight,
   Download,
-  Heart,
   Lock,
   MapPin,
   RotateCcw,
@@ -20,6 +19,8 @@ import { useAuth } from '@/context/AuthContext';
 import { useContent } from '@/context/ContentContext';
 import { usePublicPrayerTimes } from '@/context/PrayerTimesContext';
 import { displayTime } from '@/lib/timetable';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
+import { PageAtmosphere } from '@/components/HeroAtmosphere';
 import {
   FAJR_BADGES,
   FAJR_CLUB_CONFIG_KEY,
@@ -431,10 +432,10 @@ export default function FajrClubPage() {
   };
   return (
     <div className="fajr-club-page">
-      <section className="fajr-hero" aria-labelledby="fajr-title">
+      <section className="fajr-hero jic-atmosphere-host" aria-labelledby="fajr-title">
         <div className="fajr-hero-top">
           <span className="fajr-eyebrow">
-            <Sunrise size={19} />
+            <JicTopicIcon topic="fajr" size={28} />
             JIC · {FAJR_CLUB_NAME}
           </span>
           {can('content') && (
@@ -464,9 +465,7 @@ export default function FajrClubPage() {
                 Fajr times <ArrowRight size={15} aria-hidden="true" />
               </a>
             </div>
-            <p className="fajr-hero-footnote">
-              Children with their parents. No JIC account needed.
-            </p>
+            <p className="fajr-hero-footnote">Come with your children. No account needed.</p>
             <p className="fajr-share-feedback" role="status">
               {shareMessage}
             </p>
@@ -515,6 +514,7 @@ export default function FajrClubPage() {
             </p>
           )}
         </div>
+        <PageAtmosphere pagePath={FAJR_CLUB_PATH} />
       </section>
       <div className="fajr-page-body">
         <section
@@ -523,33 +523,37 @@ export default function FajrClubPage() {
         >
           <div className="fajr-together-copy">
             <span className="fajr-soft-icon">
-              <Users size={25} aria-hidden="true" />
+              <JicTopicIcon topic="community" size={33} />
             </span>
             <p className="fajr-eyebrow">HOLIDAY MORNINGS AT THE MASJID</p>
             <h2 id="fajr-holiday-title">{config.communityTitle}</h2>
             <p>{config.communityText}</p>
             <ol className="fajr-holiday-steps" aria-label="A club morning">
               <li>
-                <span aria-hidden="true">01</span>
+                <span aria-hidden="true">
+                  <JicTopicIcon topic="community" size={34} />
+                </span>
                 <div>
-                  <h3>Come together</h3>
-                  <p>Children come with a parent or guardian, who stays throughout the morning.</p>
+                  <h3>Come as a family</h3>
+                  <p>Children attend with a parent or guardian.</p>
                 </div>
               </li>
               <li>
-                <span aria-hidden="true">02</span>
+                <span aria-hidden="true">
+                  <JicTopicIcon topic="worship" size={34} />
+                </span>
                 <div>
                   <h3>Pray Fajr</h3>
                   <p>Join the jama’ah together. Check the masjid timetable for the prayer time.</p>
                 </div>
               </li>
               <li>
-                <span aria-hidden="true">03</span>
+                <span aria-hidden="true">
+                  <JicTopicIcon topic="fajr" size={34} />
+                </span>
                 <div>
-                  <h3>Children’s breakfast</h3>
-                  <p>
-                    A simple breakfast for children only, after Fajr on announced club mornings.
-                  </p>
+                  <h3>Stay for breakfast</h3>
+                  <p>Breakfast for the children after prayer, on announced club mornings.</p>
                 </div>
               </li>
             </ol>
@@ -612,17 +616,18 @@ export default function FajrClubPage() {
           aria-labelledby="fajr-breakfast-title"
         >
           <div className="fajr-holiday-breakfast-copy">
+            <JicTopicIcon className="fajr-breakfast-symbol" topic="fajr" variant="arch" size={68} />
             <span className="fajr-eyebrow">A LITTLE TIME TOGETHER</span>
-            <h2 id="fajr-breakfast-title">A simple breakfast for the children.</h2>
+            <h2 id="fajr-breakfast-title">Breakfast after Fajr.</h2>
             <p>{config.breakfastText}</p>
             <p className="fajr-holiday-breakfast-note">
               <Users size={18} aria-hidden="true" />
-              Parents and guardians stay with their children. Breakfast is for children only.
+              Breakfast is provided for children. Parents and guardians stay with them.
             </p>
           </div>
           <div id="fajr-support" className="fajr-holiday-support">
-            <Heart size={23} aria-hidden="true" />
-            <h3>A little help with breakfast</h3>
+            <JicTopicIcon topic="giving" size={38} />
+            <h3>Help with a morning’s breakfast</h3>
             <p>{config.supportText}</p>
             <a
               className="fajr-text-button"

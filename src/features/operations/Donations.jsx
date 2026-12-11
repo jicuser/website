@@ -2,24 +2,55 @@ import React, { useCallback, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import PageMetadata from '@/components/shell/PageMetadata';
 import { Link, useParams } from 'react-router-dom';
-import {
-  ArrowRight,
-  Heart,
-  Copy,
-  Check,
-  Moon,
-  BookOpen,
-  Users,
-  Landmark,
-  Share2,
-} from 'lucide-react';
+import { ArrowRight, Copy, Check, Share2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { BANK_DETAILS, CAMPAIGN_CATEGORIES, CAMPAIGN_PURPOSE, money, toPence } from './model';
 import { Field, Notice, LoadState, PortalGate, rpc, rows, useRecords } from './shared';
 import AccountSectionGate from '@/features/access/AccountSectionGate';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
+import { PageAtmosphere } from '@/components/HeroAtmosphere';
+import { donationEnquiryPath, campaignDonationEnquiry } from '@/lib/donationEnquiries';
+import { useContent } from '@/context/ContentContext';
+import { isPageVisible } from '@/lib/pageVisibility';
+import '@/styles/donation-purpose.css';
 
-const icons = { community: Users, ramadan: Moon, education: BookOpen, masjid: Landmark };
+const campaignTopics = {
+  community: 'community',
+  ramadan: 'ramadan',
+  education: 'education',
+  masjid: 'worship',
+};
+const givingOptions = [
+  {
+    title: 'Fund a prayer space',
+    description: 'Explore the hall and ask about supporting a space.',
+    to: '/fund-a-prayer-space',
+    page: '/fund-a-prayer-space',
+    topic: 'worship',
+  },
+  {
+    title: 'Children’s Fajr breakfast',
+    description: 'Offer a small donation, food or help.',
+    to: '/forms/fajr-breakfast-support',
+    page: '/fajr-club',
+    topic: 'fajr',
+  },
+  {
+    title: 'Ramadan sponsorship',
+    description: 'Suhoor, Iftar and daily giving arrangements.',
+    to: '/ramadan',
+    page: '/ramadan',
+    topic: 'ramadan',
+  },
+  {
+    title: 'Our building projects',
+    description: 'Choose the area you would like to support.',
+    to: '/projects',
+    page: '/projects',
+    topic: 'project',
+  },
+];
 export function BankDetails({ reference = 'JIC-DONATION' }) {
   const [copied, setCopied] = useState(false),
     [error, setError] = useState('');
@@ -73,7 +104,6 @@ export function BankDetails({ reference = 'JIC-DONATION' }) {
   );
 }
 export function CampaignCard({ campaign }) {
-  const Icon = icons[campaign.category] || Heart;
   const progress = Math.min(
     100,
     Math.max(0, (Number(campaign.raised_pence || 0) / campaign.target_pence) * 100),
@@ -81,7 +111,11 @@ export function CampaignCard({ campaign }) {
   return (
     <article className="ops-campaign-card">
       <div className={`ops-campaign-art ops-art-${campaign.category}`}>
-        <Icon size={48} strokeWidth={1.3} />
+        <JicTopicIcon
+          topic={campaignTopics[campaign.category] || 'giving'}
+          size={62}
+          variant="arch"
+        />
         <span>{CAMPAIGN_CATEGORIES.find(([id]) => id === campaign.category)?.[1]}</span>
       </div>
       <div className="ops-campaign-copy">
@@ -124,21 +158,42 @@ const publicLoader = async (signal) => {
 export default function DonationsPage() {
   const [amount, setAmount] = useState('20');
   const [frequency, setFrequency] = useState('once');
+  const { getContent } = useContent();
   return (
     <div className="ops-page ops-giving">
       <Helmet>
         <title>Donate | Jamatia Islamic Centre</title>
       </Helmet>
-      <header className="ops-giving-hero">
+      <header className="ops-giving-hero jic-atmosphere-host">
         <div>
           <p className="ops-eyebrow">A little from each of us. More for everyone.</p>
           <h1>Donate to JIC</h1>
           <p>Support the place where our community prays, learns and comes together.</p>
         </div>
+        <JicTopicIcon topic="giving" size={88} variant="arch" />
+        <PageAtmosphere pagePath="/donate" />
       </header>
+      <section className="ops-purpose-section" aria-labelledby="giving-purpose-title">
+        <h2 id="giving-purpose-title">What would you like to support?</h2>
+        <p>Choose an appeal to send your details to the right team, or give to JIC below.</p>
+        <nav className="ops-purpose-grid" aria-label="Choose a donation purpose">
+          {givingOptions
+            .filter((option) => isPageVisible(getContent, option.page))
+            .map((option) => (
+              <Link key={option.to} to={option.to}>
+                <JicTopicIcon topic={option.topic} size={44} variant="arch" />
+                <span>
+                  <strong>{option.title}</strong>
+                  <small>{option.description}</small>
+                </span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            ))}
+        </nav>
+      </section>
       <section className="ops-give-layout ops-section" id="give">
         <div className="ops-donation-planner">
-          <h2>Choose your donation</h2>
+          <h2>Your donation to JIC</h2>
           <p>Select an amount, then transfer through your banking app.</p>
           <div className="ops-toggle" aria-label="Donation frequency">
             {[
@@ -183,6 +238,31 @@ export default function DonationsPage() {
             Your donation supports JIC’s charitable work. For Zakat or a restricted gift, confirm
             the purpose with the office before transferring.
           </p>
+          <div className="ops-donation-followup">
+            <h3>
+              {frequency === 'ramadan'
+                ? 'Arrange daily giving for Ramadan'
+                : 'Keep the team informed'}
+            </h3>
+            <p>
+              {frequency === 'ramadan'
+                ? 'Choose your Ramadan dates and send a daily giving request.'
+                : 'Send an offer, ask a question or tell the treasurer about a transfer to check.'}
+            </p>
+            <Link
+              className="ops-button"
+              to={
+                frequency === 'ramadan'
+                  ? '/ramadan/daily-giving'
+                  : donationEnquiryPath('donation-enquiry', { amount, frequency })
+              }
+            >
+              {frequency === 'ramadan'
+                ? 'Open Ramadan daily giving'
+                : 'Tell the team about your donation'}{' '}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
         </div>
         <BankDetails reference={frequency === 'ramadan' ? 'JIC-RAMADAN' : 'JIC-DONATION'} />
       </section>
@@ -314,7 +394,8 @@ export function CampaignPage() {
       {c && (
         <>
           <PageMetadata title={c.title} description={c.story} noindex={false} />
-          <header className="ops-campaign-hero">
+          <header className="ops-campaign-hero jic-atmosphere-host">
+            <JicTopicIcon topic={campaignTopics[c.category] || 'giving'} size={76} variant="arch" />
             <p className="ops-eyebrow">Community fundraising · {c.category}</p>
             <h1>{c.title}</h1>
             <p>Organised by {c.organiser}</p>
@@ -322,6 +403,7 @@ export function CampaignPage() {
               <Share2 size={18} /> Share this page
             </button>
             <Notice message={message} />
+            <PageAtmosphere pagePath={`/fundraise/${c.slug}`} />
           </header>
           <div className="ops-give-layout">
             <article className="ops-panel">
@@ -348,7 +430,28 @@ export function CampaignPage() {
                 <p className="ops-help">Totals update after the treasurer confirms receipt.</p>
               </div>
               {c.status === 'published' ? (
-                <BankDetails reference={c.reference} />
+                <>
+                  <BankDetails reference={c.reference} />
+                  {campaignDonationEnquiry(c.enquiry_form_slug) && (
+                    <section
+                      className="ops-panel ops-donation-followup"
+                      aria-label="Campaign donation enquiry"
+                    >
+                      <h2>Contact the team about this campaign</h2>
+                      <p>
+                        Ask a question, offer a donation or report a bank transfer for the treasurer
+                        to check.
+                      </p>
+                      {c.enquiry_form_open ? (
+                        <Link className="ops-button" to={`/forms/${c.enquiry_form_slug}`}>
+                          Send a campaign enquiry <ArrowRight size={16} aria-hidden="true" />
+                        </Link>
+                      ) : (
+                        <p>This campaign’s enquiry form is currently closed.</p>
+                      )}
+                    </section>
+                  )}
+                </>
               ) : (
                 <div className="ops-notice">
                   This campaign is closed. Thank you for supporting JIC.{' '}
