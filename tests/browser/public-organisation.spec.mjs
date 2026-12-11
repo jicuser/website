@@ -134,7 +134,7 @@ test('portal access is in the menu, Read & Learn keeps reading links, and volunt
   await expect(page.locator('.worship-compact-resources a[href="/worship/quran"]')).toBeVisible();
   await page.goto('/get-involved/volunteer#enquire');
   await expect(
-    page.getByRole('heading', { name: 'Volunteer with JIC', exact: true }),
+    page.getByRole('heading', { name: 'Volunteer', exact: true }),
   ).toBeVisible();
   const form = page.locator('.smart-form');
   await form.getByRole('button', { name: 'Show all questions', exact: true }).click();

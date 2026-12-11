@@ -143,8 +143,11 @@ test('self-recorded attendance stays pending and does not display a verified bad
   const attendance = page.locator('#fajr-attendance');
   await attendance.getByRole('combobox', { name: 'Club morning' }).selectOption(sessionId);
   await attendance.getByRole('button', { name: 'Send for review' }).click();
-  await expect(attendance.getByRole('status')).toContainText('for review');
+  await expect(attendance.locator('.fajr-attendance-notice[role="status"]')).toHaveText(
+    'Attendance sent to the club team for review.',
+  );
   await expect(attendance.locator('.fajr-attendance-badge')).toHaveCount(0);
+  expect(state.submits).toHaveLength(1);
   expect(state.submits[0].p_token).toBeUndefined();
   await expect(attendance).toContainText('1 awaiting review');
 });
