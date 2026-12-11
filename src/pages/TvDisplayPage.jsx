@@ -46,7 +46,8 @@ export default function TvDisplayPage() {
   if (!TV_SCREENS.some((item) => item.id === screenId))
     return (
       <main className="p-8">
-        Unknown hall stream. <a href="/tv179">Open Men’s Main Hall</a>
+        <h1>Display not found</h1>
+        <a href="/tv179">Open Men’s Main Hall</a>
       </main>
     );
   return <ScreenDisplay key={screenId} screenId={screenId} />;

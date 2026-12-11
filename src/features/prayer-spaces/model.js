@@ -9,34 +9,34 @@ export const PRAYER_SPACE_ASSETS = Object.freeze({
 });
 export const PRAYER_SPACE_MATERIAL_KEYS = ['pillars', 'ceiling', 'carpet', 'qibla'];
 export const DEFAULT_PRAYER_SPACE_PAGE = Object.freeze({
-  title: 'Fund a Prayer Space.',
-  intro: 'Not everyone can build a masjid. Together, we can create a place to pray.',
+  title: 'Fund a Prayer Space',
+  intro: 'Support a prayer space, from the carpet to the ceiling.',
   heroImage: PRAYER_SPACE_ASSETS.proposed,
   heroAlt: 'Proposed prayer hall at Jamatia Islamic Centre',
-  heroCaption: 'A welcoming space for prayer, today and for generations to come.',
+  heroCaption: 'Proposed prayer hall design',
   currentImage: PRAYER_SPACE_ASSETS.current,
   currentAlt: 'Visual reconstruction of the existing JIC prayer hall',
   showCurrentImage: false,
-  materialsTitle: 'A welcoming place to pray.',
-  materialsIntro: 'Thoughtful finishes, warm light and a calm prayer hall for our community.',
+  materialsTitle: 'Hall design',
+  materialsIntro: 'View the proposed pillars, ceiling, carpet and qibla wall.',
   details: {
     pillars: {
-      title: 'A calm, consistent finish.',
+      title: 'Pillars',
       body: 'Smooth warm-grey stone, fine bronze details and gentle geometric lighting bring the pillars into the design of the hall.',
       image: '',
     },
     ceiling: {
-      title: 'Light with an Islamic character.',
+      title: 'Ceiling & lighting',
       body: 'Contemporary geometric fittings and soft perimeter lighting create a welcoming atmosphere beneath a clean, low ceiling.',
       image: '',
     },
     carpet: {
-      title: 'Comfort in every row.',
+      title: 'Carpet',
       body: 'Rich blue carpet with a restrained geometric pattern and clear row markings creates a comfortable setting for prayer.',
       image: '',
     },
     qibla: {
-      title: 'A gentle focus for the hall.',
+      title: 'Qibla wall',
       body: 'A warm illuminated arch, smooth stone and carefully chosen timber details give the qibla wall a quiet sense of purpose.',
       image: '',
     },

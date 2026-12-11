@@ -94,7 +94,7 @@ test('sign-in return guidance describes the requested destination without assumi
   assert.equal(signInReturnLabel('/account/invoices'), 'your invoices');
   assert.equal(signInReturnLabel('/account/certificates?request=nikah'), 'your certificates');
   assert.equal(signInReturnLabel('/fundraise/new'), 'your fundraiser');
-  assert.equal(signInReturnLabel('/fajr-club'), 'Rijal ul Fajir');
+  assert.equal(signInReturnLabel('/fajr-club'), 'Rijāl ul-Fajr');
   assert.equal(signInReturnLabel('/portal'), 'your JIC account');
   assert.equal(signInReturnLabel('https://example.test/unsafe'), 'your JIC account');
 });

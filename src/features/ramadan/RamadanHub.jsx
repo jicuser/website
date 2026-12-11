@@ -105,16 +105,7 @@ export default function RamadanHub({ state }) {
       />
       <section className="ramadan-hub-hero jic-journey-hero jic-atmosphere-host is-inverse">
         <div className="ramadan-hub-hero-copy">
-          <p className="ramadan-hub-eyebrow jic-journey-kicker">
-            <Moon size={16} aria-hidden="true" />
-            Ramadan at Jamatia Islamic Centre
-          </p>
-          <h1>
-            A month to
-            <br />
-            <em>reconnect.</em>
-          </h1>
-          <p>Make time for prayer. Share a meal. Return to the Qur’an, a little every day.</p>
+          <h1>Ramadan</h1>
           <div className="ramadan-hub-actions">
             <a href="#ramadan-times" className="ramadan-hub-button">
               Prayer times <ArrowRight size={17} />
@@ -153,16 +144,16 @@ export default function RamadanHub({ state }) {
             <>
               <h2>
                 {ended
-                  ? 'Carry the good forward.'
+                  ? 'Ramadan has ended'
                   : programme.dates_confirmed && currentDay
                     ? `${currentDay.number} Ramadan`
-                    : 'One day at a time.'}
+                    : 'Dates to be confirmed'}
               </h2>
               <p className="ramadan-countdown-message">
                 {state.loading && !season
                   ? 'Checking the centre’s Ramadan updates…'
                   : ended
-                    ? 'Keep your reading, prayer and giving going throughout the year.'
+                    ? 'View the regular timetable for current prayer times.'
                     : season && programme.dates_confirmed
                       ? `The first fasting day is ${fullDate(season.start_date)}. Daily countdowns appear when the timetable is available.`
                       : 'Confirmed dates and prayer times will appear here when announced by the centre.'}
@@ -189,7 +180,7 @@ export default function RamadanHub({ state }) {
         )}
         <a href="#ramadan-give">
           <Heart size={17} />
-          Give together
+          Sponsorships
         </a>
         <button type="button" onClick={share}>
           <Share2 size={17} />
@@ -299,12 +290,9 @@ export default function RamadanHub({ state }) {
             <CalendarDays size={26} aria-hidden="true" />
             <div>
               <h3>
-                {timetable.loading ? 'Loading the timetable…' : 'Ramadan times are on their way.'}
+                {timetable.loading ? 'Loading the timetable…' : 'Timetable awaiting publication'}
               </h3>
-              <p>
-                The centre’s saved Ramadan times will appear here. You can view the regular prayer
-                timetable now.
-              </p>
+              <p>View the regular prayer timetable while Ramadan times are being prepared.</p>
             </div>
             <Link to="/prayer-times">
               Prayer times <ArrowRight size={16} />
@@ -389,11 +377,7 @@ export default function RamadanHub({ state }) {
         aria-label="Iftar and Taraweeh"
       >
         <article className="ramadan-visit-card jic-journey-panel">
-          <p className="ramadan-hub-eyebrow">
-            <MapPin size={17} />
-            Come together
-          </p>
-          <h2>Iftar at the centre.</h2>
+          <h2>Iftar at JIC</h2>
           <p className="ramadan-venue">
             {programme.iftar_location || 'Location and arrangements will be announced here.'}
           </p>
@@ -415,11 +399,7 @@ export default function RamadanHub({ state }) {
           </Link>
         </article>
         <article className="ramadan-visit-card is-evening">
-          <p className="ramadan-hub-eyebrow">
-            <Moon size={17} />
-            Prayer in community
-          </p>
-          <h2>Evenings of worship.</h2>
+          <h2>Taraweeh</h2>
           <p className="ramadan-programme-text">
             {programme.taraweeh_details ||
               'Taraweeh and evening programme details will be shared here once confirmed.'}
@@ -448,10 +428,8 @@ export default function RamadanHub({ state }) {
       >
         <div className="ramadan-hub-section-heading">
           <div>
-            <p className="ramadan-hub-eyebrow">Family. Friends. Community.</p>
-            <h2 id="ramadan-give-title">Let your giving grow.</h2>
+            <h2 id="ramadan-give-title">Ramadan sponsorships</h2>
           </div>
-          <p>Share a meal today. Help create a place for generations to pray.</p>
         </div>
         <div className="ramadan-giving-grid">
           {choices.map(([kind, title]) => {
@@ -481,14 +459,14 @@ export default function RamadanHub({ state }) {
                 <img src={appeal.page.heroImage} alt="" loading="lazy" />
                 <span>
                   <Building2 size={17} />
-                  Our shared masjid
+                  Masjid project
                 </span>
               </div>
               <section>
                 <h3>Fund a Prayer Space.</h3>
                 <p>Explore the hall, choose a space and contribute together.</p>
                 <span>
-                  See your contribution take shape <ArrowRight size={17} />
+                  View prayer spaces <ArrowRight size={17} />
                 </span>
               </section>
             </Link>

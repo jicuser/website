@@ -16,18 +16,23 @@
 }
 .admin-home-simple .admin-area-tiles {
   gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .admin-home-simple .admin-tool-list > .admin-tool-tile {
   box-shadow: none;
 }
 .admin-home-simple .admin-area-tiles > .admin-tool-tile {
   position: relative;
-  min-height: 132px;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  min-height: 156px;
   padding: 18px;
   gap: 12px;
 }
 .admin-home-simple .admin-area-tiles strong {
   font-size: 1rem;
+  padding-right: 12px;
 }
 .admin-home-simple .admin-area-tiles small {
   font-size: 0.8125rem;
@@ -141,9 +146,10 @@
 @media (max-width: 600px) {
   .admin-home-simple .admin-area-tiles {
     gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .admin-home-simple .admin-area-tiles > .admin-tool-tile {
-    min-height: 132px;
+    min-height: 150px;
     padding: 14px 12px;
   }
   .admin-home-simple .admin-area-tiles strong {
@@ -151,6 +157,7 @@
   }
   .admin-home-simple .admin-area-tiles small {
     font-size: 0.75rem;
+    line-height: 1.4;
   }
   .admin-home-simple .admin-area-tiles .admin-tool-next {
     right: 10px;

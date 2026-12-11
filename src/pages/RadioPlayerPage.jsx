@@ -5,6 +5,7 @@ import PublicBackdrop from '@/components/shell/PublicBackdrop';
 import { SITE } from '@/content/site';
 import { useRadioAvailability } from '@/hooks/useRadioAvailability';
 import { updateRadioMediaSession, clearRadioMediaSession } from '@/lib/radioMediaSession';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
 
 export default function RadioPlayerPage() {
   const audioRef = useRef(null);
@@ -23,25 +24,19 @@ export default function RadioPlayerPage() {
       <PublicBackdrop />
       <section className="jic-radio-player-panel">
         <Link to="/" className="jic-player-logo" aria-label="Jamatia Islamic Centre home">
-          <JamatiaLogo />
+          <JamatiaLogo variant="wordmark" />
         </Link>
-        <img
-          src="/icons/jic-icon-512.png?v=stone-glass-1"
-          width="160"
-          height="160"
-          className="jic-player-artwork"
-          alt="Jamatia Islamic Centre entrance"
-        />
+        <JicTopicIcon topic="radio" variant="arch" size={132} className="jic-player-artwork" />
         <h1>JIC Radio</h1>
         <p className="jic-player-status" data-availability={availability}>
           <i aria-hidden="true" />
           {availability === 'online'
             ? 'Live broadcast'
             : availability === 'offline'
-              ? 'Off air — no live broadcast'
+              ? 'Off air'
               : availability === 'checking'
                 ? 'Checking station…'
-                : 'Station status unavailable'}
+                : 'Status unavailable'}
         </p>
         <audio
           ref={audioRef}
@@ -58,7 +53,7 @@ export default function RadioPlayerPage() {
           onError={() => setError(true)}
         />
         {error && <p role="alert">The stream is unavailable. Please try Play again later.</p>}
-        <Link to="/">Return to the website</Link>
+        <Link to="/">Website</Link>
       </section>
     </main>
   );

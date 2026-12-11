@@ -302,8 +302,24 @@
 
 /* One directory, then one person. Secondary tools stay out of the names list. */
 .account-manager-simple .account-manager-heading {
-  padding: 18px;
-  border-radius: 12px;
+  padding: 4px 0 16px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.account-manager-simple .account-manager-title {
+  align-items: center;
+}
+.account-manager-simple .account-manager-icon {
+  width: 48px;
+  flex-basis: 48px;
+  border: 0;
+  background: none;
+}
+.account-manager-simple .account-manager-heading h2 {
+  margin: 0;
 }
 .account-manager-simple .account-manager-heading p {
   font-size: 14px;
@@ -347,6 +363,14 @@
 }
 .account-directory .account-roster-filters {
   margin-top: 0;
+}
+.account-clear-filters {
+  min-height: 44px;
+  padding: 8px 0;
+  color: var(--jic-text);
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .account-directory-list {
   display: grid;

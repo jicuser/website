@@ -1,17 +1,11 @@
 import React from 'react';
 import '@/styles/about.css';
 
-export default function AboutMasthead({
-  eyebrow = 'About JIC',
-  title,
-  children,
-  photo = false,
-  actions,
-}) {
+export default function AboutMasthead({ eyebrow, title, children, photo = false, actions }) {
   return (
     <header className={`about-masthead jic-journey-hero ${photo ? 'has-photo' : ''}`}>
       <div className="about-masthead-copy">
-        <p className="about-eyebrow jic-journey-kicker">{eyebrow}</p>
+        {eyebrow && <p className="about-eyebrow jic-journey-kicker">{eyebrow}</p>}
         {title && <h1>{title}</h1>}
         {children}
         {actions && <div className="about-actions">{actions}</div>}

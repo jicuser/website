@@ -156,7 +156,7 @@ for (const path of ['/services/nikah', '/get-involved/volunteer']) {
     await prepare(page);
     await page.goto(path);
     if (path === '/services/nikah') {
-      await expect(page.getByRole('heading', { name: 'Nikah at JIC', exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Nikah', exact: true })).toBeVisible();
       await expect(page.getByRole('contentinfo').locator('a[href^="tel:"]')).toBeVisible();
       await expect(page.locator('.service-questions')).toBeHidden();
       await page.getByRole('button', { name: 'Book Nikah', exact: true }).click();

@@ -65,26 +65,26 @@ html[data-theme][data-surface='glass']
 /* Inner pages retain an opaque reading canvas. Colour washes behind translucent
  * cards carry the home material into discovery pages without a full-page photo. */
 html[data-theme] .jic-public-route.jic-inner-route {
-  --jic-bg: #f4f5f7;
-  --jic-bg-secondary: #edf0f4;
-  --jic-surface: #fffefa;
-  --jic-text: #182d43;
-  --jic-text-secondary: #536174;
-  --jic-muted: #536174;
-  --jic-border: #d7dde5;
-  --jic-gold: #805b21;
-  --jic-gold-strong: #805b21;
-  --jic-primary-bg: #183149;
+  --jic-bg: #f8f5ed;
+  --jic-bg-secondary: #e8eee5;
+  --jic-surface: #fffdf7;
+  --jic-text: #183c37;
+  --jic-text-secondary: #395b54;
+  --jic-muted: #566b64;
+  --jic-border: #d2dcd0;
+  --jic-gold: #89501b;
+  --jic-gold-strong: #784217;
+  --jic-primary-bg: #23584d;
   --jic-primary-ink: #ffffff;
-  --jic-control-active: #fff1d4;
+  --jic-control-active: #e5ebdf;
   --jic-glass-control: var(--jic-bg-secondary);
   --jic-glass-tile: var(--jic-surface);
   --jic-glass-panel: var(--jic-surface);
   --jic-glass-panel-strong: var(--jic-surface);
   --jic-glass-border: var(--jic-border);
-  --jic-glass-ink: #182d43;
-  --jic-glass-muted: #536174;
-  --jic-glass-accent: #805b21;
+  --jic-glass-ink: #183c37;
+  --jic-glass-muted: #395b54;
+  --jic-glass-accent: #784217;
   --jic-glass-shadow: none;
   --jic-glass-control-sheen: none;
   --jic-glass-tile-sheen: none;
@@ -94,21 +94,21 @@ html[data-theme] .jic-public-route.jic-inner-route {
   --jic-glass-dense-filter: none;
 }
 html[data-theme='dark'] .jic-public-route.jic-inner-route {
-  --jic-bg: #0d1724;
-  --jic-bg-secondary: #1c2c3e;
-  --jic-surface: #152335;
-  --jic-text: #eff3f8;
-  --jic-text-secondary: #bac6d5;
-  --jic-muted: #bac6d5;
-  --jic-border: #344457;
-  --jic-gold: #e3bb70;
-  --jic-gold-strong: #e3bb70;
-  --jic-glass-ink: #eff3f8;
-  --jic-glass-muted: #bac6d5;
-  --jic-glass-accent: #e3bb70;
-  --jic-primary-bg: #e3bb70;
-  --jic-primary-ink: #14273b;
-  --jic-control-active: #2b3744;
+  --jic-bg: #101f28;
+  --jic-bg-secondary: #112b35;
+  --jic-surface: #17303b;
+  --jic-text: #faf3e7;
+  --jic-text-secondary: #c0d2d2;
+  --jic-muted: #abc1c2;
+  --jic-border: #34525c;
+  --jic-gold: #f0c993;
+  --jic-gold-strong: #f3ce86;
+  --jic-glass-ink: #faf3e7;
+  --jic-glass-muted: #c0d2d2;
+  --jic-glass-accent: #f3ce86;
+  --jic-primary-bg: #f0c993;
+  --jic-primary-ink: #17303b;
+  --jic-control-active: #254239;
 }
 
 /* Named controls and data-glass opt in. Plain buttons, image triggers and staff
@@ -687,7 +687,11 @@ html[data-theme]
     .booking-panel
   ) {
   background:
-    radial-gradient(ellipse at var(--jic-fade-x, 0%) 50%, var(--jic-section-wash, var(--jic-wash-warm)), transparent 80%),
+    radial-gradient(
+      ellipse at var(--jic-fade-x, 0%) 50%,
+      var(--jic-section-wash, var(--jic-wash-warm)),
+      transparent 80%
+    ),
     var(--jic-section-base, var(--jic-glass-tile));
   -webkit-backdrop-filter: var(--jic-section-filter, var(--jic-glass-panel-filter));
   backdrop-filter: var(--jic-section-filter, var(--jic-glass-panel-filter));
@@ -713,26 +717,12 @@ html[data-theme]
   .jic-inner-route
   :is(.guidance-topic-choices, .jic-choice-tabs, .service-explorer-categories)
   button:is([aria-pressed='true'], [aria-selected='true']) {
-  background: radial-gradient(ellipse at var(--jic-fade-x, 50%) 50%, var(--jic-wash-cool), transparent 80%), var(--jic-surface);
+  background:
+    radial-gradient(ellipse at var(--jic-fade-x, 50%) 50%, var(--jic-wash-cool), transparent 80%),
+    var(--jic-surface);
   color: var(--jic-text);
 }
-.jic-public-route:is(
-  [data-section='education'],
-  [data-section='madrassah'],
-  [data-section='youth']
-) {
-  --jic-section-wash: var(--jic-wash-lilac);
-}
-.jic-public-route:is(
-  [data-section='services'],
-  [data-section='get-involved'],
-  [data-section='donate']
-) {
-  --jic-section-wash: var(--jic-wash-cool);
-}
-.jic-public-route[data-section='about'] {
-  --jic-section-wash: var(--jic-wash-rose);
-}
+/* Theme owns page-family colours; individual cards may use the local washes above. */
 /* A static halo under the words leaves the daily quote unboxed. */
 .jic-public-route .jic-daily-reminder p {
   position: relative;
@@ -766,7 +756,11 @@ html[data-theme]:not([data-installed-navigation='true'])
   .jic-public-route.jic-home-route
   .jic-home-destination:not(.has-image) {
   background:
-    radial-gradient(ellipse at var(--jic-fade-x, 50%) 50%, var(--jic-section-wash, var(--jic-wash-warm)), transparent 80%),
+    radial-gradient(
+      ellipse at var(--jic-fade-x, 50%) 50%,
+      var(--jic-section-wash, var(--jic-wash-warm)),
+      transparent 80%
+    ),
     var(--jic-glass-tile);
 }
 
@@ -794,11 +788,16 @@ html[data-theme]:not([data-installed-navigation='true'])
   pointer-events: none;
   background: var(--jic-pattern-ink);
   opacity: var(--jic-pattern-opacity);
-  -webkit-mask: var(--jic-pattern-mask) center bottom / var(--jic-pattern-size, 160px 480px) repeat-x;
+  -webkit-mask: var(--jic-pattern-mask) center bottom / var(--jic-pattern-size, 160px 480px)
+    repeat-x;
   mask: var(--jic-pattern-mask) center bottom / var(--jic-pattern-size, 160px 480px) repeat-x;
 }
 .jic-pattern-edge[data-fade]::before {
-  background: radial-gradient(ellipse at var(--jic-fade-x, 50%) 65%, var(--jic-pattern-ink), transparent 80%);
+  background: radial-gradient(
+    ellipse at var(--jic-fade-x, 50%) 65%,
+    var(--jic-pattern-ink),
+    transparent 80%
+  );
 }
 .jic-pattern-canvas::before {
   position: fixed;

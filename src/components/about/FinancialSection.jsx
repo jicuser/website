@@ -10,8 +10,7 @@ export default function FinancialSection() {
   return (
     <>
       <div className="about-section-intro">
-        <p className="about-eyebrow">Supporting our community</p>
-        <h2>Our finances, clearly.</h2>
+        <h2>Finances</h2>
       </div>
       {latest && (
         <section aria-labelledby="finance-latest-title">

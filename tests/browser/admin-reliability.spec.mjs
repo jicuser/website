@@ -82,7 +82,7 @@ for (const width of [320, 390, 1280]) {
     await page.getByRole('button', { name: 'All tools', exact: true }).click();
     await areas.getByRole('button', { name: 'Learning & events', exact: true }).click();
     await expect(
-      page.locator('.admin-tool-list').getByRole('button', { name: 'Rijal ul Fajir', exact: true }),
+      page.locator('.admin-tool-list').getByRole('button', { name: 'Rijāl ul-Fajr', exact: true }),
     ).toBeVisible();
     await page.getByRole('button', { name: 'All tools', exact: true }).click();
     await expect(
@@ -466,7 +466,7 @@ for (const [label, website_locations, count] of [
       initialPosters: [{ ...DEFAULT_POSTERS[0], website_locations }],
     });
     await page.goto('/social-media');
-    await expect(page.getByRole('heading', { name: 'Stay connected.', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Social media', exact: true })).toBeVisible();
     await expect(page.locator('.about-noticeboard button')).toHaveCount(count);
     expect(evidence.writes).toEqual([]);
     expect(evidence.errors).toEqual([]);

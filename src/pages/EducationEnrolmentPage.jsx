@@ -6,21 +6,19 @@ import PageChoices from '@/components/PageChoices';
 const choices = [
   {
     path: '/madrassah/enrolment',
-    description: 'Enquire about a place for a child at the Madrassah.',
+    title: 'Madrassah enrolment',
     icon: GraduationCap,
   },
   {
     path: '/education/courses',
-    description: 'Choose a course to see its registration options.',
+    title: 'Adult classes',
     icon: BookOpen,
   },
 ];
 export default function EducationEnrolmentPage() {
   return (
     <section className="page-transition">
-      <PageHeading title="Enrolment" eyebrow="Learning at JIC" icon={GraduationCap}>
-        Who would you like to enrol?
-      </PageHeading>
+      <PageHeading title="Enrolment" icon={GraduationCap} />
       <PageChoices items={choices} label="Enrolment options" />
     </section>
   );

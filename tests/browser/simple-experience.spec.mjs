@@ -334,11 +334,11 @@ test('Ramadan without a season keeps a useful hub and an unavailable direct meal
   const { state } = await fixture(page);
   state.season = null;
   await page.goto('/ramadan');
-  await expect(page.getByRole('heading', { name: /^A month to\s*reconnect\.$/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ramadan', exact: true })).toBeVisible();
   const timetable = page.getByRole('region', { name: 'The Ramadan timetable.', exact: true });
   await expect(timetable.locator('.ramadan-hub-empty')).toHaveCount(1);
   await expect(
-    timetable.getByRole('heading', { name: 'Ramadan times are on their way.', exact: true }),
+    timetable.getByRole('heading', { name: 'Timetable awaiting publication', exact: true }),
   ).toBeVisible();
   await expect(timetable.getByRole('link', { name: 'Prayer times', exact: true })).toHaveAttribute(
     'href',
@@ -460,9 +460,9 @@ test('public metadata changes with navigation and keeps one canonical without se
     'https://www.jicmasjid.org/services/hall-booking',
   );
   await page.goto('/ramadan');
-  await expect(page.getByRole('heading', { name: /^A month to\s*reconnect\.$/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ramadan', exact: true })).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'Ramadan times are on their way.', exact: true }),
+    page.getByRole('heading', { name: 'Timetable awaiting publication', exact: true }),
   ).toBeVisible();
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
     'content',

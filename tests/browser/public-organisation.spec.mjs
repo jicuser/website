@@ -69,7 +69,7 @@ for (const theme of ['dark', 'light']) {
   }, testInfo) => {
     await prepare(page, theme);
     await page.goto('/donate');
-    await expect(page.getByRole('heading', { name: 'Donate to JIC', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Donate', exact: true })).toBeVisible();
     await expect(page.locator('.ops-reasons, .ops-campaign-grid, .jic-programmes')).toHaveCount(0);
     await expect(page.locator('.jic-unified-subnav')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Volunteer or fundraise' })).toHaveAttribute(
@@ -297,5 +297,5 @@ test('certificates are found through the portal rather than offered as a service
   await expect(results.locator('a[href="/services/certificates"]')).toHaveCount(0);
   await results.getByRole('link', { name: /My certificates/ }).click();
   await expect(page).toHaveURL('/portal?next=%2Faccount%2Fcertificates');
-  await expect(page.getByRole('heading', { name: 'Welcome to your JIC account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
 });

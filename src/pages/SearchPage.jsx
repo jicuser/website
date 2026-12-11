@@ -36,8 +36,7 @@ export default function SearchPage() {
         <title>Search | Jamatia Islamic Centre</title>
         <meta name="robots" content="noindex" />
       </Helmet>
-      <h1 id="search-title">Search the centre</h1>
-      <p>Find prayer times, classes, services and community updates.</p>
+      <h1 id="search-title">Search JIC</h1>
       <form role="search" onSubmit={(event) => event.preventDefault()}>
         <label className="jic-prompt" htmlFor="site-search">
           What are you looking for?

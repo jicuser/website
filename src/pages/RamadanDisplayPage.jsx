@@ -21,7 +21,7 @@ export default function RamadanDisplayPage() {
           Suhoor sponsorships
         </button>
         <button aria-pressed={kind === 'daily'} onClick={() => update('kind', 'daily')}>
-          Daily Giving
+          Daily giving
         </button>
         <button
           aria-pressed={portrait}

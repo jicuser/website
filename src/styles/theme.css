@@ -7,15 +7,16 @@
   --jic-gap: clamp(12px, 2vw, 20px);
   --jic-reading-width: 800px;
   --jic-display-font: Georgia, 'Times New Roman', serif;
-  --jic-radius-card: 18px;
+  --jic-radius-card: 16px;
   --jic-radius-control: 12px;
-  --jic-display-title-size: clamp(2rem, 5vw, 2.25rem);
-  --jic-display-section-size: clamp(1.35rem, 3vw, 1.85rem);
+  --jic-display-title-size: clamp(2rem, 4.8vw, 2.5rem);
+  --jic-feature-title-size: clamp(2rem, 4.8vw, 3.25rem);
+  --jic-display-section-size: clamp(1.35rem, 2.4vw, 1.85rem);
   --jic-body-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --jic-title-size: clamp(1.65rem, 3.5vw, 2.1rem);
   --jic-section-title-size: clamp(1.125rem, 2.5vw, 1.35rem);
-  --jic-action: #e2b45d;
-  --jic-teal: #6b3a0c;
+  --jic-action: #f0c993;
+  --jic-teal: #23584d;
   --jic-logo-metal: #89501b;
   --jic-logo-ink: #0c1930;
   --background: 45 33% 97%;
@@ -35,16 +36,16 @@
   --border: 216 15% 87%;
   --input: 216 15% 87%;
   --ring: 42 67% 47%;
-  --jic-bg: #f9f7f1;
-  --jic-bg-secondary: #f0ede4;
-  --jic-surface: #fffefa;
-  --jic-text: #081222;
-  --jic-text-secondary: #26364a;
-  --jic-muted: #526071;
-  --jic-border: #dedfd5;
+  --jic-bg: #f8f5ed;
+  --jic-bg-secondary: #e8eee5;
+  --jic-surface: #fffdf7;
+  --jic-text: #183c37;
+  --jic-text-secondary: #395b54;
+  --jic-muted: #566b64;
+  --jic-border: #d2dcd0;
   --jic-heading-font: var(--jic-body-font);
-  --jic-experience-green: #0b2036;
-  --jic-experience-mint: #e7edf4;
+  --jic-experience-green: #12353e;
+  --jic-experience-mint: #e8eee5;
   --jic-gold: #89501b;
   --jic-gold-strong: #784217;
   --jic-live: #ff375f;
@@ -73,23 +74,29 @@
   --border: 213 26% 20%;
   --input: 213 26% 20%;
   --ring: 43 75% 56%;
-  --jic-bg: #080f1d;
-  --jic-bg-secondary: #0b2036;
-  --jic-surface: #112a43;
-  --jic-teal: #f3ce86;
-  --jic-text: #f4f6fa;
-  --jic-text-secondary: #b7c3d5;
-  --jic-muted: #9baac0;
-  --jic-border: #263241;
-  --jic-gold: #e9bc67;
+  --jic-bg: #101f28;
+  --jic-bg-secondary: #112b35;
+  --jic-surface: #17303b;
+  --jic-teal: #edcd95;
+  --jic-text: #faf3e7;
+  --jic-text-secondary: #c0d2d2;
+  --jic-muted: #abc1c2;
+  --jic-border: #34525c;
+  --jic-gold: #f0c993;
   --jic-gold-strong: #f3ce86;
   --jic-live: #ff375f;
   --jic-success: #30d158;
   --jic-warning: #ffd60a;
   --jic-error: #ff453a;
   --jic-error-text: #ff8a80;
-  --jic-experience-green: #0b2036;
-  --jic-experience-mint: #112a43;
+  --jic-experience-green: #12353e;
+  --jic-experience-mint: #17303b;
+}
+
+@media (max-width: 600px) {
+  :root {
+    --jic-feature-title-size: clamp(1.9rem, 8vw, 2.5rem);
+  }
 }
 
 html,
@@ -331,9 +338,15 @@ html[data-theme] .hover\:text-primary:hover {
 
 /* One alpha mask supplies the same tapering geometry in every theme. */
 /* Anchor decoration to the control's placement, never the foreground content. */
-:where([data-fade='left']) { --jic-fade-x: 0%; }
-:where([data-fade='centre']) { --jic-fade-x: 50%; }
-:where([data-fade='right']) { --jic-fade-x: 100%; }
+:where([data-fade='left']) {
+  --jic-fade-x: 0%;
+}
+:where([data-fade='centre']) {
+  --jic-fade-x: 50%;
+}
+:where([data-fade='right']) {
+  --jic-fade-x: 100%;
+}
 :root {
   --jic-pattern-mask: url('/bookmark-geometric.svg?v=rosette-fade-2');
   --jic-pattern-ink: #896b41;
@@ -359,4 +372,55 @@ html[data-theme='dark'] {
   html[data-surface] {
     --jic-pattern-content: none;
   }
+}
+
+/* Section accents share the Fajr visual language without changing the selected theme. */
+.jic-public-route {
+  --jic-section-wash: #e5ebdf;
+  --jic-hero-ink: #214d43;
+  --jic-hero-line: #c5d1bc;
+}
+.jic-public-route[data-page-family='youth'] {
+  --jic-section-wash: #e5eef0;
+  --jic-hero-ink: #234a5a;
+  --jic-hero-line: #c5d9df;
+}
+.jic-public-route[data-page-family='family'] {
+  --jic-section-wash: #f1e7e2;
+  --jic-hero-ink: #653d45;
+  --jic-hero-line: #dfc6bf;
+}
+.jic-public-route[data-page-family='giving'],
+.jic-public-route[data-page-family='ramadan'] {
+  --jic-section-wash: #f1ead9;
+  --jic-hero-ink: #594524;
+  --jic-hero-line: #e0d0aa;
+}
+.jic-public-route[data-page-family='care'] {
+  --jic-section-wash: #e9ece7;
+  --jic-hero-ink: #3d554d;
+  --jic-hero-line: #ced7cd;
+}
+.dark .jic-public-route {
+  --jic-section-wash: #12353e;
+  --jic-hero-ink: #faf3e7;
+  --jic-hero-line: #355b5c;
+}
+.dark .jic-public-route[data-page-family='learning'] {
+  --jic-section-wash: #1d3935;
+}
+.dark .jic-public-route[data-page-family='youth'] {
+  --jic-section-wash: #203946;
+}
+.dark .jic-public-route[data-page-family='family'] {
+  --jic-section-wash: #3d3036;
+}
+.dark .jic-public-route[data-page-family='ramadan'] {
+  --jic-section-wash: #30343c;
+}
+.dark .jic-public-route[data-page-family='giving'] {
+  --jic-section-wash: #303b34;
+}
+.dark .jic-public-route[data-page-family='care'] {
+  --jic-section-wash: #273833;
 }

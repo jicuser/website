@@ -275,7 +275,7 @@ for (const width of [320, 1280]) {
     await editor.getByRole('checkbox', { name: 'Personal plans', exact: true }).check();
     await editor.getByRole('checkbox', { name: 'Qur’an reading', exact: true }).uncheck();
     await expect(
-      editor.getByRole('checkbox', { name: 'Rijal ul Fajir progress', exact: true }),
+      editor.getByRole('checkbox', { name: 'Rijāl ul-Fajr progress', exact: true }),
     ).toBeChecked();
     await editor.locator('.account-links-panel > summary').click();
     await expect(

@@ -106,16 +106,14 @@ export default function PortalSignIn({ auth, returnTo = '', initialMode = 'passw
           Request account
         </button>
       </div>
-      <h2 id="portal-signin-title">
-        {mode === 'create' ? 'Request a JIC account' : 'Welcome to your JIC account'}
-      </h2>
-      <p>
-        {mode === 'create'
-          ? 'The JIC team reviews your request, creates your account and chooses the access you need.'
-          : mode === 'email'
-            ? 'No password needed. Request a link to open your existing account.'
-            : 'Sign in to your plans, family updates and account records.'}
-      </p>
+      <h2 id="portal-signin-title">{mode === 'create' ? 'Request a JIC account' : 'Sign in'}</h2>
+      {mode !== 'password' && (
+        <p>
+          {mode === 'create'
+            ? 'The JIC team will review your request and arrange access.'
+            : 'We’ll email a sign-in link to your account address.'}
+        </p>
+      )}
       {mode !== 'create' && (
         <div className="portal-signin-modes" aria-label="Sign-in method">
           {[
@@ -173,9 +171,6 @@ export default function PortalSignIn({ auth, returnTo = '', initialMode = 'passw
           </fieldset>
         </form>
       )}
-      {mode !== 'password' && wait > 0 && notice && (
-        <p className="workspace-meta">You can request another link when the countdown ends.</p>
-      )}
       {notice && (
         <div className="portal-signin-feedback" role="status">
           <strong>Check your email</strong>
@@ -203,9 +198,6 @@ export default function PortalSignIn({ auth, returnTo = '', initialMode = 'passw
           After signing in, you will return to {signInReturnLabel(returnTo)}.
         </p>
       )}
-      <p className="workspace-meta">
-        You can <Link to="/services">make a service enquiry</Link> without signing in.
-      </p>
     </section>
   );
 }

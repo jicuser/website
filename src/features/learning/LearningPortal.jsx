@@ -69,10 +69,11 @@ export default function LearningPortal({ auth }) {
             ))}
         </Suspense>
       )}
-      <p className="workspace-meta">
-        Learning summaries show up to 500 records per area. Contact the centre for older records.
-        Payments and class places are confirmed separately.
-      </p>
+      {Object.values(data).some((rows) => Array.isArray(rows) && rows.length >= 500) && (
+        <p className="workspace-meta">
+          Showing up to 500 records per area. Contact the centre for older records.
+        </p>
+      )}
     </main>
   );
 }

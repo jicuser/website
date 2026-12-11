@@ -1,8 +1,7 @@
 /* Portal geometry and materials are scoped; no public-header overrides. */
 .jic-member-portal {
   min-height: 100dvh;
-  background:
-    radial-gradient(ellipse at top left, var(--jic-wash-lilac), transparent 55%), var(--jic-bg);
+  background: var(--jic-bg);
   padding-top: max(24px, env(safe-area-inset-top));
 }
 .jic-member-portal .workspace-header {
@@ -12,7 +11,23 @@
 }
 .jic-member-portal .workspace-header h1 {
   font-family: var(--jic-display-font);
-  font-weight: 500;
+  font-size: 1.6rem;
+  font-weight: 400;
+  margin: 0;
+}
+.portal-brand-heading {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  min-width: 0;
+}
+.portal-brand-link {
+  display: block;
+  width: 112px;
+  flex-shrink: 0;
+}
+.portal-brand-link .brand-lockup {
+  width: 100%;
 }
 .jic-member-portal .workspace-kicker {
   color: var(--jic-gold);
@@ -23,7 +38,7 @@
 .portal-signin.workspace-card {
   max-width: 480px;
   margin: 0 auto;
-  background: linear-gradient(110deg, var(--jic-wash-warm), transparent 76%), var(--jic-surface);
+  background: var(--jic-surface);
   border: 1px solid var(--jic-border);
   border-radius: 18px;
   padding: clamp(18px, 3vw, 24px);
@@ -31,7 +46,7 @@
 .jic-member-portal .portal-signin h2 {
   font-family: var(--jic-display-font);
   font-size: 28px;
-  font-weight: 500;
+  font-weight: 400;
   margin: 0 0 8px;
   line-height: 1.2;
 }
@@ -45,17 +60,20 @@
 .portal-entry-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
-  align-items: start;
+  align-items: center;
   gap: clamp(20px, 3vw, 36px);
   padding-block: 8px 24px;
 }
 .portal-entry-intro {
-  padding: 12px 0;
+  padding: 24px;
+  border-radius: 18px;
+  background: var(--jic-bg-secondary);
 }
 .portal-entry-intro h2 {
-  font-size: 1.15rem;
-  font-weight: 650;
-  margin: 0 0 8px;
+  font-family: var(--jic-display-font, Georgia, serif);
+  font-size: 1.65rem;
+  font-weight: 400;
+  margin: 16px 0 8px;
   line-height: 1.3;
 }
 .portal-entry-intro > p {
@@ -65,18 +83,16 @@
 }
 .portal-entry-intro ul {
   display: grid;
-  gap: 10px;
+  gap: 0;
   margin-block: 16px 0;
   padding: 0;
   list-style: none;
 }
 .portal-entry-intro li {
-  padding: 12px 14px;
-  border: 1px solid var(--jic-border);
-  border-radius: var(--jic-radius-card);
-  background: linear-gradient(110deg, var(--jic-wash-lilac), transparent 76%), var(--jic-surface);
+  padding: 10px 0;
+  border-top: 1px solid var(--jic-border);
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
 }
 .portal-entry-intro li svg {
@@ -108,7 +124,17 @@
     padding-block: 8px;
   }
   .portal-entry-intro {
-    padding-block: 10px;
+    padding: 18px;
+  }
+  .portal-entry-intro > .jic-topic-icon,
+  .portal-entry-intro > h2 {
+    display: none;
+  }
+  .portal-entry-intro ul {
+    margin: 0;
+  }
+  .portal-entry-intro li:first-child {
+    border-top: 0;
   }
 }
 .portal-signin > p {

@@ -3,10 +3,10 @@ import { CONTACT_FORM, CONTACT_RECEIPT } from './helpers/builtInForms.mjs';
 
 const services = [
   ['/funerals', 'Funeral Services', 'funeral-enquiry'],
-  ['/services/nikah', 'Nikah at JIC', 'nikah-enquiry'],
+  ['/services/nikah', 'Nikah', 'nikah-enquiry'],
   ['/services/community#enquire', 'Community support at JIC', 'community-enquiry'],
   ['/services/community/#enquire', 'Community support at JIC', 'community-enquiry'],
-  ['/services/nikah/', 'Nikah at JIC', 'nikah-enquiry'],
+  ['/services/nikah/', 'Nikah', 'nikah-enquiry'],
   ['/funerals/', 'Funeral Services', 'funeral-enquiry'],
 ];
 

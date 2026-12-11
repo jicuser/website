@@ -73,7 +73,7 @@ async function openManager(
   });
   await page.goto('/admin?section=fajr_club');
   await expect(page.locator('.admin-toolbar')).toBeVisible();
-  return { state, manager: page.getByRole('region', { name: 'Rijal ul Fajir', exact: true }) };
+  return { state, manager: page.getByRole('region', { name: 'Rijāl ul-Fajr', exact: true }) };
 }
 
 for (const width of [320, 1280]) {
@@ -95,12 +95,12 @@ for (const width of [320, 1280]) {
     await expect(manager.getByLabel('Main heading', { exact: true })).toBeHidden();
     await expect(manager.getByLabel('Session title', { exact: true })).toHaveCount(0);
     await expect(
-      manager.getByRole('button', { name: 'Save Rijal ul Fajir', exact: true }),
+      manager.getByRole('button', { name: 'Save Rijāl ul-Fajr', exact: true }),
     ).toBeDisabled();
     await manager
       .getByRole('checkbox', { name: 'Show confirmed holiday dates', exact: true })
       .check();
-    await manager.getByRole('button', { name: 'Save Rijal ul Fajir', exact: true }).click();
+    await manager.getByRole('button', { name: 'Save Rijāl ul-Fajr', exact: true }).click();
     await expect(manager.getByRole('alert')).toContainText(
       'Add a confirmed title, start date, venue and session details',
     );
@@ -124,9 +124,9 @@ for (const width of [320, 1280]) {
     await manager
       .getByLabel('Breakfast support link (optional)', { exact: false })
       .fill('/contact?topic=children-breakfast');
-    await manager.getByRole('button', { name: 'Save Rijal ul Fajir', exact: true }).click();
+    await manager.getByRole('button', { name: 'Save Rijāl ul-Fajr', exact: true }).click();
     await expect(manager.getByRole('status')).toHaveText(
-      'Rijal ul Fajir saved. The website now uses these settings.',
+      'Rijāl ul-Fajr saved. The website now uses these settings.',
     );
     expect(state.writes).toHaveLength(1);
     expect(state.writes[0].body).toMatchObject({ content_key: configKey, content_type: 'json' });
@@ -146,7 +146,7 @@ for (const width of [320, 1280]) {
       },
     });
     await expect(
-      manager.getByRole('button', { name: 'Save Rijal ul Fajir', exact: true }),
+      manager.getByRole('button', { name: 'Save Rijāl ul-Fajr', exact: true }),
     ).toBeDisabled();
     expect(await page.evaluate((key) => localStorage.getItem(key), progressKey)).toBe(progress);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -165,15 +165,15 @@ test('breakfast support rejects an unsafe URL without writing and accepts a secu
   ).toHaveValue(savedConfig.breakfastText);
   const support = manager.getByLabel('Breakfast support link (optional)', { exact: false });
   await support.fill('javascript:alert(1)');
-  await manager.getByRole('button', { name: 'Save Rijal ul Fajir', exact: true }).click();
+  await manager.getByRole('button', { name: 'Save Rijāl ul-Fajr', exact: true }).click();
   await expect(manager.getByRole('alert')).toContainText(
     'Use a secure https:// breakfast support link or a website path beginning with /.',
   );
   await expect(support).toHaveValue('javascript:alert(1)');
   expect(state.writes).toEqual([]);
   await support.fill('https://example.invalid/children-breakfast');
-  await manager.getByRole('button', { name: 'Save Rijal ul Fajir', exact: true }).click();
-  await expect(manager.getByRole('status')).toContainText('Rijal ul Fajir saved.');
+  await manager.getByRole('button', { name: 'Save Rijāl ul-Fajr', exact: true }).click();
+  await expect(manager.getByRole('status')).toContainText('Rijāl ul-Fajr saved.');
   expect(state.saved.supportUrl).toBe('https://example.invalid/children-breakfast');
   expect(state.writes).toHaveLength(1);
   expect(state.errors).toEqual([]);
@@ -184,7 +184,7 @@ test('failed Fajr settings load disables editing until a successful explicit rel
 }) => {
   const { state, manager } = await openManager(page, { failLoad: true });
   await expect(manager.getByRole('alert')).toContainText(
-    'The saved Rijal ul Fajir page could not be loaded. Reload before making changes.',
+    'The saved Rijāl ul-Fajr page could not be loaded. Reload before making changes.',
   );
   await expect(
     manager.getByRole('textbox', { name: 'Breakfast message', exact: true }),
@@ -193,7 +193,7 @@ test('failed Fajr settings load disables editing until a successful explicit rel
     manager.getByRole('checkbox', { name: 'Show confirmed holiday dates', exact: true }),
   ).toBeDisabled();
   await expect(
-    manager.getByRole('button', { name: 'Save Rijal ul Fajir', exact: true }),
+    manager.getByRole('button', { name: 'Save Rijāl ul-Fajr', exact: true }),
   ).toBeDisabled();
   expect(state.writes).toEqual([]);
   state.failLoad = false;
@@ -206,7 +206,7 @@ test('failed Fajr settings load disables editing until a successful explicit rel
     manager.getByRole('textbox', { name: 'Breakfast message', exact: true }),
   ).toBeEnabled();
   await expect(
-    manager.getByRole('button', { name: 'Save Rijal ul Fajir', exact: true }),
+    manager.getByRole('button', { name: 'Save Rijāl ul-Fajr', exact: true }),
   ).toBeDisabled();
   expect(state.managerReads).toBeGreaterThanOrEqual(2);
   expect(state.writes).toEqual([]);
@@ -220,14 +220,14 @@ test('a failed breakfast save keeps the draft and retries without changing legac
   const breakfast = manager.getByRole('textbox', { name: 'Breakfast message', exact: true });
   await expect(breakfast).toHaveValue(savedConfig.breakfastText);
   await breakfast.fill('Children’s breakfast on confirmed holiday mornings.');
-  await manager.getByRole('button', { name: 'Save Rijal ul Fajir', exact: true }).click();
+  await manager.getByRole('button', { name: 'Save Rijāl ul-Fajr', exact: true }).click();
   await expect(manager.getByRole('alert')).toContainText('Breakfast settings could not be saved.');
   await expect(breakfast).toHaveValue('Children’s breakfast on confirmed holiday mornings.');
   await expect(manager.getByRole('status')).toHaveCount(0);
   expect(state.saved).toEqual(savedConfig);
   state.failSave = false;
-  await manager.getByRole('button', { name: 'Save Rijal ul Fajir', exact: true }).click();
-  await expect(manager.getByRole('status')).toContainText('Rijal ul Fajir saved.');
+  await manager.getByRole('button', { name: 'Save Rijāl ul-Fajr', exact: true }).click();
+  await expect(manager.getByRole('status')).toContainText('Rijāl ul-Fajr saved.');
   expect(state.writes).toHaveLength(2);
   expect(state.writes[1]).toEqual(state.writes[0]);
   expect(state.saved).toEqual({
@@ -243,7 +243,7 @@ test('staff without website content permission cannot open or save the Fajr mana
   const { state, manager } = await openManager(page, { permissions: ['prayer_times'] });
   await expect(page.locator('.admin-console')).not.toHaveAttribute('data-admin-area', 'fajr_club');
   await expect(manager).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Save Rijal ul Fajir', exact: true })).toHaveCount(
+  await expect(page.getByRole('button', { name: 'Save Rijāl ul-Fajr', exact: true })).toHaveCount(
     0,
   );
   expect(state.managerReads).toBe(0);

@@ -8,27 +8,17 @@ import { pageTopic } from '@/lib/pageTopics';
 import { PageAtmosphere } from '@/components/HeroAtmosphere';
 
 const PAGE_DESCRIPTIONS = {
-  '/services/daily-prayers':
-    'Check today’s prayer start and congregation times before visiting JIC.',
-  '/services/jummah': 'Check the published Jummah times and plan your visit to the centre.',
-  '/services/quran-classes':
-    'Explore published learning opportunities, or ask the team which class may suit you.',
-  '/madrassah/contact':
-    'Ask the Madrassah team about classes, admissions or support for a current pupil. Include the details needed for your enquiry so the team can advise you.',
-  '/madrassah/policies':
-    'Ask the Madrassah team for the current policies and parent information relevant to your child. The team can help with questions about requirements or procedures.',
-  '/madrassah/student-portal':
-    'Information for current pupils and parents. Contact the Madrassah team about your child’s classes or to check whether online access is available for you.',
-  '/youth/projects':
-    'Ask about current youth projects and ways young people can take part. The team can explain what is available and any participation requirements.',
-  '/youth/activities':
-    'Explore the types of youth activities at JIC, then ask the team about current availability, age suitability and how to take part.',
-  '/youth/trips-events':
-    'Ask the team about any upcoming youth trips or events and the arrangements for taking part. Confirm dates, availability and consent requirements directly.',
-  '/youth/volunteering':
-    'Tell the team how you would like to help and when you are available. They can discuss suitable opportunities and any checks or consent needed.',
-  '/youth/classes-skills':
-    'Explore published classes and learning opportunities, or ask the team what is suitable for your age and interests.',
+  '/services/daily-prayers': 'Salah start and Jama’ah times.',
+  '/services/jummah': 'Friday Jama’ah and khutbah times.',
+  '/services/quran-classes': 'Qur’an classes for children and adults.',
+  '/madrassah/contact': 'Classes, admissions and support for current pupils.',
+  '/madrassah/policies': 'Request the current policies and parent information from the Madrassah.',
+  '/madrassah/student-portal': 'Class information and support for pupils and parents.',
+  '/youth/projects': 'Ask about current projects and how to take part.',
+  '/youth/activities': 'Ask about current activities, ages and available places.',
+  '/youth/trips-events': 'Ask about upcoming trips, dates and parental consent.',
+  '/youth/volunteering': 'Tell us how you would like to help and when you are available.',
+  '/youth/classes-skills': 'Classes and learning opportunities for young people.',
 };
 
 const PAGE_ACTIONS = {
@@ -88,13 +78,7 @@ const PAGE_ACTIONS = {
   ],
 };
 
-export default function SectionPage({
-  eyebrow,
-  title,
-  intro = 'Please contact the centre for information and availability.',
-  backTo,
-  backLabel = 'Back',
-}) {
+export default function SectionPage({ title, intro = '', backTo, backLabel = 'Back' }) {
   const { pathname } = useLocation();
   const enquiry = serviceEnquiryForPath(pathname);
   const actions = (enquiry
@@ -116,12 +100,9 @@ export default function SectionPage({
           size={72}
           variant="arch"
         />
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-          {eyebrow}
-        </p>
         <ManagedPageContent
           fallbackTitle={title}
-          fallbackBody={enquiry?.description || PAGE_DESCRIPTIONS[pathname] || intro}
+          fallbackBody={PAGE_DESCRIPTIONS[pathname] || enquiry?.description || intro}
         />
 
         {(actions.length > 0 || backTo) && (

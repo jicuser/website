@@ -26,7 +26,7 @@ export default function CommunityGuidancePage({ kind }) {
             variant="arch"
           />
           <Link className="guidance-back-link guidance-eyebrow" to="/services">
-            <ArrowLeft size={14} aria-hidden="true" /> JIC · Community Hub
+            <ArrowLeft size={14} aria-hidden="true" /> Community Hub
           </Link>
           <ManagedPageContent
             className="is-unframed"
@@ -46,7 +46,6 @@ export default function CommunityGuidancePage({ kind }) {
         </section>
       </div>
       <nav className="guidance-direct-links" aria-label="Browse directly">
-        <span>Go straight to</span>
         {page.links.map((item) => (
           <GuidanceLink key={item.to} item={item} />
         ))}

@@ -84,18 +84,14 @@ for (const theme of ['light', 'dark']) {
         ).toBe(true);
         if (path !== '/') {
           await expect(page.locator('.jic-page-backdrop')).toHaveCount(0);
-          const heroSizeLimit =
-            path === '/ramadan'
-              ? width < 600
-                ? 48
-                : 80
-              : path === '/services/nikah'
-                ? width < 600
-                  ? 40
-                  : 64
-                : path === '/funerals' && width >= 600
-                  ? 52
-                  : 36;
+          const featureHeading = await heading.evaluate((node) =>
+            Boolean(
+              node.closest(
+                '.jic-page-heading.is-feature, .jic-journey-hero, .ops-giving .ops-giving-hero',
+              ),
+            ),
+          );
+          const heroSizeLimit = featureHeading ? (width < 600 ? 40 : 52) : 40;
           expect(
             await heading.evaluate((node) => parseFloat(getComputedStyle(node).fontSize)),
             path,
@@ -105,7 +101,7 @@ for (const theme of ['light', 'dark']) {
             `${path}: heading stays within its column`,
           ).toBe(true);
           if (path === '/ramadan') {
-            await expect(heading).toHaveText(/^A month to\s*reconnect\.$/);
+            await expect(heading).toHaveText('Ramadan');
             expect(
               await heading.evaluate((node) => node.scrollWidth <= node.clientWidth + 1),
               'Ramadan hero text stays within its column',

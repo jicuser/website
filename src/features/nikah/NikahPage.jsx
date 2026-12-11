@@ -1,8 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  ArrowRight, Building2, CalendarDays, ChevronDown, ChevronRight,
-  HelpCircle, Image as ImageIcon,
+  ArrowRight,
+  Building2,
+  CalendarDays,
+  ChevronDown,
+  ChevronRight,
+  HelpCircle,
+  Image as ImageIcon,
 } from 'lucide-react';
 import BuiltInForm from '@/components/sections/BuiltInForm';
 import ManagedPageContent from '@/components/ManagedPageContent';
@@ -10,6 +15,7 @@ import ManagedPageSections from '@/components/ManagedPageSections';
 import { useContent } from '@/context/ContentContext';
 import { isPageVisible } from '@/lib/pageVisibility';
 import { SERVICE_JOURNEYS } from '@/content/serviceJourneys';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
 import NikahVenue from './NikahVenue';
 import { NIKAH_AREAS, NIKAH_VENUE_KEY, readNikahVenue } from './venue';
 import '@/styles/services.css';
@@ -57,7 +63,8 @@ export default function NikahPage() {
   const focusNext = useRef(false);
   const hallVisible = isPageVisible(getContent, '/services/hall-booking');
   const activeBooking = hallVisible || selected === 'nikah' ? selected : '';
-  const hasGroup = (group) => NIKAH_AREAS.some((area) => area.group === group && venue[area.id].visible);
+  const hasGroup = (group) =>
+    NIKAH_AREAS.some((area) => area.group === group && venue[area.id].visible);
   // Only admin-published, visible photographs can become the hero. No stock venue imagery.
   const heroPhoto = ['decorations', 'mens_hall', 'ladies_hall']
     .filter((id) => venue[id].visible)
@@ -108,8 +115,10 @@ export default function NikahPage() {
           <Link className="guidance-back-link" to="/services">
             Community Hub
           </Link>
-          <h1>Nikah at JIC</h1>
-          <p>Explore the spaces and arrange your day.</p>
+          <div className="nikah-title-row">
+            <h1>Nikah</h1>
+            <JicTopicIcon topic="nikah" size={86} variant="arch" className="is-inverse" />
+          </div>
         </header>
         <div className="nikah-actions" aria-label="Nikah and hall bookings">
           <button
@@ -122,8 +131,12 @@ export default function NikahPage() {
             aria-expanded={activeBooking === 'nikah' || activeBooking === 'both'}
           >
             <WeddingRings />
-            <span className="nikah-action-copy"><strong>Book Nikah</strong><small>Make a booking for your special day.</small></span>
-            <span className="nikah-round-arrow"><ArrowRight size={18} aria-hidden="true" /></span>
+            <span className="nikah-action-copy">
+              <strong>Book Nikah</strong>
+            </span>
+            <span className="nikah-round-arrow">
+              <ArrowRight size={18} aria-hidden="true" />
+            </span>
           </button>
           {hallVisible && (
             <button
@@ -134,21 +147,33 @@ export default function NikahPage() {
               aria-expanded={activeBooking === 'hall'}
             >
               <Building2 size={25} aria-hidden="true" />
-              <span className="nikah-action-copy"><strong>Book hall</strong><small>Find and book a suitable hall.</small></span>
-              <span className="nikah-round-arrow"><ArrowRight size={18} aria-hidden="true" /></span>
+              <span className="nikah-action-copy">
+                <strong>Book hall</strong>
+              </span>
+              <span className="nikah-round-arrow">
+                <ArrowRight size={18} aria-hidden="true" />
+              </span>
             </button>
           )}
         </div>
       </div>
       <nav className="nikah-quick-links" aria-label="Venue information">
         {hasGroup('facilities') && (
-          <button type="button" onClick={() => showVenue('facilities')} aria-controls="nikah-venue-content">
-            <ImageIcon size={20} aria-hidden="true" /><span>View facilities</span><ChevronRight size={17} aria-hidden="true" />
+          <button
+            type="button"
+            onClick={() => showVenue('facilities')}
+            aria-controls="nikah-venue-content"
+          >
+            <ImageIcon size={20} aria-hidden="true" />
+            <span>View facilities</span>
+            <ChevronRight size={17} aria-hidden="true" />
           </button>
         )}
         {hallVisible && (
           <Link to="/services/hall-booking">
-            <CalendarDays size={20} aria-hidden="true" /><span>Check hall dates</span><ChevronRight size={17} aria-hidden="true" />
+            <CalendarDays size={20} aria-hidden="true" />
+            <span>Check hall dates</span>
+            <ChevronRight size={17} aria-hidden="true" />
           </Link>
         )}
       </nav>
@@ -159,51 +184,81 @@ export default function NikahPage() {
         hidden={!activeBooking}
       >
         <div className="nikah-booking-heading">
-          <h2 ref={heading} tabIndex={-1}>What would you like to book?</h2>
+          <h2 ref={heading} tabIndex={-1}>
+            What would you like to book?
+          </h2>
           <button
             type="button"
             className="nikah-close-booking"
             onClick={() => {
               setSelected('');
-              (bookingTrigger.current?.isConnected ? bookingTrigger.current : firstBookingButton.current)?.focus();
+              (bookingTrigger.current?.isConnected
+                ? bookingTrigger.current
+                : firstBookingButton.current
+              )?.focus();
             }}
-          >Close questions</button>
+          >
+            Close questions
+          </button>
         </div>
         <div className="nikah-booking-options" role="group" aria-label="Booking type">
-          {bookings.filter((item) => hallVisible || item.id === 'nikah').map((item) => (
-            <button key={item.id} type="button" aria-pressed={activeBooking === item.id}
-              onClick={() => openBooking(item.id)}>{item.label}</button>
-          ))}
+          {bookings
+            .filter((item) => hallVisible || item.id === 'nikah')
+            .map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={activeBooking === item.id}
+                onClick={() => openBooking(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
         </div>
         <p className="nikah-booking-note">
           The team will confirm availability, costs and arrangements before your booking is agreed.
         </p>
-        {bookings.filter((item) => opened.includes(item.id) && (hallVisible || item.id === 'nikah')).map((item) => (
-          <div key={item.id} hidden={activeBooking !== item.id}>
-            <BuiltInForm slug={item.slug} bookingType={item.id} title={item.title} />
-          </div>
-        ))}
+        {bookings
+          .filter((item) => opened.includes(item.id) && (hallVisible || item.id === 'nikah'))
+          .map((item) => (
+            <div key={item.id} hidden={activeBooking !== item.id}>
+              <BuiltInForm slug={item.slug} bookingType={item.id} title={item.title} />
+            </div>
+          ))}
       </section>
-      <NikahVenue venue={venue} selectedGroup={venueGroup} onGroupChange={setVenueGroup} headingRef={venueHeading} />
+      <NikahVenue
+        venue={venue}
+        selectedGroup={venueGroup}
+        onGroupChange={setVenueGroup}
+        headingRef={venueHeading}
+      />
       <section className="service-faq nikah-information" aria-labelledby="nikah-faq-title">
-        <h2 id="nikah-faq-title">Frequently asked questions</h2>
+        <h2 id="nikah-faq-title">Nikah information</h2>
         <details>
           <summary>
-            <HelpCircle size={21} aria-hidden="true" /><span>What to prepare</span>
+            <HelpCircle size={21} aria-hidden="true" />
+            <span>What to prepare</span>
             <ChevronDown className="nikah-faq-chevron" size={19} aria-hidden="true" />
           </summary>
           <div className="nikah-faq-answer">
-            <ul>{SERVICE_JOURNEYS.nikah.checklist.map((item) => <li key={item}>{item}</li>)}</ul>
+            <ul>
+              {SERVICE_JOURNEYS.nikah.checklist.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
             <p>The team will confirm the ceremony requirements with you.</p>
           </div>
         </details>
         {SERVICE_JOURNEYS.nikah.faqs.map(([title, text]) => (
           <details key={title}>
             <summary>
-              <HelpCircle size={21} aria-hidden="true" /><span>{title}</span>
+              <HelpCircle size={21} aria-hidden="true" />
+              <span>{title}</span>
               <ChevronDown className="nikah-faq-chevron" size={19} aria-hidden="true" />
             </summary>
-            <div className="nikah-faq-answer"><p>{text}</p></div>
+            <div className="nikah-faq-answer">
+              <p>{text}</p>
+            </div>
           </details>
         ))}
       </section>

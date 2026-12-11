@@ -89,7 +89,7 @@ test('service pages offer their specific enquiry instead of losing the visitor i
   const destinations = [
     ['/education/courses', 'Register class interest', 'class-interest'],
     ['/services/quran-classes', 'Register class interest', 'class-interest'],
-    ['/youth', 'Send a youth enquiry', 'youth-enquiry'],
+    ['/youth', 'Send enquiry', 'youth-enquiry'],
     ['/services/support', 'Send a community enquiry', 'community-enquiry'],
     ['/services/marriage-family', 'Ask to speak with the Imam', 'imam-enquiry'],
     ['/services/skills-careers', 'Ask about skills & careers at JIC', 'skills-careers-enquiry'],

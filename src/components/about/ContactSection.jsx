@@ -10,8 +10,7 @@ export default function ContactSection() {
   return (
     <>
       <div className="about-section-intro">
-        <p className="about-eyebrow">Come and meet us</p>
-        <h2>You’re always welcome.</h2>
+        <h2>Visit & contact</h2>
       </div>
       <div className="about-visit-details">
         <address>
@@ -37,7 +36,7 @@ export default function ContactSection() {
           </a>
         </div>
       </div>
-      <AboutDetails label="Send an enquiry & find us" anchors={['contact', 'map']}>
+      <AboutDetails label="Send an enquiry · Map" anchors={['contact', 'map']}>
         <ContactFormSection />
       </AboutDetails>
     </>

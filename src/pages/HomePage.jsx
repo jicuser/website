@@ -10,10 +10,11 @@ import {
   ArrowRight,
   Megaphone,
   Heart,
-  HeartHandshake,
 } from 'lucide-react';
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon';
 import MosqueIcon from '@/components/icons/MosqueIcon';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
+import { pageTopic } from '@/lib/pageTopics';
 import useCommunityLink from '@/hooks/useCommunityLink';
 import CommunityProgrammeList from '@/features/home/CommunityProgrammeList';
 import PrayerSpaceHomeSection from '@/features/prayer-spaces/PrayerSpaceHomeSection';
@@ -35,7 +36,7 @@ const DEFAULT_CARDS = [
   {
     key: 'services',
     title: 'Community Hub',
-    text: 'Find services and useful guidance in one place.',
+    text: 'Services, learning and support.',
     to: '/services',
     cta: 'Explore Services',
     icon: MosqueIcon,
@@ -43,17 +44,17 @@ const DEFAULT_CARDS = [
   },
   {
     key: 'projects',
-    title: 'Our masjid, our future',
-    text: 'Explore the building project and ways to support the centre.',
+    title: 'Masjid projects',
+    text: 'Building works and appeals.',
     to: '/projects',
-    cta: 'View & Support the Works',
+    cta: 'View projects',
     icon: Building2,
     img: '',
   },
   {
     key: 'youth',
-    title: 'Room for the next generation',
-    text: 'Discover youth activities, learning and ways to get involved.',
+    title: 'Youth',
+    text: 'Activities, classes and trips.',
     to: '/youth',
     cta: 'Explore Youth',
     icon: Users,
@@ -62,7 +63,7 @@ const DEFAULT_CARDS = [
   {
     key: 'madrassah',
     title: 'Madrassah',
-    text: 'Islamic education for the next generation.',
+    text: 'Classes and enrolment.',
     to: '/madrassah',
     cta: 'View Classes',
     icon: BookOpen,
@@ -78,11 +79,15 @@ function HomeDestination({ title, text, to, icon: Icon, img, onClick }) {
       style={img ? { '--card-image': `url("${img}")` } : undefined}
     >
       <span className="jic-home-destination-icon">
-        <Icon size={21} aria-hidden="true" />
+        {pageTopic(to) ? (
+          <JicTopicIcon topic={pageTopic(to)} size={40} aria-hidden="true" />
+        ) : (
+          <Icon size={21} aria-hidden="true" />
+        )}
       </span>
       <span className="jic-home-destination-copy">
         <strong>{title}</strong>
-        <small>{text}</small>
+        {text && <small>{text}</small>}
       </span>
       <ArrowRight size={16} className="jic-home-destination-arrow" aria-hidden="true" />
     </Tag>
@@ -123,54 +128,23 @@ export default function HomePage() {
   const cards = useHomeTiles();
   const [playingUrl, setPlayingUrl] = useState(null);
   const { getContent } = useContent();
-  let hero = {};
-  try {
-    hero = JSON.parse(getContent('page:/', '{}')) || {};
-  } catch {}
   const liveUrl = safeWebUrl(livestream?.stream_url) || SITE.socials.youtube;
   const embedUrl = useMemo(() => youtubeEmbedUrl(livestream?.stream_url), [livestream]);
   const hasLiveStream = Boolean(livestream?.enabled && safeWebUrl(livestream.stream_url));
   const shortcuts = [
+    { key: 'radio', title: 'Live radio', to: '/radio', icon: Radio },
+    { key: 'donate', title: 'Donate', to: '/donate', icon: Heart },
+    { key: 'learning', title: 'Learning', to: '/education', icon: BookOpen },
+    { key: 'community', title: 'Community Hub', to: '/services', icon: Users },
     {
-      key: 'janazah',
-      title: 'Janazah',
-      text: 'Funeral support',
-      to: '/funerals',
-      icon: HeartHandshake,
+      key: 'fajr',
+      title: 'Rijāl ul-Fajr',
+      text: 'Men of Fajr',
+      to: '/fajr-club',
+      icon: MosqueIcon,
     },
-    {
-      key: 'nikah',
-      title: 'Nikah',
-      text: 'Marriage services',
-      to: '/services/nikah',
-      icon: Heart,
-    },
-    {
-      key: 'courses',
-      title: 'Courses',
-      text: 'Find a class',
-      to: '/education/courses',
-      icon: BookOpen,
-    },
-    {
-      ...cards.find((card) => card.key === 'madrassah'),
-      text: 'Learn & enrol',
-    },
-    {
-      key: 'hall',
-      title: 'Hall hire',
-      text: 'Enquire & book',
-      to: '/services/hall-booking',
-      icon: Building2,
-    },
-    {
-      key: 'volunteer',
-      title: 'Volunteer',
-      text: 'Help at the centre',
-      to: '/get-involved/volunteer',
-      icon: Users,
-    },
-  ].filter((card) => !card.to || isPageVisible(getContent, card.to));
+    { key: 'account', title: 'My JIC', to: '/portal', icon: Users },
+  ].filter((card) => isPageVisible(getContent, card.to));
   const communityCards = cards.filter(
     (card) => !['madrassah', 'services'].includes(card.key) && isPageVisible(getContent, card.to),
   );
@@ -206,8 +180,7 @@ export default function HomePage() {
         <div className="jic-hero-inner">
           {!installed && (
             <header className="jic-home-intro">
-              <p className="jic-app-brandline">Jamatia Islamic Centre</p>
-              <h1 className="jic-home-welcome">Worship. Learn. Grow. Together.</h1>
+              <h1 className="jic-home-welcome">Jamatia Islamic Centre</h1>
             </header>
           )}
           <HomePrayerCard compact={installed} />
@@ -247,9 +220,6 @@ export default function HomePage() {
         <PrayerSpaceHomeSection />
 
         <nav className="jic-home-community-links" aria-label="More from JIC">
-          <Link to="/services">
-            Community Hub <ArrowRight size={16} aria-hidden="true" />
-          </Link>
           <Link to="/contact#map">
             Plan your visit <ArrowRight size={16} aria-hidden="true" />
           </Link>
@@ -259,7 +229,9 @@ export default function HomePage() {
             ) : (
               <Link key={key} to={card.to}>
                 <span className="jic-home-community-link-copy">
-                  <span>{card.savedTitle || (key === 'projects' ? 'Our projects' : 'Youth')}</span>
+                  <span>
+                    {card.savedTitle || (key === 'projects' ? 'Masjid projects' : 'Youth')}
+                  </span>
                   {card.savedText && <small>{card.savedText}</small>}
                 </span>
                 <ArrowRight size={16} aria-hidden="true" />

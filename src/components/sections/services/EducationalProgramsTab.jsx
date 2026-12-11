@@ -5,12 +5,12 @@ import PageChoices from '@/components/PageChoices';
 const choices = [
   {
     path: '/madrassah',
-    description: 'Pupil classes and parent information, including enrolment.',
+    title: 'Madrassah',
     icon: GraduationCap,
   },
   {
     path: '/education/courses',
-    description: 'Browse adult classes and their registration details.',
+    title: 'Adult classes',
     icon: BookOpen,
   },
 ];

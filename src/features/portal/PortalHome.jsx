@@ -59,9 +59,7 @@ export default function PortalHome({ data, auth, params, areas, busy, failures }
   return (
     <>
       <section className="portal-welcome">
-        <p className="workspace-kicker">JIC Portal</p>
         <h2>Welcome{auth.profile.display_name ? `, ${auth.profile.display_name}` : ''}</h2>
-        <p>Your family, learning and requests in one place.</p>
         {!busy && !failures.includes('user_notifications') && (
           <Link to={destination('notifications')}>
             {unread ? `${unread} unread update${unread === 1 ? '' : 's'}` : 'View your updates'}{' '}
@@ -83,8 +81,7 @@ export default function PortalHome({ data, auth, params, areas, busy, failures }
       </div>
       {!busy && family.length > 0 && (
         <p className="workspace-meta">
-          {family.length} linked student{family.length === 1 ? '' : 's'}. Student details are shown
-          in My family.
+          {family.length} linked student{family.length === 1 ? '' : 's'}.
         </p>
       )}
       <section className="workspace-card">

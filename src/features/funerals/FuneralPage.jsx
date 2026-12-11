@@ -19,6 +19,7 @@ import ManagedPageContent from '@/components/ManagedPageContent';
 import BuiltInForm from '@/components/sections/BuiltInForm';
 import { useContent } from '@/context/ContentContext';
 import { SITE } from '@/content/site';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
 import { SERVICE_JOURNEYS } from '@/content/serviceJourneys';
 import { isPageVisible } from '@/lib/pageVisibility';
 import { FUNERAL_FACILITIES_KEY, readFuneralFacilities } from './facilities';
@@ -101,11 +102,14 @@ export default function FuneralPage() {
         <span aria-current="page">Funeral Services</span>
       </nav>
       <header className="funeral-heading jic-journey-hero">
-        <ManagedPageContent
-          pagePath="/funerals"
-          fallbackTitle="Funeral Services"
-          fallbackBody="Supporting you with funeral arrangements and care for your loved one."
-        />
+        <div className="funeral-title-row">
+          <ManagedPageContent
+            pagePath="/funerals"
+            fallbackTitle="Funeral Services"
+            fallbackBody=""
+          />
+          <JicTopicIcon topic="funeral" size={80} variant="arch" className="is-inverse" />
+        </div>
         <div className="funeral-actions">
           <a
             className="service-button funeral-call is-primary"
@@ -119,9 +123,7 @@ export default function FuneralPage() {
           </a>
           <Link className="service-button funeral-arrange" to="/funerals#enquire">
             <CalendarDays size={23} aria-hidden="true" />
-            <span>
-              Arrange a funeral<small>Tell us what you need</small>
-            </span>
+            <span>Arrange a funeral</span>
             <ChevronRight size={18} aria-hidden="true" />
           </Link>
         </div>
@@ -134,20 +136,20 @@ export default function FuneralPage() {
           aria-current={selected === 'facilities' ? 'location' : undefined}
         >
           <Building2 size={23} aria-hidden="true" />
-          <span>View facilities<small>Spaces & transport</small></span>
+          <span>Facilities & transport</span>
           <ChevronRight className="funeral-shortcut-arrow" size={16} aria-hidden="true" />
         </Link>
         {isPageVisible(getContent, '/prayer-times') && (
           <Link to="/prayer-times">
             <Clock size={23} aria-hidden="true" />
-            <span>Prayer times<small>Today’s salah</small></span>
+            <span>Prayer times</span>
             <ChevronRight className="funeral-shortcut-arrow" size={16} aria-hidden="true" />
           </Link>
         )}
         {isPageVisible(getContent, '/worship/janazah-guide') && (
           <Link to="/worship/janazah-guide">
             <BookOpen size={23} aria-hidden="true" />
-            <span>Janazah guide<small>Prayer guidance</small></span>
+            <span>Janazah guide</span>
             <ChevronRight className="funeral-shortcut-arrow" size={16} aria-hidden="true" />
           </Link>
         )}
@@ -192,8 +194,8 @@ export default function FuneralPage() {
         ) : (
           <>
             <div className="funeral-section-heading">
-              <h2>Our facilities & services</h2>
-              <p>Care, preparation and transport. Our team will confirm availability.</p>
+              <h2>Facilities & transport</h2>
+              <p>Our team will confirm availability.</p>
             </div>
             <div className="funeral-facilities">
               {facilities.map((facility) => (
@@ -214,7 +216,10 @@ export default function FuneralPage() {
           <BookOpen size={19} aria-hidden="true" />
           <span>What to prepare</span>
         </Link>
-        <Link to="/funerals#questions" aria-current={selected === 'questions' ? 'location' : undefined}>
+        <Link
+          to="/funerals#questions"
+          aria-current={selected === 'questions' ? 'location' : undefined}
+        >
           <Heart size={19} aria-hidden="true" />
           <span>Your questions</span>
         </Link>

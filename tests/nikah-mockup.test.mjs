@@ -16,24 +16,37 @@ function fixture(content = {}, hash = '') {
   const cache = new Map();
   const stubs = {
     'react-router-dom': {
-      Link: ({ to, children, ...props }) => React.createElement('a', { href: to, ...props }, children),
+      Link: ({ to, children, ...props }) =>
+        React.createElement('a', { href: to, ...props }, children),
       useLocation: () => ({ pathname: '/services/nikah', hash }),
     },
-    '@/context/ContentContext': { useContent: () => ({ getContent: (key, fallback) => content[key] ?? fallback }) },
+    '@/context/ContentContext': {
+      useContent: () => ({ getContent: (key, fallback) => content[key] ?? fallback }),
+    },
     '@/lib/pageVisibility': { isPageVisible: () => !content.hideHall },
-    '@/content/serviceJourneys': { SERVICE_JOURNEYS: { nikah: {
-      checklist: ['Confirm the requirements with the team.'],
-      faqs: [
-        ['Can I check a date before making arrangements?', 'The team will confirm availability.'],
-        ['Is hall hire included?', 'Confirm hall arrangements with the team.'],
-        ['How do I get my certificate?', 'Speak to the team about your certificate.'],
-      ],
-    } } },
+    '@/content/serviceJourneys': {
+      SERVICE_JOURNEYS: {
+        nikah: {
+          checklist: ['Confirm the requirements with the team.'],
+          faqs: [
+            [
+              'Can I check a date before making arrangements?',
+              'The team will confirm availability.',
+            ],
+            ['Is hall hire included?', 'Confirm hall arrangements with the team.'],
+            ['How do I get my certificate?', 'Speak to the team about your certificate.'],
+          ],
+        },
+      },
+    },
     '@/components/ManagedPageContent': { default: () => null },
     '@/components/ManagedPageSections': { default: () => null },
+    '@/components/icons/JicTopicIcon': { default: () => null },
     '@/components/ImageViewer': { default: () => null },
-    '@/components/sections/BuiltInForm': { default: ({ slug, bookingType }) =>
-      React.createElement('div', { 'data-form': slug, 'data-booking': bookingType }) },
+    '@/components/sections/BuiltInForm': {
+      default: ({ slug, bookingType }) =>
+        React.createElement('div', { 'data-form': slug, 'data-booking': bookingType }),
+    },
   };
   function load(filename) {
     const path = resolve(root, filename);
@@ -42,31 +55,47 @@ function fixture(content = {}, hash = '') {
     cache.set(path, module);
     const source = ts.transpileModule(readFileSync(path, 'utf8'), {
       fileName: path,
-      compilerOptions: { jsx: ts.JsxEmit.React, module: ts.ModuleKind.CommonJS,
-        target: ts.ScriptTarget.ES2020, esModuleInterop: true },
-    }).outputText;
-    runInNewContext(source, {
-      module, exports: module.exports, console, URL,
-      require: (name) => {
-        if (Object.hasOwn(stubs, name)) return { __esModule: true, ...stubs[name] };
-        if (name.endsWith('.css')) return {};
-        if (name.startsWith('.')) {
-          const base = resolve(dirname(path), name);
-          const target = [base, `${base}.js`, `${base}.jsx`].find(existsSync);
-          assert.ok(target, `Unresolved local dependency: ${name}`);
-          return load(target);
-        }
-        return require(name);
+      compilerOptions: {
+        jsx: ts.JsxEmit.React,
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2020,
+        esModuleInterop: true,
       },
-    }, { filename: path });
+    }).outputText;
+    runInNewContext(
+      source,
+      {
+        module,
+        exports: module.exports,
+        console,
+        URL,
+        require: (name) => {
+          if (Object.hasOwn(stubs, name)) return { __esModule: true, ...stubs[name] };
+          if (name.endsWith('.css')) return {};
+          if (name.startsWith('.')) {
+            const base = resolve(dirname(path), name);
+            const target = [base, `${base}.js`, `${base}.jsx`].find(existsSync);
+            assert.ok(target, `Unresolved local dependency: ${name}`);
+            return load(target);
+          }
+          return require(name);
+        },
+      },
+      { filename: path },
+    );
     return module.exports;
   }
   return {
-    page: () => renderToStaticMarkup(React.createElement(load('src/features/nikah/NikahPage.jsx').default)),
+    page: () =>
+      renderToStaticMarkup(React.createElement(load('src/features/nikah/NikahPage.jsx').default)),
     venue: (selectedGroup) => {
       const data = load('src/features/nikah/venue.js').readNikahVenue(content.nikah_venue);
-      return renderToStaticMarkup(React.createElement(load('src/features/nikah/NikahVenue.jsx').default,
-        { venue: data, selectedGroup }));
+      return renderToStaticMarkup(
+        React.createElement(load('src/features/nikah/NikahVenue.jsx').default, {
+          venue: data,
+          selectedGroup,
+        }),
+      );
     },
   };
 }
@@ -77,27 +106,41 @@ test('approved reference has two booking cards, two slim shortcuts and four dire
   assert.match(html, /class="nikah-hero/);
   assert.match(html, /aria-label="Book Nikah"/);
   assert.match(html, /aria-label="Book hall"/);
-  for (const label of ['Explore the spaces and arrange your day.', 'Make a booking for your special day.',
-    'Find and book a suitable hall.', 'View facilities', 'Check hall dates', 'Decorated examples',
-    'Parking', 'Frequently asked questions', 'What to prepare']) assert.ok(html.includes(label), label);
+  for (const label of [
+    '<h1>Nikah</h1>',
+    'View facilities',
+    'Check hall dates',
+    'Decorated examples',
+    'Parking',
+    'Nikah information',
+    'What to prepare',
+  ])
+    assert.ok(html.includes(label), label);
   const quickLinks = html.match(/<nav class="nikah-quick-links"[\s\S]*?<\/nav>/)?.[0];
   assert.ok(quickLinks);
   assert.equal((quickLinks.match(/<(?:a|button)\b/g) || []).length, 2);
   assert.equal((html.match(/<details\b/g) || []).length, 4);
   assert.match(html, /id="enquire"[^>]*hidden=""/);
-  assert.doesNotMatch(html, /data-form=|nikah-planning|Need more information\?|tel:|Guide me|https:\/\/images\.unsplash/);
+  assert.doesNotMatch(
+    html,
+    /data-form=|nikah-planning|Need more information\?|tel:|Guide me|https:\/\/images\.unsplash/,
+  );
 });
 
 test('hero uses a published visible photograph, never hidden or unsafe media', () => {
-  const html = fixture({ nikah_venue: {
-    decorations: { photos: [{ url: '/published-decoration.jpg', alt: 'Real decoration' }] },
-    mens_hall: { photos: [{ url: '/actual-hall.jpg' }] },
-  } }).page();
+  const html = fixture({
+    nikah_venue: {
+      decorations: { photos: [{ url: '/published-decoration.jpg', alt: 'Real decoration' }] },
+      mens_hall: { photos: [{ url: '/actual-hall.jpg' }] },
+    },
+  }).page();
   assert.match(html, /class="nikah-hero-photo"[^>]*src="\/published-decoration.jpg"/);
-  const hidden = fixture({ nikah_venue: {
-    decorations: { visible: false, photos: [{ url: '/private-decoration.jpg' }] },
-    mens_hall: { photos: [{ url: 'javascript:alert(1)' }] },
-  } }).page();
+  const hidden = fixture({
+    nikah_venue: {
+      decorations: { visible: false, photos: [{ url: '/private-decoration.jpg' }] },
+      mens_hall: { photos: [{ url: 'javascript:alert(1)' }] },
+    },
+  }).page();
   assert.doesNotMatch(hidden, /nikah-hero-photo|private-decoration|javascript:/);
 });
 
@@ -111,12 +154,25 @@ test('gallery can be selected from the page and safely falls back when an area i
 });
 
 test('hidden areas and hall booking remove their related shortcuts and controls', () => {
-  const html = fixture({ hideHall: true, nikah_venue: {
-    mens_hall: { visible: false }, ladies_hall: { visible: false }, kitchen: { visible: false },
-    decorations: { visible: false }, parking: { visible: false },
-  } }).page();
-  for (const label of ['Book hall', 'Check hall dates', 'View facilities', 'Parking information',
-    'Decorated examples', 'At the masjid']) assert.ok(!html.includes(label), label);
+  const html = fixture({
+    hideHall: true,
+    nikah_venue: {
+      mens_hall: { visible: false },
+      ladies_hall: { visible: false },
+      kitchen: { visible: false },
+      decorations: { visible: false },
+      parking: { visible: false },
+    },
+  }).page();
+  for (const label of [
+    'Book hall',
+    'Check hall dates',
+    'View facilities',
+    'Parking information',
+    'Decorated examples',
+    'At the masjid',
+  ])
+    assert.ok(!html.includes(label), label);
   assert.ok(html.includes('Book Nikah'));
 });
 
@@ -134,7 +190,9 @@ test('gallery includes the full-width kitchen and honest empty and published pho
   assert.match(empty, /nikah-venue-card[^\"]*is-wide/);
   assert.match(empty, /Photos to follow/);
   assert.doesNotMatch(empty, /<img/);
-  const photos = fixture({ nikah_venue: { mens_hall: { photos: [{ url: '/real.jpg', alt: 'Actual hall' }] } } }).venue('facilities');
+  const photos = fixture({
+    nikah_venue: { mens_hall: { photos: [{ url: '/real.jpg', alt: 'Actual hall' }] } },
+  }).venue('facilities');
   assert.match(photos, /src="\/real.jpg" alt="Actual hall"/);
   assert.match(photos, /aria-label="View Men’s hall photos"/);
 });

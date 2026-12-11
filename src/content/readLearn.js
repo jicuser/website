@@ -5,7 +5,7 @@ export const READ_LEARN_RESOURCES = [
   {
     id: 'quran',
     title: 'Read Qur’an',
-    description: 'Choose a surah, see the meaning and save your place.',
+    description: 'Surahs, meanings and saved reading.',
     to: '/worship/quran',
     category: 'read',
     icon: 'book',
@@ -23,7 +23,7 @@ export const READ_LEARN_RESOURCES = [
   {
     id: 'arabic',
     title: 'Learn Arabic',
-    description: 'Build words and sentences. Tap a coloured piece to see what changes.',
+    description: 'Words, sentences and grammar practice.',
     to: '/learning/arabic',
     category: 'learn',
     icon: 'languages',

@@ -113,6 +113,23 @@ async function generate(options = {}) {
   return { files, warnings };
 }
 
+test('Fajr invitation has its poster and clean address in the initial HTML', async () => {
+  const { files } = await generate();
+  const invitation = files.get('fajr-club/invite/index.html');
+  assert.ok(invitation, 'Sharing the invitation must not depend on running JavaScript');
+  assert.match(
+    invitation,
+    /property="og:image" content="https:\/\/www\.jicmasjid\.org\/social\/fajr-club-invite\.png"/,
+  );
+  assert.match(invitation, /name="twitter:card" content="summary_large_image"/);
+  assert.match(
+    invitation,
+    /rel="canonical" href="https:\/\/www\.jicmasjid\.org\/fajr-club\/invite"/,
+  );
+  assert.match(invitation, /Join Rijāl ul-Fajr/);
+  assert.ok(!invitation.includes('checkin='), 'A shared poster must not include a check-in secret');
+});
+
 test('published forms, programme details and approved campaigns are present in crawler HTML', async () => {
   const { files } = await generate();
   const form = files.get('forms/hall-booking/index.html');

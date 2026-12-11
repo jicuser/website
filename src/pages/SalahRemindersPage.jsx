@@ -104,9 +104,7 @@ export default function SalahRemindersPage() {
     JSON.stringify(settings) !== JSON.stringify(state.saved.preferences);
   return (
     <div className="salah-reminders jic-page-shell">
-      <PageHeading title="Salah alerts">
-        A reminder on this device before prayer. No account needed.
-      </PageHeading>
+      <PageHeading title="Salah alerts">Prayer reminders on this device.</PageHeading>
       <section className="salah-reminders__panel" aria-label="Reminder settings">
         <div className="salah-reminders__status">
           <Bell size={20} />

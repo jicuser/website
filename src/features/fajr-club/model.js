@@ -1,22 +1,20 @@
 import { normalizeClock } from '../../lib/clockTime.js';
 
-export const FAJR_CLUB_NAME = 'Rijal ul Fajir';
+export const FAJR_CLUB_NAME = 'Rijāl ul-Fajr';
 export const FAJR_CLUB_CONFIG_KEY = 'fajr_club_page';
 export const FAJR_PROGRESS_KEY = 'jic.fajr-club.progress.v1';
 export const FAJR_PROGRESS_SCHEMA_VERSION = 1;
 export const FAJR_CLUB_PATH = '/fajr-club';
 
 export const DEFAULT_FAJR_CLUB = {
-  title: 'Fajr together this holiday.',
-  introduction: `${FAJR_CLUB_NAME} brings families to the masjid for Fajr during the school holidays. Join us on a club morning for prayer, followed by breakfast for the children.`,
-  communityTitle: 'A morning to share.',
-  communityText:
-    'A welcoming start to the day: prayer, familiar faces and a little time together at the masjid.',
+  title: FAJR_CLUB_NAME,
+  introduction:
+    'Join us for Fajr. Collect attendance badges for grand prizes at the end of Ramadan.',
+  communityTitle: 'Holiday mornings',
+  communityText: 'Fajr at the masjid, followed by breakfast for the children.',
   familyNote: 'A parent or guardian stays with each child throughout the morning.',
-  breakfastText:
-    'After the prayer, children can sit down to breakfast and spend time with their friends at the masjid.',
-  supportText:
-    'A small, voluntary donation, some food or a little of your time can help provide breakfast for the children. The team will agree arrangements with you.',
+  breakfastText: 'Breakfast for the children after Fajr on club mornings.',
+  supportText: 'Donate towards breakfast, provide food or help on a club morning.',
   supportUrl: '',
   defaultGoal: 7,
   showJourney: true,
@@ -74,14 +72,37 @@ export function readFajrClubConfig(value) {
   const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   const event = source.event && typeof source.event === 'object' ? source.event : {};
   const base = DEFAULT_FAJR_CLUB;
+  // Replace only shipped copy; staff-authored content remains editable.
+  const legacy = {
+    title: ['Fajr together this holiday.', 'Rijal ul Fajir'],
+    introduction: [
+      'Rijal ul Fajir brings families to the masjid for Fajr during the school holidays. Join us on a club morning for prayer, followed by breakfast for the children.',
+      'Rijāl ul-Fajr brings families to the masjid for Fajr during the school holidays. Join us on a club morning for prayer, followed by breakfast for the children.',
+    ],
+    communityTitle: ['A morning to share.'],
+    communityText: [
+      'A welcoming start to the day: prayer, familiar faces and a little time together at the masjid.',
+    ],
+    breakfastText: [
+      'After the prayer, children can sit down to breakfast and spend time with their friends at the masjid.',
+      'A simple breakfast for children after Fajr, on the advertised club mornings.',
+    ],
+    supportText: [
+      'A small, voluntary donation, some food or a little of your time can help provide breakfast for the children. The team will agree arrangements with you.',
+    ],
+  };
+  const copy = (key, limit) =>
+    legacy[key]?.includes(source[key])
+      ? base[key]
+      : plain(source[key], base[key], limit) || base[key];
   return {
-    title: plain(source.title, base.title, 80) || base.title,
-    introduction: plain(source.introduction, base.introduction, 400) || base.introduction,
-    communityTitle: plain(source.communityTitle, base.communityTitle, 100) || base.communityTitle,
-    communityText: plain(source.communityText, base.communityText, 800) || base.communityText,
+    title: copy('title', 80),
+    introduction: copy('introduction', 400),
+    communityTitle: copy('communityTitle', 100),
+    communityText: copy('communityText', 800),
     familyNote: plain(source.familyNote, base.familyNote, 400) || base.familyNote,
-    breakfastText: plain(source.breakfastText, base.breakfastText, 500) || base.breakfastText,
-    supportText: plain(source.supportText, base.supportText, 500) || base.supportText,
+    breakfastText: copy('breakfastText', 500),
+    supportText: copy('supportText', 500),
     supportUrl: fajrLink(source.supportUrl),
     defaultGoal: source.defaultGoal === 14 ? 14 : 7,
     showJourney: source.showJourney !== false,

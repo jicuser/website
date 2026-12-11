@@ -1,6 +1,7 @@
 import React, { lazy } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
-import { ArrowRight, BookOpen, Heart, Users } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
 import AboutMasthead from '@/components/about/AboutMasthead';
 import AboutDetails from '@/components/about/AboutDetails';
 import HistorySection from '@/components/about/HistorySection';
@@ -71,8 +72,7 @@ export default function AboutPage() {
     team: (
       <>
         <div className="about-section-intro">
-          <p className="about-eyebrow">People of JIC</p>
-          <h2>The people of JIC.</h2>
+          <h2>Our people</h2>
           <p>Founder members, trustees, committee and staff.</p>
         </div>
         <AboutDetails label="Meet the team" anchors={['team']}>
@@ -84,8 +84,7 @@ export default function AboutPage() {
     social: (
       <>
         <div className="about-section-intro">
-          <p className="about-eyebrow">A closer community</p>
-          <h2>Stay connected.</h2>
+          <h2>Social media</h2>
         </div>
         <SocialLinks />
         <AboutDetails label="Channel previews & notices" anchors={['social']}>
@@ -101,22 +100,33 @@ export default function AboutPage() {
       tabIndex={-1}
       className="about-page about-overview about-combined jic-journey"
     >
-      <AboutMasthead title="A place for faith. A home for community." photo>
-        <p>
-          Worship, learning and community at Jamatia Islamic Centre on Woodlands Road, Sparkhill,
-          Birmingham.
-        </p>
-      </AboutMasthead>
-      <nav className="about-jump-links jic-journey-switch" aria-label="On this page">
+      <AboutMasthead title="About JIC" photo />
+      <nav className="about-jump-links jic-journey-panel" aria-label="On this page">
         {sectionLinks
           .filter(({ path }) => path !== '/about')
           .map(({ path, name }) => (
             <Link key={path} to={aboutSectionLink(path)}>
-              {navigationName(
-                getContent,
-                path,
-                ABOUT_SECTIONS.find((section) => section.path === path)?.name || name,
-              )}
+              <JicTopicIcon
+                topic={
+                  path === '/financial-history'
+                    ? 'giving'
+                    : path === '/contact'
+                      ? 'location'
+                      : path === '/social-media'
+                        ? 'radio'
+                        : 'community'
+                }
+                size={36}
+                aria-hidden="true"
+              />
+              <span>
+                {navigationName(
+                  getContent,
+                  path,
+                  ABOUT_SECTIONS.find((section) => section.path === path)?.name || name,
+                )}
+              </span>
+              <ArrowRight size={16} aria-hidden="true" />
             </Link>
           ))}
       </nav>
@@ -124,19 +134,15 @@ export default function AboutPage() {
       <ManagedPageSections pagePath="/about" />
       <nav className="about-purpose-links jic-journey-panel" aria-label="Life at the centre">
         {[
-          [Heart, 'Prayer & worship', 'Daily salah & Jummah', '/prayer-times'],
-          [BookOpen, 'Learning', 'Classes & Madrassah', '/education'],
-          [Users, 'Community services', 'Support & care', '/services'],
+          ['worship', 'Prayer & worship', 'Daily salah & Jummah', '/prayer-times'],
+          ['education', 'Learning', 'Classes & Madrassah', '/education'],
+          ['community', 'Community services', 'Support & care', '/services'],
         ]
           .filter(([, , , path]) => visible(path))
-          .map(([Icon, name, description, to]) => (
+          .map(([topic, name, description, to]) => (
             <Link key={to} to={to}>
               <span className="about-purpose-symbol" aria-hidden="true">
-                <svg viewBox="0 0 80 84" fill="none">
-                  <path d="M8 80V37C8 20 23 9 40 4C57 9 72 20 72 37V80" />
-                  <path d="M1 80H79M15 73V38C15 25 27 16 40 11C53 16 65 25 65 38V73" />
-                </svg>
-                <Icon size={27} strokeWidth={1.5} />
+                <JicTopicIcon topic={topic} size={54} variant="arch" />
               </span>
               <span className="about-purpose-copy">
                 <strong>{name}</strong>

@@ -27,8 +27,7 @@ export const ADMIN_SECTIONS = [
     name: 'Forms',
     permission: 'forms',
     group: 'Bookings & requests',
-    description:
-      'Contact Us, registrations and applications, with all permitted responses in one place.',
+    description: 'Registrations, enquiries and replies.',
     keywords: [
       'contact',
       'messages',
@@ -60,7 +59,7 @@ export const ADMIN_SECTIONS = [
     name: 'Show or hide pages',
     permission: 'content',
     group: 'Website & content',
-    description: 'Switch website pages on or off without deleting them.',
+    description: 'Choose which pages visitors can see.',
     keywords: ['visibility', 'hide', 'show', 'on', 'off'],
   },
   {
@@ -68,7 +67,7 @@ export const ADMIN_SECTIONS = [
     name: 'Website pages',
     permission: 'content',
     group: 'Website & content',
-    description: 'Edit website pages or create a page for a programme.',
+    description: 'Pages and programme details.',
     keywords: ['text', 'photos', 'update', 'publish'],
   },
   {
@@ -77,7 +76,7 @@ export const ADMIN_SECTIONS = [
     permission: 'content',
     anyPermissions: ['content', 'finance', 'fundraising'],
     group: 'Finance & fundraising',
-    description: 'Manage the appeal, hall layout, space sponsorships and landing page.',
+    description: 'Hall layout, sponsorships and appeal settings.',
     keywords: [
       'prayer space',
       'appeal',
@@ -170,7 +169,7 @@ export const ADMIN_SECTIONS = [
     permission: 'prayer_times',
     anyPermissions: ['prayer_times', 'tv', 'ramadan', 'content', 'finance', 'fundraising'],
     group: 'Prayer & screens',
-    description: 'Find the right editor for times, downloads, Ramadan, appeals and TV screens.',
+    description: 'Times, downloads and display tools.',
     keywords: ['guide', 'workflow', 'connected', 'prayer', 'display', 'help'],
   },
   {
@@ -202,7 +201,7 @@ export const ADMIN_SECTIONS = [
     name: 'TV screens',
     permission: 'tv',
     group: 'Prayer & screens',
-    description: 'Choose screen layouts, colours and rotation; show times, appeals or Ramadan.',
+    description: 'Screen layouts, colours and schedules.',
     keywords: [
       'display',
       'boards',
@@ -243,8 +242,9 @@ export const ADMIN_SECTIONS = [
     id: 'fajr_club',
     name: FAJR_CLUB_NAME,
     permission: 'content',
+    anyPermissions: ['content', 'forms_madrassah'],
     group: 'Learning & events',
-    description: 'Set holiday Fajr mornings, children’s breakfast and donation details.',
+    description: 'Club mornings, attendance and badges.',
     keywords: [
       'rijal',
       'fajr',
@@ -256,6 +256,9 @@ export const ADMIN_SECTIONS = [
       'children',
       'breakfast',
       'donation',
+      'attendance',
+      'check-in',
+      'badges',
     ],
   },
   {
@@ -279,8 +282,7 @@ export const ADMIN_SECTIONS = [
     name: 'Accounts',
     permission: 'users',
     group: 'People & accounts',
-    description:
-      'Review requests and manage staff, volunteers, Madrasah, committee and member accounts.',
+    description: 'People, requests and account access.',
     keywords: [
       'users',
       'accounts',

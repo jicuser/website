@@ -321,11 +321,10 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
             <header className="ps-intro jic-atmosphere-host">
               <JicTopicIcon topic="worship" size={64} variant="arch" />
               <div>
-                <p className="ps-eyebrow">Jamatia Islamic Centre · Our masjid project</p>
                 <h1>
                   {/^Fund a Prayer Space\.?$/.test(page.title) ? (
                     <>
-                      Fund a <em>Prayer Space.</em>
+                      Fund a <em>Prayer Space</em>
                     </>
                   ) : (
                     page.title

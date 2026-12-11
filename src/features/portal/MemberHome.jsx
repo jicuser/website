@@ -6,25 +6,24 @@ import {
   CalendarDays,
   Check,
   Heart,
-  Moon,
   RefreshCw,
-  ShieldCheck,
   Sunrise,
   Users,
   Wallet,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
 import { useContent } from '@/context/ContentContext';
 import { isPageVisible } from '@/lib/pageVisibility';
 import QuranReadingPlan from '@/components/worship/QuranReadingPlan';
 import { FajrJourney, FajrLearning, FajrBadges } from '@/features/fajr-club/FajrClubPage';
+import FajrAttendance from '@/features/fajr-club/FajrAttendance';
 import {
   FAJR_CLUB_NAME,
   FAJR_CLUB_PATH,
   londonFajrDate,
   normaliseFajrProgress,
   updateFajrProgress,
-  earnedFajrBadges,
 } from '@/features/fajr-club/model';
 import { normaliseQuranPlanProgress } from '@/lib/quranPlan';
 import useMemberJourney from './useMemberJourney';
@@ -168,16 +167,13 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
     <main className="member-hub" aria-label="My JIC member home">
       <header className="member-welcome">
         <div>
-          <p className="member-eyebrow">Your place at JIC</p>
           <h2>
             Assalamu alaikum
             {auth.profile.display_name ? `, ${auth.profile.display_name.split(' ')[0]}` : ''}.
           </h2>
-          <p>Your plans, your family and the things you’re part of.</p>
         </div>
         <div className="member-welcome-mark" aria-hidden="true">
-          <BookOpen size={42} />
-          <span>Learn. Pray. Belong.</span>
+          <JicTopicIcon topic="community" variant="arch" size={66} />
         </div>
       </header>
       <div className="member-profile-bar">
@@ -205,16 +201,12 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
             ))}
           </select>
         </label>
-        <span>
-          <ShieldCheck size={16} />
-          Private member area
-        </span>
       </div>
       <nav className="member-main-nav" aria-label="Member area">
         {[
           ['today', 'Today', Sunrise],
           ...(firstPlan ? [[firstPlan, 'My plans', BookOpen]] : []),
-          ...(visible('personal.activities') ? [['activities', 'Taking part', CalendarDays]] : []),
+          ...(visible('personal.activities') ? [['activities', 'Activities', CalendarDays]] : []),
           ['account', 'Account & family', Users],
         ].map(([id, label, Icon]) => (
           <button
@@ -267,9 +259,8 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
             <section className="member-today-grid" aria-label="Your personal plans">
               {visible('personal.quran') && (
                 <article className="member-reading-card">
-                  <p className="member-eyebrow">Your next quiet moment</p>
-                  <BookOpen size={30} />
-                  <h3 id="member-next-title">Continue your Qur’an plan.</h3>
+                  <JicTopicIcon topic="education" variant="arch" size={62} />
+                  <h3 id="member-next-title">Qur’an plan</h3>
                   <p>
                     {journey.loading
                       ? 'Loading your saved reading progress…'
@@ -277,36 +268,18 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
                         ? 'Open your plan to reload your saved progress.'
                         : complete.length
                           ? `${complete.length} of ${quran.activeDays} portions complete.`
-                          : 'Choose a pace that works for you, with a clear portion to read each day.'}
+                          : 'Choose your reading pace.'}
                   </p>
                   <button type="button" onClick={() => go('quran')}>
-                    Open my reading plan
+                    Open reading plan
                   </button>
                 </article>
               )}
               {visible('personal.fajr') && (
                 <article className="member-fajr-card">
-                  <Sunrise size={31} />
-                  <p className="member-eyebrow">Your morning progress</p>
+                  <JicTopicIcon topic="fajr" variant="arch" size={62} />
                   <h3>{FAJR_CLUB_NAME}</h3>
-                  <p>
-                    {journey.loading
-                      ? 'Loading your saved Fajr progress…'
-                      : journey.error
-                        ? 'Open your journey to reload your saved progress.'
-                        : fajr.days.length
-                          ? `${fajr.days.length} daily steps saved. Your progress stays with you.`
-                          : 'Save a small step, build a morning routine and collect your first badge.'}
-                  </p>
-                  <p className="member-fajr-membership">
-                    For adults and children. No madrasah enrolment needed.
-                  </p>
-                  {!journey.loading && !journey.error && (
-                    <span className="member-badge-summary">
-                      <Award size={19} />
-                      {earnedFajrBadges(fajr).length} badges earned
-                    </span>
-                  )}
+                  <p>Check in and collect attendance badges.</p>
                   <button type="button" onClick={() => go('fajr')}>
                     Open {FAJR_CLUB_NAME}
                   </button>
@@ -316,7 +289,7 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
           )}
           {subject === 'self' && visibleRecords.length > 0 && (
             <section className="member-quick-section" aria-labelledby="member-quick-title">
-              <h3 id="member-quick-title">Useful tasks</h3>
+              <h3 id="member-quick-title">My records</h3>
               <div className="member-record-shortcuts">
                 {visibleRecords.map(([to, label, Icon]) => (
                   <Link to={to} key={to}>
@@ -331,36 +304,32 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
             <h3>At the centre</h3>
             <div className="member-centre-links">
               <Link to="/prayer-times">
-                <CalendarDays />
+                <JicTopicIcon topic="worship" size={40} />
                 <span>
-                  <strong>Your prayer timetable</strong>
-                  <small>Today’s times and the monthly download.</small>
+                  <strong>Prayer times</strong>
                 </span>
               </Link>
               {isPageVisible(getContent, '/ramadan') && (
                 <Link to="/ramadan">
-                  <Moon />
+                  <JicTopicIcon topic="ramadan" size={40} />
                   <span>
-                    <strong>Ramadan at JIC</strong>
-                    <small>Iftar, timetable and a daily reading plan.</small>
+                    <strong>Ramadan</strong>
                   </span>
                 </Link>
               )}
               {isPageVisible(getContent, '/education/programmes') && (
                 <Link to="/education/programmes">
-                  <Users />
+                  <JicTopicIcon topic="education" size={40} />
                   <span>
                     <strong>Classes & programmes</strong>
-                    <small>Find courses, activities and registration.</small>
                   </span>
                 </Link>
               )}
               {isPageVisible(getContent, '/fund-a-prayer-space') && (
                 <Link to="/space">
-                  <Heart />
+                  <JicTopicIcon topic="giving" size={40} />
                   <span>
                     <strong>Fund a prayer space</strong>
-                    <small>Be part of the masjid’s future.</small>
                   </span>
                 </Link>
               )}
@@ -416,22 +385,22 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
         <div className="fajr-club-page member-fajr-plan">
           <header className="member-rijal-heading">
             <div>
-              <p className="member-eyebrow">Your own progress</p>
               <h2>{FAJR_CLUB_NAME}</h2>
-              <p>
-                A little learning, a morning routine and progress to keep. Every member can take
-                part, including children who do not attend the madrasah.
-              </p>
             </div>
             <Link className="member-rijal-holiday-link" to={FAJR_CLUB_PATH}>
               Holiday mornings at JIC
             </Link>
           </header>
-          <fieldset disabled={!canSave} className="member-plan-fieldset">
-            <FajrJourney key={subject} controller={fajrController} />
-            <FajrLearning key={`learn:${subject}`} controller={fajrController} />
-          </fieldset>
-          <FajrBadges key={`badges:${subject}`} controller={fajrController} />
+          {profileAvailable && <FajrAttendance key={`attendance:${subject}`} subject={subject} />}
+          <details className="member-personal-learning">
+            <summary>Personal learning</summary>
+            <p className="member-note">Your private practice. Attendance is recorded above.</p>
+            <fieldset disabled={!canSave} className="member-plan-fieldset">
+              <FajrJourney key={subject} controller={fajrController} />
+              <FajrLearning key={`learn:${subject}`} controller={fajrController} />
+            </fieldset>
+            <FajrBadges key={`badges:${subject}`} controller={fajrController} />
+          </details>
         </div>
       )}
       {view === 'qada' &&
@@ -456,8 +425,7 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
         ))}
       {view === 'activities' && (
         <section className="member-activities">
-          <h2>What you’re taking part in</h2>
-          <p>Registrations, enquiries and learning linked to your account.</p>
+          <h2>My activities</h2>
           {homeLoading && <p role="status">Loading your records…</p>}
           {homeError && (
             <p role="alert">
@@ -495,7 +463,7 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
                 <p>
                   {homeError
                     ? 'Refresh to check your records.'
-                    : 'No submissions are linked to this account yet. Sign in when registering so your request can appear here.'}
+                    : 'No registrations or enquiries yet.'}
                 </p>
               ) : (
                 <ul className="member-record-list">
@@ -562,14 +530,10 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
                 }[home.membership_kind] || 'Member'}
               </p>
             )}
-            <p>
-              Choose an age group to tailor the personal area. This preference does not change
-              account permissions or approved membership.
-            </p>
+            <p>Choose an age group for your personal plans.</p>
             {subject === 'self' && (
               <p className="member-note">
-                Children can have their own member account and personal plans without a madrasah
-                place. A parent or guardian can help them get started.
+                A parent or guardian can help a child request an account.
               </p>
             )}
             <label className="member-age-label">
@@ -594,10 +558,7 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
           </div>
           <div className="member-panel">
             <h3>Family connections</h3>
-            <p>
-              Each member keeps their own progress. Learning profiles linked by the centre appear in
-              the profile selector, with their plans separate from yours.
-            </p>
+            <p>Select a linked profile above to open their plans.</p>
             {home.family.length || linkedAccounts.length ? (
               <ul className="member-family-list">
                 {linkedAccounts.map((item) => (
@@ -650,7 +611,7 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
         </section>
       )}
       <footer className="member-footer">
-        <Link to="/account/request">Need a hand?</Link>
+        <Link to="/account/request">Account help</Link>
         <button type="button" onClick={onSignOut}>
           Sign out
         </button>

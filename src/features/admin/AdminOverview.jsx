@@ -96,7 +96,7 @@ export default function AdminOverview({ onChoose, icons, sections = ADMIN_SECTIO
         aria-describedby={`admin-tool-help-${id}`}
         onClick={() => onChoose(id, { view, tab, group: groupFilter })}
       >
-        <Icon size={22} aria-hidden="true" />
+        <Icon size={38} aria-hidden="true" />
         <span>
           <strong>{name}</strong>
           <small id={`admin-tool-help-${id}`}>{description}</small>
@@ -109,9 +109,8 @@ export default function AdminOverview({ onChoose, icons, sections = ADMIN_SECTIO
     <div className="admin-overview jic-admin-modern admin-home-simple">
       <section className="admin-welcome">
         <div>
-          <p className="admin-eyebrow">Staff home</p>
-          <h1>Welcome{auth.profile?.display_name ? `, ${auth.profile.display_name}` : ''}</h1>
-          <p>Choose the area you want to manage.</p>
+          <h1>Staff home</h1>
+          {auth.profile?.display_name && <p>{auth.profile.display_name}</p>}
         </div>
         {!focused && (
           <label className="admin-tool-search">
@@ -171,7 +170,7 @@ export default function AdminOverview({ onChoose, icons, sections = ADMIN_SECTIO
                     setArea(item.name);
                   }}
                 >
-                  <Icon size={24} aria-hidden="true" />
+                  <Icon size={42} aria-hidden="true" />
                   <span>
                     <strong>{item.name}</strong>
                     <small>{ADMIN_GROUP_HELP[item.name]}</small>
