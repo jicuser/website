@@ -1,10 +1,10 @@
 // Keep the original page addresses as content keys and shared-link destinations.
 // Visitors reach each part of the same About page through its anchor.
 export const ABOUT_SECTIONS = [
-  { path: '/about/history', id: 'history', name: 'Our story' },
+  { path: '/about/history', id: 'history', name: 'Our history' },
   { path: '/team', id: 'team', name: 'Our people' },
   { path: '/financial-history', id: 'finances', name: 'Finances' },
-  { path: '/social-media', id: 'social', name: 'Stay connected' },
+  { path: '/social-media', id: 'social', name: 'Social media' },
   { path: '/contact', id: 'contact', name: 'Visit & contact' },
 ];
 

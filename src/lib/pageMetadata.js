@@ -7,6 +7,7 @@ export const DEFAULT_DESCRIPTION =
   'Jamatia Islamic Centre (JIC), Woodlands Road Masjid in Sparkhill, Birmingham, West Midlands. Prayer and Salah times, Jummah, classes and community services.';
 export const PREVIEW_IMAGE = `${SITE_ORIGIN}/jic-aerial-sunset.jpg`;
 const PRAYER_SPACE_PREVIEW_IMAGE = `${SITE_ORIGIN}/images/prayer-spaces/hall-proposed.webp`;
+export const FAJR_INVITATION_IMAGE = `${SITE_ORIGIN}/social/fajr-club-invite.png`;
 export const PRAYER_LOCATION =
   'Salah (Namaz) and Jama’ah times at Jamatia Islamic Centre (JIC), Woodlands Road Masjid, Sparkhill, Birmingham, West Midlands.';
 
@@ -18,6 +19,8 @@ const searchTitles = {
   '/learning/arabic': 'Learn Arabic | Interactive Word & Sentence Builder | JIC',
   '/worship': 'Read & Learn | Qur’an, Du’as & Arabic | JIC',
   '/fund-a-prayer-space': 'Fund a Prayer Space | Jamatia Islamic Centre',
+  '/fajr-club': 'Rijāl ul-Fajr · Men of Fajr | Jamatia Islamic Centre',
+  '/fajr-club/invite': 'Join Rijāl ul-Fajr | Jamatia Islamic Centre',
 };
 
 const descriptions = {
@@ -73,7 +76,9 @@ const descriptions = {
   '/youth':
     'Explore youth activities, Islamic learning and ways to get involved at Jamatia Islamic Centre.',
   '/fajr-club':
-    'School-holiday Fajr mornings for children with their parents at Jamatia Islamic Centre, followed by a simple breakfast for the children. Find announced dates and ways to help.',
+    'Join us for Fajr. Collect attendance badges for grand prizes at the end of Ramadan. School-holiday mornings at Jamatia Islamic Centre, Birmingham.',
+  '/fajr-club/invite':
+    'Rijāl ul-Fajr · Men of Fajr. Join us for Fajr and breakfast for the children at Jamatia Islamic Centre. View club mornings and attendance badges.',
   '/donate':
     'Find ways to donate and support the worship, learning and community work of Jamatia Islamic Centre.',
   '/get-involved':
@@ -117,8 +122,13 @@ export function pageMetadata(pathname, overrides = {}) {
   const name =
     overrides.title ||
     (path === '/radio' ? 'JIC Radio' : path === '/privacy' ? 'Privacy' : pageName(path));
-  const known = path === '/' || !!name;
-  const defaultImage = path === '/fund-a-prayer-space' ? PRAYER_SPACE_PREVIEW_IMAGE : PREVIEW_IMAGE;
+  const known = path === '/' || path === '/fajr-club/invite' || !!name;
+  const defaultImage =
+    path === '/fund-a-prayer-space'
+      ? PRAYER_SPACE_PREVIEW_IMAGE
+      : path === '/fajr-club' || path === '/fajr-club/invite'
+        ? FAJR_INVITATION_IMAGE
+        : PREVIEW_IMAGE;
   let image = defaultImage;
   try {
     const candidate = new URL(overrides.image || defaultImage, SITE_ORIGIN);
@@ -144,17 +154,25 @@ export function pageMetadata(pathname, overrides = {}) {
     url: `${SITE_ORIGIN}${path === '/' ? '/' : path}`,
     image,
     imageAlt:
-      image === PRAYER_SPACE_PREVIEW_IMAGE
-        ? 'Proposed JIC prayer hall design with timber, stone and a blue prayer carpet'
-        : image !== PREVIEW_IMAGE
-          ? name || SITE.name
-          : 'Jamatia Islamic Centre, Woodlands Road, Birmingham',
+      image === FAJR_INVITATION_IMAGE
+        ? 'Rijāl ul-Fajr invitation: Men of Fajr at Jamatia Islamic Centre'
+        : image === PRAYER_SPACE_PREVIEW_IMAGE
+          ? 'Proposed JIC prayer hall design with timber, stone and a blue prayer carpet'
+          : image !== PREVIEW_IMAGE
+            ? name || SITE.name
+            : 'Jamatia Islamic Centre, Woodlands Road, Birmingham',
     noindex: isPrivatePage(path) || (overrides.noindex ?? !known),
   };
 }
 
 export const publicMetadataPaths = [
-  ...new Set([...PUBLIC_PAGES.map(({ path }) => path), '/', '/radio', '/privacy']),
+  ...new Set([
+    ...PUBLIC_PAGES.map(({ path }) => path),
+    '/',
+    '/radio',
+    '/privacy',
+    '/fajr-club/invite',
+  ]),
 ].filter((path) => !isPrivatePage(path));
 
 // Alternate addresses need correct direct-load metadata, but only their

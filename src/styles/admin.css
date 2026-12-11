@@ -8,8 +8,8 @@
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(circle at 20% 5%, #173052 0, transparent 34%),
-    radial-gradient(circle at 90% 85%, #3b2a11 0, transparent 28%), #07111f;
+    radial-gradient(circle at 20% 5%, #23555c 0, transparent 34%),
+    radial-gradient(circle at 90% 85%, #3b2f1c 0, transparent 28%), #102d36;
   color: #fff;
 }
 .admin-login-orb {
@@ -37,7 +37,7 @@
   position: relative;
   z-index: 1;
   width: min(100%, 470px);
-  border-radius: 30px;
+  border-radius: 20px;
   padding: 22px;
 }
 .admin-login-topline {
@@ -84,9 +84,10 @@
   font-weight: 750;
 }
 .admin-login-brand h1 {
+  font-family: var(--jic-display-font, Georgia, serif);
   font-size: 28px;
   line-height: 1.05;
-  font-weight: 750;
+  font-weight: 400;
   letter-spacing: -0.025em;
 }
 .admin-login-intro {
@@ -285,9 +286,10 @@ html:not(.dark) .admin-login-secure {
   color: var(--jic-text);
 }
 .admin-console h2 {
+  font-family: var(--jic-display-font, Georgia, serif);
   font-size: clamp(1.3rem, 2.5vw, 1.75rem);
   letter-spacing: -0.04em;
-  font-weight: 650;
+  font-weight: 400;
 }
 .admin-console h3 {
   font-size: 19px;
@@ -1110,6 +1112,11 @@ html:not(.dark) .admin-login-secure {
   display: grid;
   min-width: 0;
   gap: 2px;
+}
+.admin-toolbar-title > strong {
+  font-family: var(--jic-display-font, Georgia, serif);
+  font-size: 1.35rem;
+  font-weight: 400;
 }
 .admin-toolbar-title small {
   max-width: 260px;

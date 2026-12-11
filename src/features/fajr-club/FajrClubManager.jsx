@@ -18,6 +18,7 @@ import { DawnArt } from './FajrArt';
 import PageEffectPicker from '@/components/admin/PageEffectPicker';
 import './fajr-club.css';
 import './holiday-fajr-manager.css';
+import FajrAttendanceManager from './FajrAttendanceManager';
 
 export default function FajrClubManager() {
   const { can } = useAuth();
@@ -120,7 +121,12 @@ export default function FajrClubManager() {
     setError('');
     setMessage('');
   }
-  if (!allowed) return <p>Website content access is required to manage {FAJR_CLUB_NAME}.</p>;
+  if (!allowed)
+    return can('forms_madrassah') ? (
+      <FajrAttendanceManager />
+    ) : (
+      <p>Staff access is required to manage {FAJR_CLUB_NAME}.</p>
+    );
   return (
     <section className="fajr-manager" aria-labelledby="fajr-manager-title">
       <header className="fajr-manager-heading">
@@ -369,6 +375,7 @@ export default function FajrClubManager() {
           </div>
         </aside>
       </div>
+      <FajrAttendanceManager />
     </section>
   );
 }

@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, HeartHandshake, Users, Flag } from 'lucide-react';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
+import { pageTopic } from '@/lib/pageTopics';
 import GuidancePanel from '@/features/guidance/GuidancePanel';
 import PageHeading from '@/components/PageHeading';
 import ServiceJourney from '@/components/services/ServiceJourney';
@@ -31,14 +33,11 @@ const ways = [
 export default function GetInvolvedPage() {
   return (
     <div className="ops-page ops-involvement">
-      <PageHeading title="Get involved" eyebrow="Community Hub" icon={HeartHandshake}>
-        Give your time, bring people together or fundraise for JIC.
-      </PageHeading>
-      <GuidancePanel journeyId="volunteer" />
+      <PageHeading title="Get involved" icon={HeartHandshake} />
       <nav className="ops-involvement-list" aria-label="Ways to get involved">
-        {ways.map(({ to, title, text, icon: Icon }) => (
+        {ways.map(({ to, title, text }) => (
           <Link to={to} key={to} className="ops-involvement-link">
-            <Icon size={24} aria-hidden="true" />
+            <JicTopicIcon topic={pageTopic(to) || 'volunteering'} size={40} aria-hidden="true" />
             <span>
               <strong>{title}</strong>
               <small>{text}</small>
@@ -48,8 +47,14 @@ export default function GetInvolvedPage() {
         ))}
       </nav>
       <p>
-        Looking to make a donation? <Link to="/donate">Donate to JIC</Link>.
+        <Link to="/donate">Donate to JIC</Link>
       </p>
+      <details className="jic-details-section">
+        <summary>Help choosing how to get involved</summary>
+        <div>
+          <GuidancePanel journeyId="volunteer" />
+        </div>
+      </details>
     </div>
   );
 }
@@ -58,9 +63,8 @@ const volunteerJourney = {
   ...SERVICE_JOURNEYS.community,
   guideId: 'volunteer',
   formSlug: 'volunteer-enquiry',
-  title: 'Volunteer with JIC',
-  intro:
-    'Tell us what you can offer and when you are available. The team will help you find a suitable way to take part.',
+  title: 'Volunteer',
+  intro: 'Tell us how you would like to help and when you are available.',
   action: 'Ask about volunteering',
   subject: 'Volunteering enquiry',
   steps: [

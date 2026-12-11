@@ -37,6 +37,7 @@ import {
 import AdminOverview from '@/features/admin/AdminOverview';
 import AdminQuickFind from '@/features/admin/AdminQuickFind';
 import AdminWorkspaceLinks from '@/features/admin/AdminWorkspaceLinks';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
 import FormsManager from '@/features/forms/FormsManager';
 import StaffAccess from '@/components/admin/StaffAccess';
 import StreamSetup from '@/components/admin/StreamSetup';
@@ -114,6 +115,44 @@ const SECTION_ICONS = {
   learning: BookOpen,
   audit: Activity,
 };
+
+// The home tiles use the site's topic illustrations; editor controls keep action icons.
+const HOME_TOPICS = {
+  menus: 'settings',
+  visibility: 'settings',
+  hall: 'hall',
+  ramadan: 'ramadan',
+  fajr_club: 'fajr',
+  finance: 'giving',
+  fundraising: 'giving',
+  prayer_space: 'project',
+  safeguarding: 'accounts',
+  projects: 'project',
+  app_content: 'screens',
+  dashboard: 'mosque',
+  prayer: 'worship',
+  prayer_displays: 'screens',
+  events: 'events',
+  posters: 'forms',
+  announcements: 'forms',
+  livestream: 'radio',
+  tv: 'screens',
+  content: 'forms',
+  team: 'community',
+  forms: 'forms',
+  certificates: 'certificates',
+  users: 'accounts',
+  learning: 'education',
+  audit: 'forms',
+};
+const HOME_ICONS = Object.fromEntries(
+  Object.keys(SECTION_ICONS).map((id) => [
+    id,
+    function TopicIllustration({ size = 40 }) {
+      return <JicTopicIcon topic={HOME_TOPICS[id]} size={size} variant="arch" />;
+    },
+  ]),
+);
 
 function Field({ title, children, className = '' }) {
   return (
@@ -1188,7 +1227,11 @@ export default function AdminPage() {
         <HallBookings />
       </Suspense>
     ),
-    fajr_club: <FajrClubManager />,
+    fajr_club: (
+      <Suspense fallback={<p role="status">Opening Fajr club…</p>}>
+        <FajrClubManager />
+      </Suspense>
+    ),
     ramadan: (
       <Suspense fallback={<p role="status">Opening Ramadan…</p>}>
         <RamadanManager key={params.get('view') || 'bookings'} initialTask={params.get('view')} />
@@ -1221,7 +1264,7 @@ export default function AdminPage() {
     ),
     tv: <TvSection registerBack={registerBack} />,
     dashboard: (
-      <AdminOverview onChoose={chooseSection} icons={SECTION_ICONS} sections={navigationSections} />
+      <AdminOverview onChoose={chooseSection} icons={HOME_ICONS} sections={navigationSections} />
     ),
     learning: <Navigate to="/portal?workspace=learning&tab=manage" replace />,
     prayer: <PrayerEditor key={params.get('view') || 'month'} initialView={params.get('view')} />,
@@ -1274,8 +1317,7 @@ export default function AdminPage() {
       </a>
       <header className="admin-account-header">
         <div className="admin-toolbar-title">
-          <strong>JIC Staff workspace</strong>
-          <small>Centre management</small>
+          <strong>JIC · Staff</strong>
         </div>
         <div className="admin-toolbar-actions">
           {active !== 'dashboard' && (

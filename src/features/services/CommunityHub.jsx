@@ -1,15 +1,6 @@
 import React, { useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ArrowRight,
-  BookOpen,
-  ChevronRight,
-  Monitor,
-  Radio,
-  Search,
-  Settings,
-  X,
-} from 'lucide-react';
+import { ArrowRight, ChevronRight, Monitor, Radio, Search, Settings, X } from 'lucide-react';
 import { useContent } from '@/context/ContentContext';
 import { useAuth } from '@/context/AuthContext';
 import { isPageVisible } from '@/lib/pageVisibility';
@@ -76,9 +67,10 @@ export default function CommunityHub() {
   return (
     <section className="community-hub jic-journey" aria-labelledby={`${id}-title`}>
       <header className="community-hub-hero jic-journey-hero jic-atmosphere-host">
-        <p className="jic-app-brandline jic-journey-kicker">Jamatia Islamic Centre</p>
-        <h1 id={`${id}-title`}>Community Hub</h1>
-        <p>Services, learning and support. Find your next step at JIC.</p>
+        <div className="community-hub-title">
+          <h1 id={`${id}-title`}>Community Hub</h1>
+          <JicTopicIcon topic="community" size={88} variant="arch" className="is-inverse" />
+        </div>
         <div className="community-hub-search">
           <Search size={20} aria-hidden="true" />
           <label className="sr-only" htmlFor={`${id}-search`}>
@@ -188,11 +180,14 @@ export default function CommunityHub() {
                     )}
                     <span className="community-hub-card-body">
                       <span className="community-hub-card-icon" aria-hidden="true">
-                        <JicTopicIcon topic={pageTopic(card.to) || card.icon} size={32} />
+                        <JicTopicIcon
+                          topic={pageTopic(card.to) || card.icon}
+                          size={42}
+                          variant="arch"
+                        />
                       </span>
                       <span className="community-hub-card-copy">
                         <strong>{card.title}</strong>
-                        <small>{card.description}</small>
                       </span>
                       <ChevronRight
                         className="community-hub-card-arrow"
@@ -224,12 +219,11 @@ export default function CommunityHub() {
         {hasReadLearn && (
           <aside className="community-hub-resource" aria-label="Website resources">
             <Link to="/worship">
-              <BookOpen size={22} aria-hidden="true" />
+              <JicTopicIcon topic="education" size={38} variant="arch" />
               <span>
                 <strong>Read & Learn</strong>
-                <span>Open the website’s reading and learning tools.</span>
               </span>
-              <span className="community-hub-resource-kind">Use online</span>
+              <ChevronRight size={18} aria-hidden="true" />
             </Link>
           </aside>
         )}
@@ -270,7 +264,6 @@ export default function CommunityHub() {
         </nav>
         {isPageVisible(getContent, '/contact') && (
           <p className="community-hub-help">
-            Not sure where to start?{' '}
             <Link to="/contact">
               Contact the centre <ArrowRight size={14} aria-hidden="true" />
             </Link>

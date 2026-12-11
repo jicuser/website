@@ -8,7 +8,7 @@
   --journey-edge: color-mix(in srgb, var(--journey-ink) 16%, transparent);
   --journey-glass: var(--journey-paper);
   --journey-filter: none;
-  --journey-title-size: clamp(1.8rem, 3.6vw, 2.25rem);
+  --journey-title-size: var(--jic-display-title-size);
   color: var(--journey-ink);
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -18,6 +18,7 @@
   }
 }
 .jic-journey .jic-journey-hero {
+  --journey-title-size: var(--jic-feature-title-size);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -239,12 +240,6 @@ html[data-theme] .jic-public-route .community-hub.jic-journey .community-hub-car
 .jic-journey.funeral-page {
   padding-block: 18px 32px;
 }
-.jic-journey.nikah-page {
-  --journey-title-size: clamp(2.25rem, 4.8vw, 3.9rem);
-}
-.jic-journey.funeral-page {
-  --journey-title-size: clamp(1.8rem, 4.5vw, 3.25rem);
-}
 .jic-journey.nikah-reference .nikah-hero {
   border-radius: 22px;
   padding: clamp(22px, 3.5vw, 36px);
@@ -390,7 +385,6 @@ html[data-theme] .jic-public-route .community-hub.jic-journey .community-hub-car
 
 /* Ramadan retains its live programme; the layout brings the daily tools closer. */
 .ramadan-hub.jic-journey {
-  --journey-title-size: clamp(2.25rem, 4.8vw, 3.9rem);
   padding-block: 20px 44px;
 }
 .ramadan-hub.jic-journey .ramadan-hub-hero {
@@ -599,5 +593,26 @@ html[data-surface='solid'] .jic-journey .jic-journey-hero {
   }
   .jic-journey .jic-journey-hero::after {
     display: none;
+  }
+}
+
+.nikah-title-row,
+.funeral-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.funeral-title-row .managed-page-content {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+@media (max-width: 600px) {
+  .nikah-title-row > .jic-topic-icon,
+  .funeral-title-row > .jic-topic-icon {
+    width: 64px;
+    height: 72px;
   }
 }

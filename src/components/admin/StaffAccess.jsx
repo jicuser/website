@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronRight, RefreshCw, Search, Users } from 'lucide-react';
+import { ArrowLeft, ChevronRight, RefreshCw, Search } from 'lucide-react';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { useRegisterAdminSave } from '@/context/AdminSaveContext';
@@ -12,7 +13,12 @@ import AccountExperienceEditor from '@/features/access/AccountExperienceEditor';
 import '@/features/access/account-requests.css';
 import { collectPages } from '@/lib/formDownloads';
 import { canManageAccount } from '../../../supabase/functions/_shared/access.js';
-import { ACCOUNT_GROUPS, accountGroup, accountInGroup } from '@/features/access/accountGroups';
+import {
+  ACCOUNT_GROUPS,
+  accountGroup,
+  accountGroupCounts,
+  accountInGroup,
+} from '@/features/access/accountGroups';
 
 export default function StaffAccess({ initialView = 'accounts', initialGroup = 'all' }) {
   const { user, profile, can, isOwner } = useAuth();
@@ -235,6 +241,7 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
         (accountFilter === 'all' || row.is_active === (accountFilter === 'enabled')),
     )
     .sort((a, b) => (a.display_name || '').localeCompare(b.display_name || '', 'en-GB'));
+  const groupCounts = accountGroupCounts(rows);
   const selectedRow = rows.find((row) => row.id === selectedId);
   const own = selectedRow?.id === user?.id;
   const editable = Boolean(selectedRow && !own && canManageAccount(profile, selectedRow));
@@ -265,11 +272,10 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
       <header className="account-manager-heading">
         <div className="account-manager-title">
           <span className="account-manager-icon">
-            <Users size={24} aria-hidden="true" />
+            <JicTopicIcon topic="community" size={42} />
           </span>
           <div>
             <h2>Accounts</h2>
-            <p>Find a person to manage their account and access.</p>
           </div>
         </div>
         {!selectedRow && (
@@ -341,6 +347,7 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
                 {ACCOUNT_GROUPS.map(({ id, label }) => (
                   <option key={id} value={id}>
                     {label}
+                    {!loading && !accountsError ? ` (${groupCounts[id]})` : ''}
                   </option>
                 ))}
               </select>
@@ -385,6 +392,19 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
               <p className="account-roster-count" role="status">
                 {shownRows.length} of {rows.length} accounts
               </p>
+              {(query.trim() || group !== 'all' || accountFilter !== 'all') && (
+                <button
+                  className="account-clear-filters"
+                  type="button"
+                  onClick={() => {
+                    setQuery('');
+                    setGroup('all');
+                    setAccountFilter('all');
+                  }}
+                >
+                  Clear filters
+                </button>
+              )}
               <ul className="account-directory-list" aria-label="Account names">
                 {shownRows.map((row) => (
                   <li key={row.id}>

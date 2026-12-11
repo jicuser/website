@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { sitewideFixture, staffId } from './helpers/sitewideFixture.mjs';
 
-const clubName = 'Rijal ul Fajir';
+const clubName = 'Rijāl ul-Fajr';
 const savedQuran = { personal: { activeDays: 30, plans: { 30: [1, 2] } } };
 const noLearningHome = {
   membership_kind: 'member',
@@ -58,6 +58,16 @@ async function childFixture(page, { failSave = false, destination = '/portal' } 
   await page.route('**/preview-api/rest/v1/rpc/*', async (route) => {
     const request = route.request();
     const rpc = new URL(request.url()).pathname.split('/').at(-1);
+    if (rpc === 'read_fajr_attendance')
+      return route.fulfill({
+        json: {
+          display_name: 'Example child',
+          profiles: [{ id: 'self', display_name: 'Example child' }],
+          seasons: [],
+          sessions: [],
+          attendance: [],
+        },
+      });
     if (!['read_member_journey', 'save_member_journey'].includes(rpc)) return route.fallback();
     const body = request.postDataJSON();
     if (rpc === 'read_member_journey') {
@@ -79,6 +89,8 @@ async function childFixture(page, { failSave = false, destination = '/portal' } 
   await page.goto(destination);
   const home = page.getByRole('main', { name: 'My JIC member home', exact: true });
   await expect(home).toBeVisible();
+  if (new URL(page.url()).searchParams.get('view') === 'fajr')
+    await home.locator('.member-personal-learning > summary').click();
   return { home, state };
 }
 
@@ -90,13 +102,14 @@ for (const width of [390, 1280]) {
     const { home, state } = await childFixture(page);
     const feature = home.locator('.member-fajr-card');
     await expect(feature.getByRole('heading', { name: clubName, exact: true })).toBeVisible();
-    await expect(feature).toContainText('For adults and children. No madrasah enrolment needed.');
+    await expect(feature).toContainText('Check in and collect attendance badges.');
     await expect(home.getByRole('link', { name: 'Learning & fees', exact: true })).toHaveCount(0);
     await expect(
       home.getByRole('combobox', { name: 'Profile', exact: true }).getByRole('option'),
     ).toHaveText(['My account']);
     await feature.getByRole('button', { name: `Open ${clubName}`, exact: true }).click();
     await expect(page).toHaveURL('/portal?view=fajr');
+    await home.locator('.member-personal-learning > summary').click();
     const plans = home.getByRole('navigation', { name: 'Personal plans', exact: true });
     await expect(plans.getByRole('button', { name: clubName, exact: true })).toHaveAttribute(
       'aria-pressed',
@@ -109,9 +122,9 @@ for (const width of [390, 1280]) {
     await expect(
       home.getByRole('link', { name: 'Holiday mornings at JIC', exact: true }),
     ).toHaveAttribute('href', '/fajr-club');
-    await home.getByRole('button', { name: 'Save today’s little step', exact: true }).click();
+    await home.getByRole('button', { name: 'Save today’s progress', exact: true }).click();
     await expect(
-      home.getByRole('button', { name: 'Today’s step saved', exact: true }),
+      home.getByRole('button', { name: 'Today’s progress saved', exact: true }),
     ).toBeDisabled();
     await expect(
       home.getByRole('img', { name: '1 of 7 daily steps saved', exact: true }),
@@ -127,8 +140,9 @@ for (const width of [390, 1280]) {
     expect(state.progress.data.preferences).toEqual({ ageBand: 'child' });
     expect(state.progress.data.quran).toEqual(savedQuran);
     await page.reload();
+    await home.locator('.member-personal-learning > summary').click();
     await expect(
-      home.getByRole('button', { name: 'Today’s step saved', exact: true }),
+      home.getByRole('button', { name: 'Today’s progress saved', exact: true }),
     ).toBeDisabled();
     await expect(
       home.getByRole('img', { name: '1 of 7 daily steps saved', exact: true }),
@@ -153,7 +167,7 @@ test('a failed child progress save stays unsaved and can be retried after refres
     failSave: true,
     destination: '/portal?view=fajr',
   });
-  const save = home.getByRole('button', { name: 'Save today’s little step', exact: true });
+  const save = home.getByRole('button', { name: 'Save today’s progress', exact: true });
   await expect(save).toBeEnabled();
   await save.click();
   await expect(home.getByRole('alert')).toContainText('This change could not be saved.');
@@ -167,7 +181,7 @@ test('a failed child progress save stays unsaved and can be retried after refres
   await expect(save).toBeEnabled();
   await save.click();
   await expect(
-    home.getByRole('button', { name: 'Today’s step saved', exact: true }),
+    home.getByRole('button', { name: 'Today’s progress saved', exact: true }),
   ).toBeDisabled();
   expect(state.progressWrites).toHaveLength(2);
   expect(state.progressWrites[1]).toEqual(state.progressWrites[0]);
@@ -183,7 +197,7 @@ test('an unlinked profile URL cannot read or save another child’s progress', a
     'This family profile is not available to this account.',
   );
   await expect(
-    home.getByRole('button', { name: 'Save today’s little step', exact: true }),
+    home.getByRole('button', { name: 'Save today’s progress', exact: true }),
   ).toBeDisabled();
   expect(state.reads).toEqual([]);
   expect(state.progressWrites).toEqual([]);

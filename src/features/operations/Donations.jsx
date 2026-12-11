@@ -166,16 +166,13 @@ export default function DonationsPage() {
       </Helmet>
       <header className="ops-giving-hero jic-atmosphere-host">
         <div>
-          <p className="ops-eyebrow">A little from each of us. More for everyone.</p>
-          <h1>Donate to JIC</h1>
-          <p>Support the place where our community prays, learns and comes together.</p>
+          <h1>Donate</h1>
         </div>
         <JicTopicIcon topic="giving" size={88} variant="arch" />
         <PageAtmosphere pagePath="/donate" />
       </header>
       <section className="ops-purpose-section" aria-labelledby="giving-purpose-title">
         <h2 id="giving-purpose-title">What would you like to support?</h2>
-        <p>Choose an appeal to send your details to the right team, or give to JIC below.</p>
         <nav className="ops-purpose-grid" aria-label="Choose a donation purpose">
           {givingOptions
             .filter((option) => isPageVisible(getContent, option.page))
@@ -193,7 +190,7 @@ export default function DonationsPage() {
       </section>
       <section className="ops-give-layout ops-section" id="give">
         <div className="ops-donation-planner">
-          <h2>Your donation to JIC</h2>
+          <h2>General donation</h2>
           <p>Select an amount, then transfer through your banking app.</p>
           <div className="ops-toggle" aria-label="Donation frequency">
             {[
@@ -531,12 +528,7 @@ function MyFundraising() {
         <Link to="/get-involved">Get involved</Link>
       </div>
       <header className="ops-intro">
-        <p className="ops-eyebrow">Make it personal</p>
-        <h1>
-          Start a fundraiser
-          <br />
-          for JIC.
-        </h1>
+        <h1>Start a fundraiser</h1>
         <p>Create a page for review, then share the approved page with friends and family.</p>
       </header>
       <ol className="ops-steps">

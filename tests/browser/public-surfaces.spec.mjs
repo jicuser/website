@@ -290,5 +290,5 @@ test('dismissing Salawat over a service link stays on home', async ({ page }) =>
   await expect(overlay).toHaveCount(0);
   await expect(page).toHaveURL('/');
   await link.click();
-  await expect(page).toHaveURL('/funerals');
+  await expect(page).toHaveURL('/radio');
 });

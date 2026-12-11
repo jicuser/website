@@ -90,7 +90,7 @@ for (const width of [320, 390, 1280]) {
     expect((await combined.boundingBox()).height).toBeLessThan(width < 700 ? 2500 : 1750);
     await combined
       .getByRole('navigation', { name: 'On this page' })
-      .getByRole('link', { name: 'Our story', exact: true })
+      .getByRole('link', { name: 'Our history', exact: true })
       .click();
     await expect(page).toHaveURL(/\/about#history$/);
     await expect(page.locator('#history')).toBeFocused();
@@ -261,9 +261,9 @@ test('combined sections keep their saved content, visibility, menu labels and sh
   const links = content.getByRole('navigation', { name: 'On this page' }).getByRole('link');
   await expect(links).toHaveText([
     'Our community team',
-    'Our story',
+    'Our history',
     'Visit & contact',
-    'Stay connected',
+    'Social media',
   ]);
   await links.filter({ hasText: 'Our community team' }).click();
   await expect(page).toHaveURL(/\/about#team$/);
@@ -314,8 +314,8 @@ test('About retains moved visible sections and keeps additional pages as configu
   await expect(links).toHaveText([
     'Visit us',
     'Community story',
-    'Our story',
-    'Stay connected',
+    'Our history',
+    'Social media',
     'Centre people',
   ]);
   await expect(links.filter({ hasText: 'Community story' })).toHaveAttribute(

@@ -66,9 +66,7 @@ test('portal password and email-link modes use one form and never create an acco
     }
   });
   await page.goto('/portal');
-  await expect(
-    page.getByRole('heading', { name: 'Welcome to your JIC account', exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
   const form = page.getByRole('form', { name: 'Portal sign in' });
   await expect(form).toHaveCount(1);
   await expect(page.locator('form form')).toHaveCount(0);
@@ -102,8 +100,8 @@ for (const theme of ['light', 'dark']) {
     page.on('pageerror', (error) => errors.push(error.message));
     await page.addInitScript((theme) => localStorage.setItem('jic-theme', theme), theme);
     await page.route('**/preview-api/**', async (route) => {
-    if (new URL(route.request().url()).pathname.endsWith('/rpc/get_my_account_access'))
-      return route.fulfill({ json: { features: {}, version: 0, links: [] } });
+      if (new URL(route.request().url()).pathname.endsWith('/rpc/get_my_account_access'))
+        return route.fulfill({ json: { features: {}, version: 0, links: [] } });
       const path = new URL(route.request().url()).pathname;
       const data = path.endsWith('/auth/v1/token')
         ? {

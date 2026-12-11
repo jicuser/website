@@ -36,7 +36,7 @@ for (const [layout, viewport] of [
   }) => {
     await page.setViewportSize(viewport);
     const { club, state } = await openClub(page, {
-      // Existing personal-journey settings must not turn the public page into an account funnel.
+      // Personal learning settings never gate public dates, joining or breakfast details.
       showJourney: true,
       showLearning: true,
       showBadges: true,
@@ -44,11 +44,23 @@ for (const [layout, viewport] of [
 
     await expect(club).toContainText(/school holidays/i);
     await expect(club).toContainText(/parent or guardian.*stay/i);
-    await expect(club).toContainText(/breakfast is provided for children/i);
-    await expect(club).toContainText(/no (JIC )?account (is )?(needed|required)/i);
+    await expect(club.locator('#fajr-breakfast')).toContainText(
+      'Breakfast for the children after Fajr on club mornings.',
+    );
+    await expect(club).not.toContainText(/no (JIC )?account (is )?(needed|required)/i);
     await expect(
-      club.getByRole('link', { name: /request.*account|sign in|my.*journey|my.*badges/i }),
+      club.locator('.fajr-hero').getByRole('link', {
+        name: /request.*account|sign in|my.*journey|my.*badges/i,
+      }),
     ).toHaveCount(0);
+    const signIn = club.locator('#fajr-attendance').getByRole('link', {
+      name: 'Sign in',
+      exact: true,
+    });
+    await expect(signIn).toBeVisible();
+    expect(
+      new URL(await signIn.getAttribute('href'), 'https://jic.example').searchParams.get('next'),
+    ).toBe('/fajr-club#fajr-attendance');
     await expect(
       club.getByRole('heading', { name: /my journey|learn a little|my badges/i }),
     ).toHaveCount(0);
@@ -57,8 +69,8 @@ for (const [layout, viewport] of [
       '/prayer-times',
     );
 
-    await club.getByRole('link', { name: 'See holiday dates', exact: true }).click();
-    await expect(page).toHaveURL('/fajr-club#fajr-mornings');
+    const join = club.getByRole('link', { name: 'Join us', exact: true });
+    await expect(join).toHaveAttribute('href', '/forms/fajr-club-registration');
     await expect(
       club.getByRole('heading', { name: 'Dates to be confirmed', exact: true }),
     ).toBeVisible();
@@ -67,14 +79,18 @@ for (const [layout, viewport] of [
     );
 
     const support = club.locator('#fajr-support');
-    await expect(support).toContainText(/voluntary/i);
+    await expect(support).toContainText(
+      'Donate towards breakfast, provide food or help on a club morning.',
+    );
     await expect(
-      support.getByRole('link', { name: 'Help with children’s breakfast', exact: true }),
+      support.getByRole('link', { name: 'Support breakfast', exact: true }),
     ).toHaveAttribute('href', '/forms/fajr-breakfast-support');
     await expect(support.locator('a[href="/donate"]')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
       true,
     );
+    await join.click();
+    await expect(page).toHaveURL('/forms/fajr-club-registration');
     expect(state.errors).toEqual([]);
     expect(state.writes).toEqual([]);
   });
@@ -131,7 +147,7 @@ for (const [destination, href] of [
       'Small voluntary donations help us arrange the children’s breakfast.',
     );
     const supportLink = support.getByRole('link', {
-      name: 'Help with children’s breakfast',
+      name: 'Support breakfast',
       exact: true,
     });
     await expect(supportLink).toHaveAttribute('href', href);
@@ -150,7 +166,7 @@ test('an unsafe breakfast support link falls back to the breakfast enquiry', asy
   });
   const support = club.locator('#fajr-support');
   const contact = support.getByRole('link', {
-    name: 'Help with children’s breakfast',
+    name: 'Support breakfast',
     exact: true,
   });
   await expect(contact).toHaveAttribute('href', '/forms/fajr-breakfast-support');

@@ -7,9 +7,9 @@ const groups = [
   {
     id: 'children',
     label: 'Children',
-    title: 'A foundation in learning',
+    title: 'Children’s classes',
     icon: BookOpen,
-    description: 'Ask about introductory Islamic learning and Qur’an reading for your child.',
+    description: 'Qur’an reading and introductory Islamic studies.',
     topics: [
       'Qaida and Qur’an recitation',
       'Short surahs and daily duas',
@@ -21,10 +21,9 @@ const groups = [
   {
     id: 'youth',
     label: 'Young people',
-    title: 'Build on earlier learning',
+    title: 'Young people’s classes',
     icon: GraduationCap,
-    description:
-      'Discuss a suitable next step based on previous Islamic learning and Qur’an study.',
+    description: 'Further Qur’an, Arabic and Islamic studies.',
     topics: [
       'Qur’an recitation with tajweed',
       'Memorisation of selected surahs',
@@ -39,10 +38,6 @@ export default function ProgramsSection() {
     <section className="jic-learning-topics" aria-labelledby="pupil-learning-title">
       <div className="jic-learning-section-intro">
         <h2 id="pupil-learning-title">Classes & learning</h2>
-        <p>
-          Explore the topics, then confirm the current classes, age groups and timetable with the
-          team.
-        </p>
       </div>
       <Tabs defaultValue="children" className="jic-learning-topic-tabs">
         <TabsList aria-label="Pupil learning groups">
@@ -67,7 +62,7 @@ export default function ProgramsSection() {
                 ))}
               </ul>
               <p className="jic-learning-note">
-                Class times, places and curriculum are confirmed by the Madrassah.
+                The Madrassah will confirm class times, suitability and available places.
               </p>
             </article>
           </TabsContent>
@@ -84,7 +79,7 @@ export default function ProgramsSection() {
           },
           {
             path: '/education/courses',
-            description: 'Adult learning is listed separately.',
+            title: 'Adult classes',
             icon: BookOpen,
           },
         ]}

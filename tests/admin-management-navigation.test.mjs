@@ -5,6 +5,30 @@ import { adminTaskParams, findAdminTasks } from '../src/features/admin/taskNavig
 import { availableManagementShortcuts } from '../src/lib/adminQuickActions.js';
 import { hasPermission } from '../supabase/functions/_shared/access.js';
 
+test('Fajr attendance staff can open their club workspace without gaining content tools', () => {
+  const section = ADMIN_SECTIONS.find(({ id }) => id === 'fajr_club');
+  const canFor =
+    (permissions, is_active = true) =>
+    (permission) =>
+      hasPermission({ is_active, is_owner: false, permissions }, permission);
+  assert.equal(canUseAdminSection(section, canFor(['forms_madrassah'])), true);
+  assert.equal(canUseAdminSection(section, canFor(['content'])), true);
+  assert.equal(canUseAdminSection(section, canFor(['forms_madrassah'], false)), false);
+  assert.equal(canUseAdminSection(section, canFor(['finance'])), false);
+  assert.equal(
+    canUseAdminSection(
+      ADMIN_SECTIONS.find(({ id }) => id === 'content'),
+      canFor(['forms_madrassah']),
+    ),
+    false,
+  );
+  assert.ok(
+    findAdminTasks(ADMIN_SECTIONS, canFor(['forms_madrassah']), 'attendance').some(
+      ({ id }) => id === 'fajr_club',
+    ),
+  );
+});
+
 test('legacy direct management links retain valid account and Ramadan destinations', () => {
   const shortcuts = availableManagementShortcuts(() => true);
   assert.deepEqual(

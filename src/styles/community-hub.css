@@ -249,3 +249,19 @@ html[data-theme] .jic-public-route .community-hub .community-hub-card:nth-child(
   html[data-theme] .jic-public-route .community-hub .community-hub-card,
   .community-hub .community-hub-utilities a { border: 1px solid ButtonText; }
 }
+
+.community-hub-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-width: 0;
+}
+.community-hub-title h1 { min-width: 0; }
+.community-hub .community-hub-card-body { min-height: 100px; align-items: center; }
+.community-hub .community-hub-card-icon { width: 42px; height: 46px; background: transparent; }
+.community-hub .community-hub-card-icon > .jic-topic-icon { width: 42px; height: 46px; }
+@media (max-width: 600px) {
+  .community-hub-title > .jic-topic-icon { width: 66px; height: 74px; }
+  .community-hub .community-hub-card-body { min-height: 116px; }
+}

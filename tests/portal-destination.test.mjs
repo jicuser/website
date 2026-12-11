@@ -46,3 +46,19 @@ test('email links reject external return origins even when the local destination
       magicLinkOptions('parent@example.test', origin, '/account/certificates?request=nikah'),
     );
 });
+
+test('Fajr QR sign-in retains only the validated session, short-lived code and attendance anchor', () => {
+  const session = '10000000-0000-4000-8000-000000000001';
+  const code = 'a'.repeat(32);
+  assert.equal(
+    portalDestination(`/fajr-club?checkin=${session}&code=${code}&redirect=https://evil.test`),
+    `/fajr-club?checkin=${session}&code=${code}#fajr-attendance`,
+  );
+  assert.equal(
+    portalDestination('/fajr-club?checkin=bad&code=bad#admin'),
+    '/fajr-club#fajr-attendance',
+  );
+  assert.equal(portalDestination('https://evil.test/fajr-club'), '');
+  assert.equal(portalDestination('//evil.test/fajr-club'), '');
+  assert.equal(portalDestination('/fajr-club/../admin'), '');
+});

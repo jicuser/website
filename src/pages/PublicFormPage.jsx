@@ -278,7 +278,7 @@ function PublicForm({
             {embedded ? <h2>Thank you</h2> : <h1>Thank you</h1>}
             <p>
               {service
-                ? 'Your enquiry has been received. The centre’s team can use your contact details to follow up.'
+                ? 'Your enquiry has been received. The team will contact you.'
                 : 'Your response has been received.'}
             </p>
             {['nikah-enquiry', 'hall-booking', 'funeral-enquiry'].includes(slug) && (
@@ -288,10 +288,10 @@ function PublicForm({
             <p className="workspace-meta">Reference: {receipt}</p>
             {auth.user ? (
               <Link className="workspace-button" to="/contact">
-                Contact the centre about your response
+                Contact the centre
               </Link>
             ) : (
-              <p>Keep this reference if you need to contact the centre about your response.</p>
+              <p>Keep this reference for your records.</p>
             )}
             <p>
               <Link to={programme?.to || '/'}>
@@ -373,7 +373,7 @@ function PublicForm({
                 <FormHeading>{titleOverride || form.title}</FormHeading>
               </header>
             )}
-            {!embedded && <p>{form.description}</p>}
+            {!embedded && form.description && <p>{form.description}</p>}
             <p className="workspace-meta">
               <Link to="/privacy">How we use your information</Link>
             </p>

@@ -106,7 +106,7 @@ for (const [theme, width] of [
     await page.addInitScript((value) => localStorage.setItem('jic-theme', value), theme);
     const state = await fixture(page);
     await page.goto('/services/nikah');
-    await expect(page.getByRole('heading', { name: 'Nikah at JIC', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Nikah', exact: true })).toBeVisible();
     await expect(page.locator('.nikah-heading .managed-page-content')).toHaveCount(0);
     await expect(page.locator('.nikah-page a[href^="tel:"]')).toHaveCount(0);
     await expect(page.locator('.nikah-heading')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');

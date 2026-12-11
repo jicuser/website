@@ -81,10 +81,7 @@ export default function HallBookingPage() {
     <div className="booking-workspace hall-booking-page">
       <header>
         <h1>Hall booking</h1>
-        <p>
-          Check a date and tell us about your event. The office will confirm availability and your
-          booking.
-        </p>
+        <p>Choose a date and send an enquiry. The office will confirm your booking.</p>
       </header>
       {hasDetails ? (
         <section className="hall-details" aria-labelledby="hall-details-title">
@@ -136,9 +133,6 @@ export default function HallBookingPage() {
           <span aria-hidden="true">1</span>
           <div>
             <h2 id="hall-date-heading">Choose your date</h2>
-            <p>
-              Check the calendar, then send an enquiry with your preferred time and event details.
-            </p>
           </div>
         </div>
         {error && (
@@ -212,14 +206,10 @@ export default function HallBookingPage() {
                 {['booked', 'closed'].includes(state) && <p>Please choose another date.</p>}
               </>
             ) : (
-              <p>Select a day on the calendar to see its availability and start your enquiry.</p>
+              <p>Select a date to see availability.</p>
             )}
             {canEnquire && (
               <>
-                <p>
-                  Tell us your preferred time, event and guest numbers. The office will confirm the
-                  details.
-                </p>
                 <BuiltInForm
                   key={selected}
                   slug="hall-booking"

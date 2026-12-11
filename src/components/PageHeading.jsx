@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import JicTopicIcon from '@/components/icons/JicTopicIcon';
 import { PageAtmosphere } from '@/components/HeroAtmosphere';
 import { pageTopic } from '@/lib/pageTopics';
+import { pagePresentation } from '@/lib/pagePresentation';
 
 /** A compact editorial introduction; actions and page content remain outside the heading. */
 export default function PageHeading({
@@ -11,16 +12,18 @@ export default function PageHeading({
   eyebrow,
   icon: Icon,
   topic,
+  compact,
   className = '',
 }) {
   const { pathname } = useLocation();
   const selectedTopic = topic || pageTopic(pathname);
+  const feature = compact === undefined ? pagePresentation(pathname).feature : !compact;
   return (
     <header
-      className={`jic-page-heading jic-atmosphere-host${selectedTopic || Icon ? ' has-symbol' : ''} ${className}`}
+      className={`jic-page-heading jic-atmosphere-host${feature ? ' is-feature' : ' is-compact'}${selectedTopic || Icon ? ' has-symbol' : ''} ${className}`}
     >
       <div className="jic-page-heading-copy">
-        {eyebrow && <p className="jic-page-eyebrow">{eyebrow}</p>}
+        {eyebrow && eyebrow !== title && <p className="jic-page-eyebrow">{eyebrow}</p>}
         <h1>{title}</h1>
         {children && <p className="jic-page-intro">{children}</p>}
       </div>

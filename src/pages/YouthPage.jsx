@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { motion } from 'framer-motion';
-import { BookOpen, Heart, Moon, Trophy } from 'lucide-react';
+import { BookOpen, CalendarDays, Heart, Moon, Sunrise, Trophy } from 'lucide-react';
 import GuidancePanel from '@/features/guidance/GuidancePanel';
 import PageHeading from '@/components/PageHeading';
 import PageChoices from '@/components/PageChoices';
@@ -13,24 +13,18 @@ const META_DESCRIPTION = 'Youth programmes and activities at Jamatia Islamic Cen
 
 const activities = [
   {
-    title: 'Faith & Learning',
-    text: 'Classes and study circles.',
-    icon: BookOpen,
-    path: '/youth/classes-skills',
+    title: 'Rijāl ul-Fajr',
+    text: 'Men of Fajr',
+    icon: Sunrise,
+    path: '/fajr-club',
+    featured: true,
   },
-  {
-    title: 'Volunteering',
-    text: 'Find ways to help at JIC.',
-    icon: Heart,
-    path: '/youth/volunteering',
-  },
-  {
-    title: 'Social & Sports',
-    text: 'Explore current activities.',
-    icon: Trophy,
-    path: '/youth/activities',
-  },
-  { title: 'I’tikaf', text: 'Registration and information.', icon: Moon, path: '/youth/itikaf' },
+  { title: 'Activities', icon: Trophy, path: '/youth/activities' },
+  { title: 'Projects', icon: Trophy, path: '/youth/projects' },
+  { title: 'Trips & events', icon: CalendarDays, path: '/youth/trips-events' },
+  { title: 'Classes', icon: BookOpen, path: '/youth/classes-skills' },
+  { title: 'Volunteering', icon: Heart, path: '/youth/volunteering' },
+  { title: 'I’tikaf', icon: Moon, path: '/youth/itikaf' },
 ];
 
 function YouthActivitiesSection() {
@@ -55,11 +49,8 @@ function YouthRegistrationSection() {
         <div className="mx-auto max-w-4xl">
           <div className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
             <div className="mb-4 text-center md:text-left">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
-                Youth · Registration
-              </p>
               <h1 className="mt-2 text-2xl font-bold text-card-foreground md:text-3xl">
-                I'tikaf Registration
+                I’tikaf registration
               </h1>
             </div>
             <ItikaafRegistrationForm />
@@ -75,30 +66,30 @@ export default function YouthPage({ view = 'overview' }) {
     <>
       <Helmet>
         <title>
-          {view === 'itikaf' ? "I'tikaf Registration | Jamatia Islamic Centre" : PAGE_TITLE}
+          {view === 'itikaf' ? 'I’tikaf registration | Jamatia Islamic Centre' : PAGE_TITLE}
         </title>
         <meta name="description" content={META_DESCRIPTION} />
       </Helmet>
       <div className="jic-youth-page">
-        {view === 'overview' && (
-          <PageHeading title="Youth" eyebrow="Community Hub" icon={Trophy}>
-            Activities, learning and opportunities for young people.
-          </PageHeading>
-        )}
+        {view === 'overview' && <PageHeading title="Youth" icon={Trophy} />}
         {view === 'itikaf' ? <YouthRegistrationSection /> : <YouthActivitiesSection />}
         {view === 'overview' && (
           <div className="guidance-page-width">
             <section className="mb-5 rounded-2xl border border-border bg-card/80 p-4 sm:p-5">
-              <h2 className="text-xl font-semibold">Ask about taking part</h2>
+              <h2 className="text-xl font-semibold">Youth enquiries</h2>
               <p className="mt-2 mb-4 text-muted-foreground">
-                Ask about activities, trips, projects or youth classes. A parent or guardian can
-                enquire for a child. The team will confirm availability and any consent needed.
+                A parent or guardian can enquire about activities, trips or classes for a child.
               </p>
               <Link className="jic-button" to="/forms/youth-enquiry">
-                Send a youth enquiry
+                Send enquiry
               </Link>
             </section>
-            <GuidancePanel journeyId="youth" />
+            <details className="jic-details-section">
+              <summary>Help choosing an activity</summary>
+              <div>
+                <GuidancePanel journeyId="youth" />
+              </div>
+            </details>
           </div>
         )}
       </div>

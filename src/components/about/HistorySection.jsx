@@ -8,16 +8,15 @@ export default function HistorySection() {
   return (
     <div className="about-history-story">
       <div className="about-section-intro">
-        <p className="about-eyebrow">From the beginning</p>
         <ManagedPageContent
           pagePath="/about/history"
           className="is-unframed"
           headingLevel={2}
-          fallbackTitle="Built around our community."
-          fallbackBody="From our founding members to the community we serve today."
+          fallbackTitle="Our history"
+          fallbackBody=""
         />
         <Link className="about-text-link" to="/about#team">
-          About the people of JIC <ArrowRight size={16} aria-hidden="true" />
+          Our people <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </div>
       <ol className="about-timeline">
@@ -57,7 +56,7 @@ export default function HistorySection() {
         <li>
           <span>Today</span>
           <div>
-            <h3>The story continues</h3>
+            <h3>JIC today</h3>
             <p>Prayer, learning and care in Sparkhill.</p>
             <Link className="about-text-link" to="/projects">
               Explore the masjid project <ArrowRight size={16} aria-hidden="true" />

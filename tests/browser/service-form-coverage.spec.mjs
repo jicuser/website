@@ -89,13 +89,17 @@ test('service pages offer their specific enquiry instead of losing the visitor i
   const destinations = [
     ['/education/courses', 'Register class interest', 'class-interest'],
     ['/services/quran-classes', 'Register class interest', 'class-interest'],
-    ['/youth', 'Send a youth enquiry', 'youth-enquiry'],
+    ['/youth', 'Send enquiry', 'youth-enquiry'],
     ['/services/support', 'Send a community enquiry', 'community-enquiry'],
     ['/services/marriage-family', 'Ask to speak with the Imam', 'imam-enquiry'],
     ['/services/skills-careers', 'Ask about skills & careers at JIC', 'skills-careers-enquiry'],
   ];
   for (const [path, label, slug] of destinations) {
     await page.goto(path);
+    if (path === '/education/courses') {
+      await expect(page.locator('a[href="/forms/class-interest"]')).toBeHidden();
+      await page.getByText('Other class enquiries', { exact: true }).click();
+    }
     const section =
       path === '/services/support' ||
       path === '/services/marriage-family' ||

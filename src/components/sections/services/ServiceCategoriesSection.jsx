@@ -8,7 +8,6 @@ import EducationalProgramsTab from './EducationalProgramsTab';
 import ServiceJourney from '@/components/services/ServiceJourney';
 import { SERVICE_JOURNEYS } from '@/content/serviceJourneys';
 import CommunityGuidancePage from '@/pages/CommunityGuidancePage';
-import SpecialServicesSection from './SpecialServicesSection';
 
 const categories = {
   '/services/religious': ReligiousServicesTab,
@@ -36,7 +35,6 @@ export default function ServiceCategoriesSection() {
       <section className="container mx-auto px-4 pb-8" id="service-categories" aria-label={title}>
         <Category />
       </section>
-      {path === '/services/religious' && <SpecialServicesSection />}
     </>
   );
 }

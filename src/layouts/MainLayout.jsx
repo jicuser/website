@@ -16,7 +16,6 @@ import ManagedPageSections from '@/components/ManagedPageSections';
 import { supplementalContentPaths } from '@/content/editablePages';
 import { ABOUT_PATHS } from '@/content/aboutSections';
 import UnifiedHeader from '@/components/shell/UnifiedHeader';
-import RelatedContent from '@/components/RelatedContent';
 import ProgrammePosters from '@/components/ProgrammePosters';
 import PublishedPageLinks from '@/features/content/PublishedPageLinks';
 import { PublishedPagesProvider } from '@/context/PublishedPagesContext';
@@ -35,6 +34,7 @@ import AppBrandHeader from '@/components/shell/AppBrandHeader';
 import useInstalledApp from '@/hooks/useInstalledApp';
 import { isSalahRoute } from '@/lib/salahRoute';
 import EidAnnouncement from '@/components/shell/EidAnnouncement';
+import { pagePresentation } from '@/lib/pagePresentation';
 
 const homePhoto = OPTIMIZED_IMAGES[IMAGES.homeHero] || IMAGES.homeHero;
 const AdminBar = lazy(() => import('@/components/shell/AdminBar'));
@@ -61,7 +61,9 @@ function PublicLayout() {
   const pathname = appealLanding
     ? PRAYER_SPACE_PATH
     : canonicalPagePath(routePath.replace(/\/+$/, '') || '/');
-  const visible = isPageVisible(getContent, pathname) || isAdmin;
+  const visible =
+    isPageVisible(getContent, pathname === '/fajr-club/invite' ? '/fajr-club' : pathname) ||
+    isAdmin;
   const preview = new URLSearchParams(search).get('preview') === '1';
   const isHome = pathname === '/';
   const isSalah = isSalahRoute(pathname);
@@ -76,6 +78,7 @@ function PublicLayout() {
     pathname,
   );
   const isTask = isPublicTaskRoute(pathname) || isPublicReadingRoute(pathname);
+  const hasOwnProgrammeList = pathname === '/education/courses';
   const readLearnResources = getVisibleReadLearnResources(getContent);
   const readingPath = readLearnResources.find((resource) => resource.category === 'read')?.to;
   const learningPath = readLearnResources.find((resource) => resource.category === 'learn')?.to;
@@ -83,6 +86,7 @@ function PublicLayout() {
   return (
     <div
       data-section={activeNavigation(pathname)?.primaryPath?.slice(1) || 'home'}
+      data-page-family={pagePresentation(pathname).family}
       className={`jic-public-route flex flex-col min-h-screen ${isHome ? 'jic-home-route' : 'jic-inner-route'} ${pathname === '/services' ? 'jic-hub-route' : ''} ${preview ? 'is-admin-preview' : ''}`}
     >
       {isHome && <PublicBackdrop src={homePhoto} />}
@@ -111,7 +115,7 @@ function PublicLayout() {
             </Suspense>
             {!isAbout &&
               supplementalContentPaths.has(pathname) &&
-              pathname !== '/services/hall-booking' && (
+              !['/services/hall-booking', '/services/nikah', '/funerals'].includes(pathname) && (
                 <ManagedPageContent
                   pagePath={pathname}
                   optional
@@ -119,12 +123,15 @@ function PublicLayout() {
                   className="jic-page-addition"
                 />
               )}
-            {!isAbout && pathname !== '/services/hall-booking' && (
+            {!isAbout && !['/services/hall-booking', '/services/nikah'].includes(pathname) && (
               <ManagedPageSections key={pathname} pagePath={pathname} />
             )}
-            {!isHome && !isSalah && !isDiscovery && !isTask && <ProgrammePosters />}
-            {!isHome && !isSalah && !isDiscovery && !isTask && <PublishedPageLinks />}
-            {!isHome && !isSalah && !isAbout && !isDiscovery && !isTask && <RelatedContent />}
+            {!isHome && !isSalah && !isDiscovery && !isTask && !hasOwnProgrammeList && (
+              <ProgrammePosters />
+            )}
+            {!isHome && !isSalah && !isDiscovery && !isTask && !hasOwnProgrammeList && (
+              <PublishedPageLinks />
+            )}
           </div>
         ) : (
           <section className="jic-page-loading">

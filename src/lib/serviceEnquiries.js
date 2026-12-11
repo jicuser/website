@@ -42,9 +42,9 @@ export const SERVICE_ENQUIRIES = [
   },
   {
     slug: 'fajr-club-registration',
-    title: 'Rijal ul Fajir family enquiry',
+    title: 'Rijāl ul-Fajr family enquiry',
     page: '/fajr-club',
-    pageName: 'Rijal ul Fajir',
+    pageName: 'Rijāl ul-Fajr',
     group: 'education',
     description:
       'Register your family’s interest. The team will confirm the club mornings and arrangements.',

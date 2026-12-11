@@ -402,7 +402,7 @@ html[data-theme] .jic-radio-player-page {
   justify-items: center;
   gap: 20px;
   width: min(440px, 100%);
-  padding: 24px;
+  padding: clamp(22px, 5vw, 36px);
   border: 1px solid var(--jic-border);
   border-radius: 20px;
   background: var(--jic-surface);
@@ -410,16 +410,18 @@ html[data-theme] .jic-radio-player-page {
 }
 .jic-player-logo {
   display: block;
-  width: min(280px, 100%);
+  width: min(176px, 100%);
 }
 .jic-player-artwork {
-  width: 160px;
-  height: 160px;
-  border-radius: 28px;
+  width: 132px;
+  height: auto;
+  margin-top: 8px;
 }
 .jic-radio-player-panel h1 {
-  font-size: 28px;
-  font-weight: 650;
+  font-family: var(--jic-display-font, Georgia, serif);
+  font-size: 32px;
+  font-weight: 400;
+  letter-spacing: -0.03em;
 }
 .jic-radio-player-panel audio {
   width: 100%;

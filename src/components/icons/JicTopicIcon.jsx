@@ -41,6 +41,14 @@ const aliases = {
   skills: 'volunteering',
   help: 'volunteering',
   tools: 'volunteering',
+  form: 'forms',
+  document: 'forms',
+  account: 'accounts',
+  profile: 'accounts',
+  screen: 'screens',
+  tv: 'screens',
+  live: 'radio',
+  map: 'location',
 };
 
 function Star({ x, y, size = 3, className = 'jic-topic-gold' }) {
@@ -234,6 +242,61 @@ function Motif({ topic }) {
           <path className="jic-topic-soft" d="M12 16h40v38H12Z" />
           <path d="M12 27h40M22 11v10m20-10v10M19 34h5m-5 9h5m16-9h5m-5 9h5" />
           <path className="jic-topic-gold" d="m32 32 3 5 5 1-4 4 1 6-5-3-5 3 1-6-4-4 5-1Z" />
+        </>
+      );
+    case 'forms':
+      return (
+        <>
+          <path className="jic-topic-soft" d="M17 9h25l7 8v39H17Z" />
+          <path d="M41 9v10h8M24 25h17m-17 7h17m-17 7h8M24 46l4 4 10-11" />
+          <path className="jic-topic-gold" d="m43 35 5 4-12 15-6 2 1-6Z" />
+        </>
+      );
+    case 'accounts':
+      return (
+        <>
+          <path className="jic-topic-soft" d="M12 55V30c0-10 10-17 20-23 10 6 20 13 20 23v25Z" />
+          <circle className="jic-topic-gold" cx="32" cy="27" r="8" />
+          <path d="M19 52v-7c0-6 6-10 13-10s13 4 13 10v7M10 56h44" />
+        </>
+      );
+    case 'screens':
+      return (
+        <>
+          <path className="jic-topic-soft" d="M8 14h48v33H8Z" />
+          <path d="M8 40h48M26 47v8m12-8v8M19 56h26" />
+          <path className="jic-topic-gold" d="M24 36V25c0-5 8-9 8-9s8 4 8 9v11Z" />
+          <path d="M29 36v-7l3-3 3 3v7" />
+        </>
+      );
+    case 'radio':
+      return (
+        <>
+          <path className="jic-topic-soft" d="M12 20h40v34H12Z" />
+          <path d="m17 20 26-12M18 28h28M18 46l4-8 5 12 5-18 5 14 5-8 4 8" />
+          <circle className="jic-topic-gold" cx="47" cy="17" r="5" />
+        </>
+      );
+    case 'settings':
+      return (
+        <>
+          <path className="jic-topic-soft" d="M13 12h38v42H13Z" />
+          <path d="M21 20h23M21 32h23M21 44h23" />
+          <circle className="jic-topic-gold" cx="28" cy="20" r="4" />
+          <circle className="jic-topic-gold" cx="38" cy="32" r="4" />
+          <circle className="jic-topic-gold" cx="26" cy="44" r="4" />
+        </>
+      );
+    case 'location':
+      return (
+        <>
+          <path className="jic-topic-soft" d="m8 41 14-5 20 5 14-5v20l-14 5-20-5-14 5Z" />
+          <path d="M22 39v16m20-12v15" />
+          <path
+            className="jic-topic-gold"
+            d="M32 45S18 31 18 21a14 14 0 0 1 28 0c0 10-14 24-14 24Z"
+          />
+          <circle className="jic-topic-paper" cx="32" cy="21" r="5" />
         </>
       );
     default:

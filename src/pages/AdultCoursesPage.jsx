@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import PageHeading from '@/components/PageHeading';
+import PageChoices from '@/components/PageChoices';
+import { pageUrl } from '@/lib/pageContent';
 import { usePublishedPages, usePublishedPagesStatus } from '@/context/PublishedPagesContext';
 
 export default function AdultCoursesPage() {
@@ -8,9 +10,7 @@ export default function AdultCoursesPage() {
   const { loading, error } = usePublishedPagesStatus();
   return (
     <section>
-      <PageHeading title="Adult Classes" eyebrow="Learning at JIC">
-        Open a course for its dates, details and registration options.
-      </PageHeading>
+      <PageHeading title="Adult classes" />
       {!courses.length && (
         <div className="mx-auto max-w-5xl px-4 pb-6">
           <p role={error ? 'alert' : 'status'}>
@@ -22,23 +22,30 @@ export default function AdultCoursesPage() {
           </p>
           {!loading && (
             <p className="mt-2">
-              Looking for children’s classes? <Link to="/madrassah">Visit the Madrassah</Link>.
+              <Link to="/madrassah">Children’s classes</Link>
             </p>
           )}
         </div>
       )}
-      <div className="mx-auto max-w-5xl px-4 pb-6">
-        <section className="rounded-2xl border border-border bg-card/80 p-4 sm:p-5">
-          <h2 className="text-xl font-semibold">Looking for a class?</h2>
-          <p className="mt-2 mb-4 text-muted-foreground">
-            Tell us what you would like to learn and when you could attend. The team will contact
-            you about availability. This does not reserve a place.
-          </p>
+      {courses.length > 0 && (
+        <PageChoices
+          label="Adult classes"
+          items={courses.map((course) => ({
+            path: pageUrl(course),
+            title: course.title,
+            description: course.schedule || '',
+          }))}
+        />
+      )}
+      <details className="jic-details-section">
+        <summary>Other class enquiries</summary>
+        <div>
+          <p>Tell us what you would like to learn and when you can attend.</p>
           <Link className="jic-button" to="/forms/class-interest">
             Register class interest
           </Link>
-        </section>
-      </div>
+        </div>
+      </details>
     </section>
   );
 }

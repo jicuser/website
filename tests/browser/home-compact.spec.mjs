@@ -51,25 +51,18 @@ for (const width of [320, 390]) {
       const shortcuts = page.getByRole('navigation', { name: 'Services and learning' });
       await expect(shortcuts.getByRole('link')).toHaveCount(6);
       await expect(shortcuts.locator('strong')).toHaveText([
-        'Janazah',
-        'Nikah',
-        'Courses',
-        'Madrassah',
-        'Hall hire',
-        'Volunteer',
+        'Live radio',
+        'Donate',
+        'Learning',
+        'Community Hub',
+        'Rijāl ul-Fajr',
+        'My JIC',
       ]);
       expect(
         await shortcuts
           .locator('a')
           .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href'))),
-      ).toEqual([
-        '/funerals',
-        '/services/nikah',
-        '/education/courses',
-        '/madrassah',
-        '/services/hall-booking',
-        '/get-involved/volunteer',
-      ]);
+      ).toEqual(['/radio', '/donate', '/education', '/services', '/fajr-club', '/portal']);
       expect(
         await shortcuts.locator('a').evaluateAll((nodes) =>
           nodes.every((node) => {

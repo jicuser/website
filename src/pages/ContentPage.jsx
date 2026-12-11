@@ -140,7 +140,6 @@ function Page({ slug }) {
       </Link>
       <header className="programme-topic-heading jic-atmosphere-host">
         <div>
-          <p className="jic-page-eyebrow">Learning & community at JIC</p>
           <h1>{page.title}</h1>
           {page.schedule && <p className="programme-schedule">{page.schedule}</p>}
         </div>
@@ -171,16 +170,13 @@ function Page({ slug }) {
             >
               <h2 className="text-xl font-semibold">
                 {optionalEnquiry
-                  ? 'Have a question about this programme?'
+                  ? 'Programme enquiry'
                   : page.registration === 'interest'
                     ? 'Register your interest'
                     : page.registration === 'application'
                       ? 'Application required'
                       : 'Registration required'}
               </h2>
-              {optionalEnquiry && (
-                <p className="mt-2">Ask the team about suitability, sessions or taking part.</p>
-              )}
               {page.form?.open && registrationPath ? (
                 <Link
                   className="inline-flex rounded-xl bg-primary text-primary-foreground px-5 py-3 mt-3 font-semibold"
@@ -198,11 +194,11 @@ function Page({ slug }) {
                   <Link to="/contact">Contact the centre</Link> for details.
                 </p>
               )}
-              <p className="text-sm mt-3">
-                {optionalEnquiry
-                  ? 'This is an optional enquiry. The team will follow up about this programme.'
-                  : 'Submitting a form does not confirm a place. The centre will follow up with you.'}
-              </p>
+              {!optionalEnquiry && (
+                <p className="text-sm mt-3">
+                  The team will confirm your place after reviewing your form.
+                </p>
+              )}
             </section>
           )}
         </div>

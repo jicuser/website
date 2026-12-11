@@ -19,14 +19,14 @@ export default function PageChoices({ items, label }) {
           {(pageTopic(path) || Icon) && (
             <span className="jic-page-choice-symbol" aria-hidden="true">
               {pageTopic(path) ? (
-                <JicTopicIcon topic={pageTopic(path)} size={38} />
+                <JicTopicIcon topic={pageTopic(path)} size={42} variant="arch" />
               ) : (
                 <Icon size={24} strokeWidth={1.5} />
               )}
             </span>
           )}
           <span className="jic-page-choice-copy">
-            <strong>{title || navigationName(getContent, path, pageName(path))}</strong>
+            <strong>{navigationName(getContent, path, title || pageName(path))}</strong>
             {description && <span>{description}</span>}
           </span>
           <ChevronRight className="jic-page-choice-arrow" size={18} aria-hidden="true" />

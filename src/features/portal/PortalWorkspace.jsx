@@ -60,8 +60,7 @@ export default function PortalWorkspace({ auth }) {
       </nav>
       {failures.length > 0 && (
         <p role="alert" className="workspace-card">
-          Some records could not be loaded. You can still use the information shown. Select Refresh
-          to try again.
+          Some records could not be loaded. Select Refresh to try again.
         </p>
       )}
       {actionError && <p role="alert">{actionError}</p>}
@@ -122,10 +121,6 @@ export default function PortalWorkspace({ auth }) {
         )}
         {area === 'talks' && auth.isOwner && <SermonManager />}
       </Suspense>
-      <p className="workspace-meta">
-        Your learning summary may not show every record. Contact the centre if you need an older
-        record or think something is missing.
-      </p>
     </>
   );
 }

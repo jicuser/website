@@ -81,7 +81,8 @@ test('featured choices preserve page visibility and accessible destination names
 });
 test('Madrasah makes admissions and parent information immediate and keeps adult learning separate', async () => {
   const html = await render('src/pages/MadrassahPage.jsx');
-  assert.match(html, /Learning at JIC/);
+  assert.match(html, /<h1>Madrassah<\/h1>/);
+  assert.doesNotMatch(html, /Learning, character|place to grow/);
   assert.match(html, /href="\/madrassah\/enrolment"[^>]*is-featured/);
   assert.match(html, /href="\/madrassah\/student-portal"/);
   assert.match(html, /About our Madrassah/);

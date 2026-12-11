@@ -1,0 +1,416 @@
+.fajr-attendance,
+.fajr-attendance-manager {
+  color: var(--jic-text, #173e45);
+}
+.fajr-attendance-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.fajr-attendance-heading > div {
+  flex: 1;
+  min-width: 0;
+}
+.fajr-attendance-heading h2 {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(28px, 4vw, 42px);
+  letter-spacing: -0.035em;
+}
+.fajr-attendance-heading p {
+  margin: 6px 0 0;
+  color: var(--jic-muted, #526d70);
+}
+.fajr-attendance label,
+.fajr-attendance-manager label {
+  display: grid;
+  gap: 7px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.fajr-attendance :is(input, select, textarea),
+.fajr-attendance-manager :is(input, select, textarea),
+.fajr-pass-dialog input {
+  min-height: 46px;
+  max-width: 100%;
+  width: 100%;
+  border: 1px solid var(--jic-line, #bacbc7);
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--jic-surface, #fffdf7);
+  color: inherit;
+  font: inherit;
+}
+.fajr-attendance-selectors {
+  display: flex;
+  align-items: end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+.fajr-attendance-selectors > label {
+  flex: 1;
+  min-width: 150px;
+}
+.fajr-attendance-summary {
+  padding: 24px;
+  background: #153c45;
+  color: #fff9ee;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.fajr-attendance-summary > div:first-child {
+  display: grid;
+  min-width: 105px;
+  text-align: center;
+}
+.fajr-attendance-summary h3 {
+  font-family: Georgia, serif;
+  font-size: 24px;
+  font-weight: 400;
+  margin: 0 0 6px;
+}
+.fajr-attendance-summary p {
+  color: #d1dfdf;
+  font-size: 0.88rem;
+  margin: 6px 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fajr-attendance-count {
+  font-family: Georgia, serif;
+  font-size: 56px;
+  line-height: 1.1;
+  color: #f2ce98;
+}
+.fajr-attendance-summary > div:first-child > span:last-child {
+  font-size: 0.8rem;
+}
+.fajr-attendance-rules {
+  margin: 16px 0;
+  padding: 14px 18px;
+  background: var(--jic-surface, #fffdf7);
+  border-radius: 12px;
+  white-space: pre-line;
+}
+.fajr-attendance-badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 14px;
+  margin: 20px 0;
+}
+.fajr-attendance-badge {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+  padding: 15px 8px;
+  background: var(--jic-surface, #fffdf7);
+  border: 1px solid var(--jic-line, #cdd8cf);
+  border-radius: 20px;
+}
+.fajr-attendance-badge time {
+  font-size: 0.72rem;
+  text-align: center;
+}
+.fajr-attendance-tick {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: #285d50;
+  color: white;
+  padding: 3px;
+  border-radius: 100%;
+}
+.fajr-attendance-empty {
+  margin: 20px 0;
+  color: var(--jic-muted, #526d70);
+}
+.fajr-attendance-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.fajr-attendance-action {
+  border: 1px solid var(--jic-line, #cdd8cf);
+  border-radius: 20px;
+  padding: 22px;
+  background: var(--jic-surface, #fffdf7);
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 14px;
+  min-width: 0;
+}
+.fajr-attendance-action h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-family: Georgia, serif;
+  font-weight: 400;
+}
+.fajr-attendance-action p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--jic-muted, #526d70);
+}
+.fajr-attendance-action label,
+.fajr-attendance-action form {
+  width: 100%;
+}
+.fajr-attendance-action form {
+  display: grid;
+  gap: 12px;
+}
+.fajr-attendance-action details {
+  font-size: 0.9rem;
+  width: 100%;
+}
+.fajr-attendance-action details summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+.fajr-button-outline {
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--jic-line, #cdd8cf);
+}
+.fajr-attendance-action .fajr-button {
+  margin-top: auto;
+  white-space: normal;
+  text-align: center;
+}
+.fajr-attendance-notice {
+  display: block;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: #e7f0e5;
+  color: #285c48;
+  margin: 16px 0;
+  font-size: 0.92rem;
+}
+.fajr-attendance-notice.is-error {
+  background: #f9eae3;
+  color: #873d2e;
+}
+.fajr-attendance-notice p {
+  margin: 0;
+}
+.fajr-native-dialog {
+  max-width: min(620px, calc(100% - 32px));
+  width: 100%;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid #49666b;
+  border-radius: 26px;
+  color: #173f45;
+  background: #fbfaf5;
+  box-shadow: 0 20px 80px #061d2e77;
+}
+.fajr-native-dialog::backdrop {
+  background: #04131dcc;
+  backdrop-filter: blur(8px);
+}
+.fajr-dialog-body {
+  position: relative;
+  padding: 35px 24px 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.fajr-dialog-body > :is(h2, h3) {
+  margin: 8px 36px 0;
+  font-family: Georgia, serif;
+  font-size: clamp(24px, 4vw, 38px);
+  font-weight: 400;
+  text-align: center;
+}
+.fajr-dialog-body p {
+  margin: 0;
+  text-align: center;
+}
+.fajr-dialog-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 100%;
+  color: #173f45;
+  background: #e5ebe4;
+}
+.fajr-qr {
+  display: block;
+  width: min(320px, 100%);
+  height: auto;
+  border-radius: 16px;
+  background: white;
+}
+.fajr-checkin-screen {
+  width: min(800px, calc(100% - 28px));
+  max-width: none;
+}
+.fajr-checkin-screen .fajr-qr {
+  width: min(460px, 80vw);
+}
+.fajr-screen-mark {
+  font-size: 35px;
+  color: #ac7936;
+}
+.fajr-attendance-manager {
+  border-top: 1px solid var(--jic-line, #cdd8cf);
+  margin-top: 36px;
+  padding-top: 32px;
+}
+.fajr-attendance-manager .ops-secondary,
+.fajr-attendance-manager .ops-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  white-space: normal;
+}
+.fajr-staff-setup {
+  border: 1px solid var(--jic-line, #cdd8cf);
+  border-radius: 16px;
+  padding: 18px;
+  margin: 18px 0;
+}
+.fajr-staff-setup > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.fajr-staff-setup form {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+  max-width: 700px;
+}
+.fajr-admin-help {
+  font-size: 0.85rem;
+  color: var(--jic-muted, #526d70);
+}
+.fajr-staff-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.fajr-session-list {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  font-size: 0.84rem;
+}
+.fajr-session-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fajr-session-list span {
+  color: #43765a;
+}
+.fajr-staff-register {
+  border: 1px solid var(--jic-line, #cdd8cf);
+  padding: 18px;
+  border-radius: 18px;
+}
+.fajr-staff-register article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 0;
+  gap: 14px;
+  border-bottom: 1px solid var(--jic-line, #cdd8cf);
+}
+.fajr-staff-register article:last-child {
+  border-bottom: 0;
+}
+.fajr-staff-register h4 {
+  margin: 0 0 5px;
+}
+.fajr-staff-register p,
+.fajr-staff-register span {
+  font-size: 0.8rem;
+  margin: 4px 0;
+}
+.fajr-register-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.fajr-register-filter {
+  max-width: 220px;
+  margin-left: auto;
+}
+.fajr-invite-art {
+  width: 100%;
+  border-radius: 16px;
+}
+.fajr-invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.fajr-invite-link {
+  width: 100%;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.fajr-season-enabled {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+}
+.fajr-season-enabled input {
+  width: 20px !important;
+  min-height: 20px !important;
+  height: 20px;
+}
+.fajr-club-page:not(.member-fajr-plan) .fajr-attendance {
+  --jic-text: #173e45;
+  --jic-muted: #536d70;
+  --jic-surface: #fffdf7;
+  --jic-line: #cbd7ce;
+}
+@media (max-width: 850px) {
+  .fajr-attendance-actions {
+    grid-template-columns: 1fr;
+  }
+  .fajr-attendance-action {
+    padding: 20px;
+  }
+}
+@media (max-width: 600px) {
+  .fajr-staff-controls {
+    grid-template-columns: 1fr;
+  }
+  .fajr-attendance-summary {
+    gap: 15px;
+    padding: 20px 15px;
+  }
+  .fajr-attendance-summary h3 {
+    font-size: 21px;
+  }
+  .fajr-staff-register article {
+    flex-direction: column;
+    align-items: start;
+  }
+  .fajr-attendance-heading {
+    flex-wrap: wrap;
+  }
+}

@@ -82,7 +82,7 @@ for (const width of [320, 390, 1280]) {
     await page.getByRole('button', { name: 'All tools', exact: true }).click();
     await areas.getByRole('button', { name: 'Learning & events', exact: true }).click();
     await expect(
-      page.locator('.admin-tool-list').getByRole('button', { name: 'Rijal ul Fajir', exact: true }),
+      page.locator('.admin-tool-list').getByRole('button', { name: 'Rijāl ul-Fajr', exact: true }),
     ).toBeVisible();
     await page.getByRole('button', { name: 'All tools', exact: true }).click();
     await expect(
@@ -466,7 +466,7 @@ for (const [label, website_locations, count] of [
       initialPosters: [{ ...DEFAULT_POSTERS[0], website_locations }],
     });
     await page.goto('/social-media');
-    await expect(page.getByRole('heading', { name: 'Stay connected.', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Social media', exact: true })).toBeVisible();
     await expect(page.locator('.about-noticeboard button')).toHaveCount(count);
     expect(evidence.writes).toEqual([]);
     expect(evidence.errors).toEqual([]);
@@ -962,9 +962,9 @@ test('phone account menu survives a null-focus blur and light mode persists', as
   await expect(menu).toHaveAttribute('open');
   await page.getByRole('button', { name: 'Use light mode', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await expect(page.locator('.admin-console')).toHaveCSS('background-color', 'rgb(240, 237, 228)');
+  await expect(page.locator('.admin-console')).toHaveCSS('background-color', 'rgb(232, 238, 229)');
   await page.reload();
-  await expect(page.locator('.admin-console')).toHaveCSS('background-color', 'rgb(240, 237, 228)');
+  await expect(page.locator('.admin-console')).toHaveCSS('background-color', 'rgb(232, 238, 229)');
 });
 
 test('accounts start with names while an existing volunteer can receive exact selected access', async ({
@@ -1065,7 +1065,11 @@ for (const [role, actor, tool] of [
   }, testInfo) => {
     const evidence = await openAdmin(page, { actor, section: 'dashboard' });
     await page.goto('/admin');
-    await expect(page.locator('.admin-welcome .admin-eyebrow')).toHaveText('Staff home');
+    await expect(
+      page
+        .locator('.admin-welcome')
+        .getByRole('heading', { name: 'Staff home', level: 1, exact: true }),
+    ).toBeVisible();
     await expect(
       page.locator('.admin-tool-list').getByRole('button', { name: tool, exact: true }),
     ).toBeVisible();
@@ -1098,7 +1102,14 @@ test('centre owner can move between staff home and their personal portal home', 
   page,
 }, testInfo) => {
   const evidence = await openAdmin(page, { section: 'dashboard' });
-  await expect(page.locator('.admin-welcome h1')).toHaveText('Welcome, Centre owner');
+  await expect(
+    page
+      .locator('.admin-welcome')
+      .getByRole('heading', { name: 'Staff home', level: 1, exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.locator('.admin-welcome').getByText('Centre owner', { exact: true }),
+  ).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('owner-home.png'), fullPage: true });
   await page.locator('.admin-account-menu > summary').click();
   await page.getByRole('button', { name: 'My account', exact: true }).click();

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Award, ShieldCheck } from 'lucide-react';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
 import { CERTIFICATES_ENABLED, CERTIFICATE_KINDS } from '@/lib/certificates';
 import { JourneySteps } from '@/components/services/ServiceJourney';
 import BuiltInForm from '@/components/sections/BuiltInForm';
@@ -17,49 +18,41 @@ export default function CertificatesGuidePage() {
     <div className="service-page">
       <section className="service-hero">
         <div className="service-hero-copy">
-          <p className="service-eyebrow">Your milestones, recorded</p>
           <h1>JIC certificates</h1>
-          <p>
-            Certificates record a ceremony or completed learning confirmed by JIC. Find your issued
-            certificates in your portal, or ask the office about a missing record.
-          </p>
+          <p>Request a record of your Nikah, Shahadah or completed learning.</p>
           <div className="service-actions">
-            <Link to="/account/certificates" className="service-button is-primary">
-              My certificates <ArrowRight size={18} aria-hidden="true" />
-            </Link>
+            {CERTIFICATES_ENABLED ? (
+              <Link to="/account/certificates" className="service-button is-primary">
+                My certificates <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+            ) : (
+              <a href="#certificate-help" className="service-button is-primary">
+                Request a certificate <ArrowRight size={18} aria-hidden="true" />
+              </a>
+            )}
             <a href="#certificate-types" className="service-text-link">
-              Explore certificate types
+              Certificate types
             </a>
           </div>
         </div>
         <div className="certificate-guide-visual">
-          <Award size={52} aria-hidden="true" />
-          <p>Jamatia Islamic Centre</p>
-          <strong>
-            A record to keep.
-            <br />A link to verify.
-          </strong>
+          <JicTopicIcon topic="certificates" size={120} variant="arch" aria-hidden="true" />
+          <strong>JIC certificates</strong>
           <span>
-            <ShieldCheck size={17} aria-hidden="true" /> Private account · Shareable verification
+            <ShieldCheck size={17} aria-hidden="true" /> Issued by Jamatia Islamic Centre
           </span>
         </div>
       </section>
       <section className="service-section">
-        <h2>From request to record</h2>
+        <h2>Request process</h2>
         <JourneySteps
           steps={[
             [
               'Prepare your details',
-              'Have the correct names, type of certificate and event or completion date ready. Include the relevant course or ceremony details.',
+              'Provide the names, certificate type and event or completion date.',
             ],
-            [
-              'Office review',
-              'An authorised staff member checks the source record and confirms the wording. A submitted request is not an issued certificate.',
-            ],
-            [
-              'View, keep & verify',
-              'When issued online, open the certificate in your account. Print or save it as a PDF, or share its verification link.',
-            ],
+            ['Office review', 'The office checks the source record before issuing a certificate.'],
+            ['View, keep & verify', 'The office will confirm how to receive your certificate.'],
           ]}
         />
       </section>
@@ -133,7 +126,6 @@ export default function CertificatesGuidePage() {
       </section>
       <section className="service-enquiry" id="certificate-help">
         <div>
-          <p className="service-eyebrow">Need a hand?</p>
           <h2>Ask about a certificate</h2>
           <p>
             Tell the office which record you need help with. Include an existing certificate

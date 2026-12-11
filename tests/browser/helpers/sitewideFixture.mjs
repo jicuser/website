@@ -70,6 +70,13 @@ export async function sitewideFixture(
       })),
       get_public_form: null,
       get_site_page: null,
+      manage_fajr_attendance: { seasons: [], sessions: [], attendance: [] },
+      read_fajr_attendance: {
+        profiles: [{ id: 'self', display_name: 'My attendance' }],
+        seasons: [],
+        sessions: [],
+        attendance: [],
+      },
       list_fee_requests: { rows: [], total: 0, outstanding_by_currency: {} },
       search_form_submissions: { rows: [], total: 0, new_count: 0, done_count: 0 },
       prayer_times: url.searchParams.has('d_date')

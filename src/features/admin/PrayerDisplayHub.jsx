@@ -1,10 +1,11 @@
 import React from 'react';
-import { ArrowRight, Building2, Clock3, ExternalLink, Monitor, Moon } from 'lucide-react';
+import { ArrowRight, ExternalLink } from 'lucide-react';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
 import { useAuth } from '@/context/AuthContext';
 import { prayerDisplayTaskGroups } from './prayerDisplayTasks';
 import '@/styles/prayer-display-hub.css';
 
-const icons = { clock: Clock3, monitor: Monitor, moon: Moon, building: Building2 };
+const topics = { clock: 'worship', monitor: 'screens', moon: 'ramadan', building: 'project' };
 
 export default function PrayerDisplayHub({ onChoose }) {
   const { can } = useAuth();
@@ -12,24 +13,10 @@ export default function PrayerDisplayHub({ onChoose }) {
   return (
     <div className="prayer-display-hub">
       <header className="prayer-display-heading">
-        <p className="admin-eyebrow">Prayer & displays</p>
-        <h1>From the timetable to the screen.</h1>
-        <p>Find the right task, make the change and check how it appears to the community.</p>
+        <h1>Prayer & displays</h1>
       </header>
-      <div className="prayer-display-flow" aria-label="Publishing workflow">
-        <span>
-          <b>1</b>Update times or campaign details
-        </span>
-        <span>
-          <b>2</b>Choose the design and display
-        </span>
-        <span>
-          <b>3</b>Preview, save and share
-        </span>
-      </div>
       <div className="prayer-display-groups">
         {groups.map((group) => {
-          const Icon = icons[group.icon];
           return (
             <section
               className="prayer-display-group"
@@ -37,7 +24,7 @@ export default function PrayerDisplayHub({ onChoose }) {
               aria-labelledby={`prayer-display-${group.id}`}
             >
               <header>
-                <Icon size={22} aria-hidden="true" />
+                <JicTopicIcon topic={topics[group.icon]} size={42} variant="arch" />
                 <div>
                   <h2 id={`prayer-display-${group.id}`}>{group.title}</h2>
                   <p>{group.description}</p>
@@ -64,8 +51,7 @@ export default function PrayerDisplayHub({ onChoose }) {
       </div>
       <section className="prayer-display-public" aria-labelledby="prayer-display-public-title">
         <div>
-          <h2 id="prayer-display-public-title">Check the public pages</h2>
-          <p>Open a preview in a new tab while keeping your staff tools here.</p>
+          <h2 id="prayer-display-public-title">View public pages</h2>
         </div>
         <div>
           <a href="/prayer-times" target="_blank" rel="noopener noreferrer">

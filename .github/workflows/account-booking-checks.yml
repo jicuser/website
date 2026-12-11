@@ -91,9 +91,15 @@ jobs:
               tests/browser/fajr-club-public.spec.mjs
               tests/browser/fajr-manager.spec.mjs
               tests/browser/child-member-rijal.spec.mjs
+              tests/browser/fajr-attendance.spec.mjs
           - group: design
             name: Website design previews
-            files: tests/browser/dawn-design-preview.spec.mjs
+            files: >-
+              tests/browser/dawn-design-preview.spec.mjs
+              tests/browser/home-compact.spec.mjs
+              tests/browser/home-header.spec.mjs
+              tests/browser/reminder-navigation.spec.mjs
+              tests/browser/public-organisation.spec.mjs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

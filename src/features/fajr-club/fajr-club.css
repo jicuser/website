@@ -103,6 +103,38 @@
   z-index: 1;
   padding: 45px 0 35px;
 }
+.fajr-hero-arabic {
+  display: block;
+  width: fit-content;
+  font-family: 'Amiri', 'Noto Naskh Arabic', Georgia, serif;
+  font-size: clamp(24px, 3vw, 35px);
+  color: #e8c995;
+  line-height: 1.6;
+}
+.fajr-hero-translation {
+  display: block;
+  margin: -10px 0 23px;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #e8c995;
+  animation: fajr-translation-enter 0.65s ease-out both;
+}
+@keyframes fajr-translation-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fajr-hero-translation {
+    animation: none;
+  }
+}
 .fajr-hero-tag {
   font-size: 10px;
   letter-spacing: 0.16em;

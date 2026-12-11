@@ -42,14 +42,7 @@ export default function WorshipPage() {
     <div className="worship-page jic-journey">
       {pathname === '/worship' && (
         <>
-          <PageHeading
-            title="Read & Learn"
-            eyebrow="A little, every day"
-            icon={BookOpen}
-            className="jic-journey-hero"
-          >
-            Read Qur’an and du’as, or build Arabic one piece at a time.
-          </PageHeading>
+          <PageHeading title="Read & learn" icon={BookOpen} className="jic-journey-hero" />
           <div className="read-learn-home">
             <div className="read-learn-primary">
               {readings.length > 0 && (
@@ -61,7 +54,6 @@ export default function WorshipPage() {
                     <BookOpen size={22} aria-hidden="true" />
                     <h2 id="read-learn-reading-title">Read</h2>
                   </div>
-                  <p>Open a reader and continue at your own pace.</p>
                   <nav
                     className="worship-compact-resources read-learn-readers"
                     aria-label="Read online"
@@ -84,7 +76,6 @@ export default function WorshipPage() {
                     <Languages size={22} aria-hidden="true" />
                     <h2 id="read-learn-arabic-title">Learn Arabic</h2>
                   </div>
-                  <p>Choose a word. Change a piece. Understand what it does.</p>
                   <div className="read-learn-example">
                     <span lang="ar" dir="rtl">
                       بَيْتُنَا
@@ -94,7 +85,7 @@ export default function WorshipPage() {
                   </div>
                   {learning.map((resource) => (
                     <Link className="read-learn-open" key={resource.id} to={resource.to}>
-                      Open the Arabic playground
+                      Arabic playground
                     </Link>
                   ))}
                 </section>
@@ -122,7 +113,7 @@ export default function WorshipPage() {
             )}
             {isPageVisible(getContent, '/education') && (
               <p className="read-learn-classes">
-                Looking for classes at JIC? <Link to="/education">Education & Madrassah</Link>
+                <Link to="/education">Classes at JIC</Link>
               </p>
             )}
           </div>

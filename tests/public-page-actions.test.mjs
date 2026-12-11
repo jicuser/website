@@ -44,7 +44,7 @@ function pageHarness(file, dependencies, props) {
       useEffect: () => {},
       useRef: (value) => ({ current: value }),
     },
-    'react-router-dom': { Link: link },
+    'react-router-dom': { Link: link, useLocation: () => ({ pathname: '/fajr-club', search: '' }) },
     'lucide-react': require('lucide-react'),
     ...dependencies,
   };
@@ -101,28 +101,30 @@ function fajr({ user = null, loading = false, days = [], config = {} } = {}) {
       disabled: loading,
     }),
     './FajrArt': { DawnArt: empty, BadgeArt: empty },
+    './FajrAttendance': empty,
+    './FajrInvitation': empty,
     './fajr-club.css': {},
   })();
 }
 
 test('Fajr opens holiday dates and children’s breakfast details without an account', () => {
   const guest = fajr();
-  assert.match(text(guest[0]), /Rijal ul Fajir/);
+  assert.match(text(guest[0]), /Rijāl ul-Fajr/);
   const main = guest.find((node) => node.props?.className === 'fajr-button fajr-button-gold');
-  assert.equal(text(main), 'See holiday dates');
-  assert.equal(main.props.href, '#fajr-mornings');
+  assert.equal(text(main), 'Join us');
+  assert.equal(main.props.href, '/forms/fajr-club-registration');
   assert.match(
     text(guest.find((node) => node.props?.id === 'fajr-mornings')),
     /Dates to be confirmed/,
   );
-  assert.match(text(guest[0]), /No account needed/);
-  assert.match(text(guest[0]), /parent or guardian stays with each child throughout/);
+  assert.doesNotMatch(text(guest[0]), /No account needed/);
+  assert.match(text(guest[0]), /parent or guardian stays with each child/);
   assert.match(
     text(guest.find((node) => node.props?.id === 'fajr-breakfast')),
-    /Breakfast is provided for children/,
+    /Breakfast for the children/,
   );
   const support = guest.find((node) => node.props?.id === 'fajr-support');
-  assert.match(text(support), /voluntary donation/);
+  assert.match(text(support), /Donate towards breakfast/);
   assert.ok(
     support.props.children.some(
       (node) => node?.type === 'a' && node.props.href === '/forms/fajr-breakfast-support',
@@ -136,7 +138,7 @@ test('Fajr opens holiday dates and children’s breakfast details without an acc
   const member = fajr({ user: { id: 'member' }, days: ['2027-02-08'] });
   assert.equal(
     text(member.find((node) => node.props?.className === 'fajr-button fajr-button-gold')),
-    'See holiday dates',
+    'Join us',
   );
   for (const view of [guest, member]) {
     assert.equal(

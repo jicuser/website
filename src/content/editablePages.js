@@ -24,8 +24,8 @@ export const supplementalContentPaths = new Set(
 export const pageDefaults = (page) =>
   page.path === '/'
     ? {
-        title: 'A place for faith.\nA home for community.',
-        body: 'Worship. Learn. Grow. Together.\nA stronger community for a brighter tomorrow.',
+        title: 'Jamatia Islamic Centre',
+        body: '',
         image: IMAGES.homeHero,
       }
     : { title: supplementalContentPaths.has(page.path) ? '' : page.name, body: '', image: '' };

@@ -1,6 +1,17 @@
 import { serviceEnquiry } from './serviceEnquiries.js';
 
 const topics = [
+  ['/home', 'worship'],
+  ['/radio', 'radio'],
+  ['/events', 'events'],
+  ['/portal', 'accounts'],
+  ['/account', 'accounts'],
+  ['/learning', 'education'],
+  ['/contact', 'location'],
+  ['/team', 'community'],
+  ['/financial-history', 'giving'],
+  ['/social-media', 'radio'],
+  ['/privacy', 'forms'],
   ['/fajr-club', 'fajr'],
   ['/services/nikah', 'nikah'],
   ['/services/marriage-family', 'nikah'],
@@ -38,12 +49,13 @@ export function pageTopic(path = '') {
   const pathname = path.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
   if (pathname.startsWith('/forms/')) {
     const form = serviceEnquiry(pathname.slice(7));
-    return form?.topic || (form ? pageTopic(form.page) : null);
+    return form?.topic || (form ? pageTopic(form.page) : 'forms');
   }
   if (pathname.startsWith('/pages/')) {
     const form = serviceEnquiry(`${pathname.slice(7)}-enquiry`);
     return form?.topic || null;
   }
+  if (pathname === '/') return 'worship';
   return (
     topics.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`))?.[1] || null
   );

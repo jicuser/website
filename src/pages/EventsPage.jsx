@@ -7,9 +7,7 @@ export default function EventsPage() {
   const { events, loading, stale } = useHomeLiveContent({ eventLimit: 100 });
   return (
     <div className="guidance-page-width">
-      <PageHeading title="Events & programmes" eyebrow="What’s on at JIC">
-        Published activities, gatherings and notices.
-      </PageHeading>
+      <PageHeading title="Events & programmes" topic="events" />
       {loading && <p role="status">Loading events…</p>}
       {stale && (
         <p role="status">Event updates could not be loaded. Please check with the centre.</p>

@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { Award, BookOpen, ShieldCheck, Users, Wallet } from 'lucide-react';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
+import JamatiaLogo from '@/components/shell/JamatiaLogo';
 import { useAuth } from '@/context/AuthContext';
 import { portalDestination } from '@/lib/portalDestination';
 import PortalSignIn from '@/features/portal/PortalSignIn';
@@ -35,9 +36,11 @@ export default function CommunityPortalPage() {
     <div className="community-workspace jic-member-portal jic-pattern-edge jic-pattern-canvas">
       <div className="workspace-wrap">
         <header className="workspace-header">
-          <div>
-            <p className="workspace-kicker">Jamatia Islamic Centre</p>
-            <h1>{auth.user ? 'My JIC account' : 'Your JIC account'}</h1>
+          <div className="portal-brand-heading">
+            <Link to="/" className="portal-brand-link" aria-label="Jamatia Islamic Centre home">
+              <JamatiaLogo variant="wordmark" />
+            </Link>
+            <h1>My JIC</h1>
           </div>
           <div className="workspace-actions">
             <Link to="/">Website</Link>
@@ -67,46 +70,25 @@ export default function CommunityPortalPage() {
               />
             </div>
             <aside className="portal-entry-intro" aria-label="About your portal">
-              <h2>After you sign in</h2>
-              <p>Your plans, family connections and activities in one place.</p>
+              <JicTopicIcon topic="community" variant="arch" size={108} />
+              <h2>Your account</h2>
               <ul>
                 <li>
-                  <BookOpen aria-hidden="true" />
+                  <JicTopicIcon topic="education" size={38} />
                   <span>
-                    <strong>Qur’an & personal goals</strong>
-                    <small>
-                      Continue reading, track {FAJR_CLUB_NAME} progress and keep private plans.
-                    </small>
+                    <strong>Qur’an plans</strong>
                   </span>
                 </li>
                 <li>
-                  <Users aria-hidden="true" />
+                  <JicTopicIcon topic="fajr" size={38} />
                   <span>
-                    <strong>Adults & children</strong>
-                    <small>
-                      Children can have their own member account. No madrasah enrolment needed.
-                    </small>
+                    <strong>{FAJR_CLUB_NAME}</strong>
                   </span>
                 </li>
                 <li>
-                  <Wallet aria-hidden="true" />
+                  <JicTopicIcon topic="community" size={38} />
                   <span>
-                    <strong>Invoices & payments</strong>
-                    <small>View your invoices and payment records.</small>
-                  </span>
-                </li>
-                <li>
-                  <Award aria-hidden="true" />
-                  <span>
-                    <strong>Your certificates</strong>
-                    <small>Open certificates shared by the centre.</small>
-                  </span>
-                </li>
-                <li>
-                  <ShieldCheck aria-hidden="true" />
-                  <span>
-                    <strong>Private to you</strong>
-                    <small>Only records linked to your account appear here.</small>
+                    <strong>Family profiles</strong>
                   </span>
                 </li>
               </ul>
