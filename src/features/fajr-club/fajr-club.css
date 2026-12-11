@@ -11,6 +11,18 @@
 .fajr-manager * {
   box-sizing: border-box;
 }
+.fajr-club-page .jic-topic-icon {
+  --topic-ink: #205d50;
+  --topic-gold: #b38a43;
+  --topic-soft: #e6eee6;
+  --topic-paper: #f8f2e5;
+}
+.fajr-club-page .fajr-hero .jic-topic-icon {
+  --topic-ink: #d7e6d8;
+  --topic-gold: #edcb86;
+  --topic-soft: #254e48;
+  --topic-paper: #143931;
+}
 .fajr-club-page button,
 .fajr-club-page a,
 .fajr-manager button,
@@ -241,16 +253,8 @@
   color: #b8cac8;
 }
 .fajr-ambient {
-  animation: fajr-breathe 8s ease-in-out infinite alternate;
+  opacity: 0.85;
   transform-origin: center;
-}
-@keyframes fajr-breathe {
-  from {
-    opacity: 0.65;
-  }
-  to {
-    opacity: 1;
-  }
 }
 .fajr-times-bar {
   display: flex;
@@ -1472,7 +1476,7 @@
 }
 .fajr-club-page .fajr-holiday-steps li > span {
   flex: none;
-  width: 29px;
+  width: 36px;
   color: #9a7545;
   font-size: 11px;
   letter-spacing: 0.08em;
@@ -1524,6 +1528,13 @@
   font-size: clamp(32px, 3.5vw, 44px);
   line-height: 1.1;
   text-wrap: balance;
+}
+.fajr-breakfast-symbol {
+  float: right;
+  margin: -5px 0 14px 16px;
+}
+.fajr-hero > .jic-atmosphere-controls {
+  color: #d0dfde;
 }
 .fajr-club-page .fajr-holiday-breakfast .fajr-eyebrow {
   color: #8a6840;

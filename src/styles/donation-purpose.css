@@ -1,0 +1,98 @@
+.ops-giving .ops-giving-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+.ops-giving .ops-giving-hero > div:first-child {
+  min-width: 0;
+}
+.ops-giving .ops-giving-hero > .jic-atmosphere-controls {
+  grid-column: 1 / -1;
+}
+.ops-purpose-section {
+  margin: 1.25rem 0 1.5rem;
+}
+.ops-purpose-section > h2 {
+  font-size: 1.35rem;
+  font-weight: 650;
+}
+.ops-purpose-section > p {
+  margin: 0.35rem 0 1rem;
+  color: hsl(var(--muted-foreground));
+}
+.ops-purpose-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+.ops-purpose-grid > a {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 1rem;
+  padding: 0.95rem;
+  background: hsl(var(--card) / 0.7);
+  text-decoration: none;
+  transition:
+    border-color 0.18s,
+    background-color 0.18s;
+}
+.ops-purpose-grid > a:hover {
+  border-color: hsl(var(--primary) / 0.5);
+  background: hsl(var(--primary) / 0.06);
+}
+.ops-purpose-grid > a:focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 3px;
+}
+.ops-purpose-grid > a > span {
+  flex: 1;
+  min-width: 0;
+}
+.ops-purpose-grid strong {
+  display: block;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+.ops-purpose-grid small {
+  display: block;
+  margin-top: 0.25rem;
+  color: hsl(var(--muted-foreground));
+  line-height: 1.45;
+}
+.ops-purpose-grid > a > svg:last-child {
+  flex-shrink: 0;
+}
+.ops-donation-followup {
+  margin-top: 1.15rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid hsl(var(--border));
+}
+.ops-donation-followup h3 {
+  font-size: 1rem;
+  font-weight: 650;
+}
+.ops-donation-followup p {
+  margin: 0.4rem 0 0.85rem;
+  line-height: 1.55;
+}
+.ops-donation-followup .ops-button {
+  white-space: normal;
+}
+@media (max-width: 560px) {
+  .ops-giving .ops-giving-hero {
+    grid-template-columns: minmax(0, 1fr) 50px;
+    gap: 0.8rem;
+    padding: 1.25rem;
+  }
+  .ops-purpose-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ops-giving .ops-giving-hero > .jic-topic-icon {
+    width: 50px;
+    height: 50px;
+  }
+}

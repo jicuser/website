@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Award, ShieldCheck } from 'lucide-react';
 import { CERTIFICATES_ENABLED, CERTIFICATE_KINDS } from '@/lib/certificates';
 import { JourneySteps } from '@/components/services/ServiceJourney';
-import ContactForm from '@/components/sections/contact/ContactForm';
+import BuiltInForm from '@/components/sections/BuiltInForm';
 import '@/styles/services.css';
 
 const descriptions = {
@@ -68,7 +68,7 @@ export default function CertificatesGuidePage() {
         <p>
           {CERTIFICATES_ENABLED
             ? 'Choose a type to start your request. You will be asked to sign in.'
-            : 'Online certificate requests are not open yet. The office can help with these records and existing certificates.'}
+            : 'Ask the office about these records using the form below. The team will confirm which certificates can be issued.'}
         </p>
         <div className="service-directory certificate-type-grid">
           {CERTIFICATE_KINDS.map(([kind, name]) => (
@@ -141,7 +141,7 @@ export default function CertificatesGuidePage() {
           </p>
         </div>
         <div className="service-enquiry-form">
-          <ContactForm subject="Certificate enquiry" title="Certificate help" />
+          <BuiltInForm slug="certificate-request" />
         </div>
       </section>
     </div>

@@ -22,12 +22,23 @@ export default function AdultCoursesPage() {
           </p>
           {!loading && (
             <p className="mt-2">
-              <Link to="/contact">Ask the centre about adult classes</Link> or{' '}
-              <Link to="/madrassah">find pupil classes at the Madrassah</Link>.
+              Looking for children’s classes? <Link to="/madrassah">Visit the Madrassah</Link>.
             </p>
           )}
         </div>
       )}
+      <div className="mx-auto max-w-5xl px-4 pb-6">
+        <section className="rounded-2xl border border-border bg-card/80 p-4 sm:p-5">
+          <h2 className="text-xl font-semibold">Looking for a class?</h2>
+          <p className="mt-2 mb-4 text-muted-foreground">
+            Tell us what you would like to learn and when you could attend. The team will contact
+            you about availability. This does not reserve a place.
+          </p>
+          <Link className="jic-button" to="/forms/class-interest">
+            Register class interest
+          </Link>
+        </section>
+      </div>
     </section>
   );
 }

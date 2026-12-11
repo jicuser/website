@@ -4,6 +4,9 @@ import { Box, CheckCircle2, Copy, Heart, Layers3, List, Ruler, Share2, Users } f
 import { useContent } from '@/context/ContentContext';
 import { isPageVisible } from '@/lib/pageVisibility';
 import PageMetadata from '@/components/shell/PageMetadata';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
+import { PageAtmosphere } from '@/components/HeroAtmosphere';
+import { donationEnquiryPath } from '@/lib/donationEnquiries';
 import { PRAYER_SPACE_ASSETS, PRAYER_SPACE_CONFIG_KEY, readPrayerSpaceConfig } from './model';
 import usePrayerSpaceCampaign from './usePrayerSpaceCampaign';
 import usePrayerSpaceFunding from './usePrayerSpaceFunding';
@@ -315,7 +318,8 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
         <>
           <PageMetadata title={page.title} description={page.intro} image={page.heroImage} />
           <div className="ps-intro-layout ps-container">
-            <header className="ps-intro">
+            <header className="ps-intro jic-atmosphere-host">
+              <JicTopicIcon topic="worship" size={64} variant="arch" />
               <div>
                 <p className="ps-eyebrow">Jamatia Islamic Centre · Our masjid project</p>
                 <h1>
@@ -340,6 +344,7 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
                 <a href="#space-design">Hall design</a>
                 <a href="#appeal-questions">Questions</a>
               </nav>
+              <PageAtmosphere pagePath="/fund-a-prayer-space" />
             </header>
 
             <section className="ps-hero ps-hero-compact" aria-label="Our prayer hall">
@@ -680,6 +685,15 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
                     ? 'Your gift counts towards the campaign as a whole. Every prayer place remains open to everyone.'
                     : 'Donations support JIC’s charitable work. Every prayer place remains open to everyone.'}
                 </p>
+                <Link
+                  className="ps-button ps-button-outline ps-full"
+                  to={donationEnquiryPath('prayer-space-support', {
+                    amount,
+                    space: selected?.id,
+                  })}
+                >
+                  Ask about supporting this space
+                </Link>
                 <button
                   className="ps-button ps-button-outline ps-full"
                   type="button"

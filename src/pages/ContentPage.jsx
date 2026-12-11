@@ -5,6 +5,10 @@ import { supabase } from '@/lib/supabaseClient';
 import { PAGE_PLACEMENTS } from '@/lib/pageContent';
 import { programmeRegistrationPath } from '@/lib/programmeJourney';
 import { useRegisterProgrammeJourney } from '@/context/ProgrammeJourneyContext';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
+import { PageAtmosphere } from '@/components/HeroAtmosphere';
+import { programmeTopic } from '@/lib/pageTopics';
+import '@/styles/programme-pages.css';
 
 function pageImageUrl(value) {
   if (
@@ -100,9 +104,14 @@ function Page({ slug }) {
         <Link to="/">Return to the website</Link>
       </section>
     );
-  const label = { interest: 'Register interest', application: 'Apply', registration: 'Register' }[
-    page.registration
-  ];
+  const optionalEnquiry =
+    page.registration === 'enquiry' ||
+    (page.registration === 'none' && page.form?.slug === 'class-interest' && page.form.open);
+  const label = optionalEnquiry
+    ? 'Ask about this programme'
+    : { interest: 'Register interest', application: 'Apply', registration: 'Register' }[
+        page.registration
+      ];
   const registrationPath = programmeRegistrationPath(page);
   const image = pageImageUrl(page.image_url);
   return (
@@ -129,14 +138,21 @@ function Page({ slug }) {
       <Link to={page.placement}>
         ← {PAGE_PLACEMENTS.find(([path]) => path === page.placement)?.[1] || 'Back'}
       </Link>
-      <h1 className="text-2xl md:text-4xl font-semibold mt-5 mb-3">{page.title}</h1>
+      <header className="programme-topic-heading jic-atmosphere-host">
+        <div>
+          <p className="jic-page-eyebrow">Learning & community at JIC</p>
+          <h1>{page.title}</h1>
+          {page.schedule && <p className="programme-schedule">{page.schedule}</p>}
+        </div>
+        <JicTopicIcon topic={programmeTopic(page)} size={88} variant="arch" />
+        <PageAtmosphere pagePath={`/pages/${slug}`} />
+      </header>
       {isPreview && previewLink && (
         <p role="status" className="mb-4 rounded-xl border border-border p-3 text-sm">
           Preview link: {previewLink}. Open the saved website page to follow links.
         </p>
       )}
-      {page.schedule && <p className="text-primary font-medium mb-6">{page.schedule}</p>}
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className={`grid gap-6 ${image ? 'md:grid-cols-2' : 'max-w-3xl'}`}>
         {image && (
           <a href={image} target="_blank" rel="noreferrer" aria-label={`Open ${page.title} poster`}>
             <img
@@ -151,15 +167,20 @@ function Page({ slug }) {
           {label && (
             <section
               className="mt-6 rounded-2xl border border-border bg-card/80 p-5"
-              aria-label="Registration information"
+              aria-label={optionalEnquiry ? 'Programme enquiries' : 'Registration information'}
             >
               <h2 className="text-xl font-semibold">
-                {page.registration === 'interest'
-                  ? 'Register your interest'
-                  : page.registration === 'application'
-                    ? 'Application required'
-                    : 'Registration required'}
+                {optionalEnquiry
+                  ? 'Have a question about this programme?'
+                  : page.registration === 'interest'
+                    ? 'Register your interest'
+                    : page.registration === 'application'
+                      ? 'Application required'
+                      : 'Registration required'}
               </h2>
+              {optionalEnquiry && (
+                <p className="mt-2">Ask the team about suitability, sessions or taking part.</p>
+              )}
               {page.form?.open && registrationPath ? (
                 <Link
                   className="inline-flex rounded-xl bg-primary text-primary-foreground px-5 py-3 mt-3 font-semibold"
@@ -169,14 +190,18 @@ function Page({ slug }) {
                 </Link>
               ) : (
                 <p className="mt-3">
-                  {page.form?.slug
-                    ? 'Online registrations are currently closed.'
-                    : 'Online registration is not open yet.'}{' '}
+                  {optionalEnquiry
+                    ? 'This programme’s online enquiry form is currently unavailable.'
+                    : page.form?.slug
+                      ? 'Online registrations are currently closed.'
+                      : 'Online registration is not open yet.'}{' '}
                   <Link to="/contact">Contact the centre</Link> for details.
                 </p>
               )}
               <p className="text-sm mt-3">
-                Submitting a form does not confirm a place. The centre will follow up with you.
+                {optionalEnquiry
+                  ? 'This is an optional enquiry. The team will follow up about this programme.'
+                  : 'Submitting a form does not confirm a place. The centre will follow up with you.'}
               </p>
             </section>
           )}

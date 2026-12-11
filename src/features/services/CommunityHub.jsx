@@ -3,17 +3,11 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
-  Briefcase,
-  Building2,
   ChevronRight,
-  GraduationCap,
-  Heart,
-  HeartHandshake,
   Monitor,
   Radio,
   Search,
   Settings,
-  Users,
   X,
 } from 'lucide-react';
 import { useContent } from '@/context/ContentContext';
@@ -22,18 +16,12 @@ import { isPageVisible } from '@/lib/pageVisibility';
 import { getVisibleReadLearnResources } from '@/content/readLearn';
 import { filterServices, getVisibleServices } from './catalog';
 import { HUB_LAYOUT_KEY, buildHubCards, normaliseHubLayout } from './hubLayout';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
+import { PageAtmosphere } from '@/components/HeroAtmosphere';
+import { pageTopic } from '@/lib/pageTopics';
 import '@/styles/community-hub.css';
 import '@/styles/journey-design.css';
 
-const icons = {
-  book: BookOpen,
-  briefcase: Briefcase,
-  building: Building2,
-  graduation: GraduationCap,
-  heart: Heart,
-  support: HeartHandshake,
-  users: Users,
-};
 const categories = [
   ['all', 'All services'],
   ['life-events', 'Life events'],
@@ -70,14 +58,13 @@ export default function CommunityHub() {
     .map((key) => visible.find((service) => service.id === key))
     .filter(Boolean);
   const quick = [
-    ['funerals', 'Janazah support', HeartHandshake],
-    ['nikah', 'Plan a Nikah', Heart],
-    ['giving', 'Support your masjid', HeartHandshake],
+    ['funerals', 'Janazah support'],
+    ['nikah', 'Plan a Nikah'],
+    ['giving', 'Support your masjid'],
   ]
-    .map(([key, title, Icon]) => ({
+    .map(([key, title]) => ({
       service: visible.find((service) => service.id === key),
       title,
-      Icon,
     }))
     .filter((item) => item.service);
   function reset() {
@@ -88,7 +75,7 @@ export default function CommunityHub() {
 
   return (
     <section className="community-hub jic-journey" aria-labelledby={`${id}-title`}>
-      <header className="community-hub-hero jic-journey-hero">
+      <header className="community-hub-hero jic-journey-hero jic-atmosphere-host">
         <p className="jic-app-brandline jic-journey-kicker">Jamatia Islamic Centre</p>
         <h1 id={`${id}-title`}>Community Hub</h1>
         <p>Services, learning and support. Find your next step at JIC.</p>
@@ -118,12 +105,13 @@ export default function CommunityHub() {
             <Settings size={16} aria-hidden="true" /> Manage this Hub
           </Link>
         )}
+        <PageAtmosphere pagePath="/services" />
       </header>
       {layout.quickLinks && quick.length > 0 && (
         <nav className="community-hub-quick" aria-label="Quick service access">
-          {quick.map(({ service, title, Icon }) => (
+          {quick.map(({ service, title }) => (
             <Link key={service.id} to={service.to}>
-              <Icon size={21} aria-hidden="true" />
+              <JicTopicIcon topic={pageTopic(service.to) || 'community'} size={32} />
               <span>{title}</span>
               <ChevronRight size={16} aria-hidden="true" />
             </Link>
@@ -132,7 +120,11 @@ export default function CommunityHub() {
       )}
       <div className="community-hub-content">
         <h2 className="sr-only">Explore services</h2>
-        <div className="community-hub-filters jic-journey-switch" role="group" aria-label="Filter services">
+        <div
+          className="community-hub-filters jic-journey-switch"
+          role="group"
+          aria-label="Filter services"
+        >
           {categories
             .filter(([key]) => key === 'all' || cards.some((card) => card.category === key))
             .map(([key, label]) => (
@@ -172,7 +164,6 @@ export default function CommunityHub() {
           ) : (
             <div className="community-hub-grid">
               {shown.map((card) => {
-                const Icon = icons[card.icon] || BookOpen;
                 return (
                   <Link
                     key={card.id}
@@ -197,7 +188,7 @@ export default function CommunityHub() {
                     )}
                     <span className="community-hub-card-body">
                       <span className="community-hub-card-icon" aria-hidden="true">
-                        <Icon size={21} />
+                        <JicTopicIcon topic={pageTopic(card.to) || card.icon} size={32} />
                       </span>
                       <span className="community-hub-card-copy">
                         <strong>{card.title}</strong>

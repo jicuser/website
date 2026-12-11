@@ -224,9 +224,11 @@ export default function PosterWorkflow({
               <strong>Registration / form</strong>
               <p>
                 {page?.form_id
-                  ? page.registration === 'none'
-                    ? 'Form linked · public registration is off. Responses are kept.'
-                    : 'Form linked · public registration is on. Responses and actions are managed in Forms.'
+                  ? page.registration === 'enquiry'
+                    ? 'Optional programme enquiry linked. Replies are managed in Forms.'
+                    : page.registration === 'none'
+                      ? 'Form linked · public registration is off. Responses are kept.'
+                      : 'Form linked · public registration is on. Responses and actions are managed in Forms.'
                   : 'Off · no registration form linked.'}
               </p>
               {page?.form_id && can('forms') ? (

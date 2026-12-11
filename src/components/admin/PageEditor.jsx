@@ -16,6 +16,8 @@ import PageSectionsEditor from '@/components/admin/PageSectionsEditor';
 import CommunityLinksEditor from '@/components/admin/CommunityLinksEditor';
 import HeaderContentEditor from '@/components/admin/HeaderContentEditor';
 import PageNavigator from '@/components/admin/PageNavigator';
+import PageEffectPicker from '@/components/admin/PageEffectPicker';
+import { supportsPageAtmosphere } from '@/lib/pageAtmosphere';
 import HallDetailsEditor from '@/features/content/HallDetailsEditor';
 import FuneralFacilitiesEditor from '@/features/content/FuneralFacilitiesEditor';
 import NikahVenueEditor from '@/features/nikah/NikahVenueEditor';
@@ -84,15 +86,20 @@ export default function PageEditor({
     return () => window.removeEventListener('message', ready);
   }, [postPreview]);
   const previewHall = useCallback(
-    (value) => setExtraContent({ hall_details: JSON.stringify(value) }),
+    (value) => setExtraContent((current) => ({ ...current, hall_details: JSON.stringify(value) })),
     [],
   );
   const previewFuneral = useCallback(
-    (value) => setExtraContent({ funeral_facilities: JSON.stringify(value) }),
+    (value) =>
+      setExtraContent((current) => ({ ...current, funeral_facilities: JSON.stringify(value) })),
     [],
   );
   const previewNikah = useCallback(
-    (value) => setExtraContent({ nikah_venue: JSON.stringify(value) }),
+    (value) => setExtraContent((current) => ({ ...current, nikah_venue: JSON.stringify(value) })),
+    [],
+  );
+  const previewEffect = useCallback(
+    (key, value) => setExtraContent((current) => ({ ...current, [key]: value })),
     [],
   );
   useEffect(() => {
@@ -393,6 +400,14 @@ export default function PageEditor({
               </div>
             </section>
 
+            {supportsPageAtmosphere(selected) && (
+              <PageEffectPicker
+                key={`effect:${selected}`}
+                pagePath={selected}
+                onPreview={previewEffect}
+                disabled={busy || loading}
+              />
+            )}
             {selected === '/services/hall-booking' && <HallDetailsEditor onPreview={previewHall} />}
             {selected === '/funerals' && <FuneralFacilitiesEditor onPreview={previewFuneral} />}
             {selected === '/services/nikah' && <NikahVenueEditor onPreview={previewNikah} />}

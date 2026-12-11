@@ -15,6 +15,7 @@ import {
   validateFajrClubConfig,
 } from './model';
 import { DawnArt } from './FajrArt';
+import PageEffectPicker from '@/components/admin/PageEffectPicker';
 import './fajr-club.css';
 import './holiday-fajr-manager.css';
 
@@ -326,6 +327,10 @@ export default function FajrClubManager() {
               </Field>
             </div>
           </details>
+          <PageEffectPicker
+            pagePath={FAJR_CLUB_PATH}
+            disabled={loading || saving || Boolean(loadError)}
+          />
           <div className="fajr-manager-save">
             <button
               type="button"
@@ -353,7 +358,7 @@ export default function FajrClubManager() {
           <small>Welcome preview</small>
           <div className="fajr-manager-preview-summary">
             <p>Parents or guardians stay with their children.</p>
-            <p>Breakfast is for children only.</p>
+            <p>Breakfast is provided for children.</p>
           </div>
           <div className="fajr-manager-visibility">
             <strong>

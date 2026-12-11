@@ -9,6 +9,7 @@ import * as model from '../src/features/prayer-spaces/model.js';
 import * as layout from '../src/features/prayer-spaces/layout.js';
 import * as sharing from '../src/features/prayer-spaces/share.js';
 import * as giving from '../src/features/prayer-spaces/giving.js';
+import * as donationEnquiries from '../src/lib/donationEnquiries.js';
 import * as fundingPresentation from '../src/features/prayer-spaces/fundingPresentation.js';
 import * as fundingVisual from '../src/features/prayer-spaces/funding-visual.js';
 import { readPrayerSpaceFundingResponse } from '../src/features/prayer-spaces/funding.js';
@@ -82,6 +83,9 @@ function renderPage(
     },
     '@/lib/pageVisibility': { isPageVisible: (_get, path) => !hidden.includes(path) },
     '@/components/shell/PageMetadata': defaultModule(() => null),
+    '@/components/icons/JicTopicIcon': defaultModule(() => null),
+    '@/components/HeroAtmosphere': { PageAtmosphere: () => null },
+    '@/lib/donationEnquiries': donationEnquiries,
     './model': model,
     './layout': layout,
     './share': sharing,

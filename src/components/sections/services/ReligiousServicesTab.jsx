@@ -52,8 +52,10 @@ const religiousServices = [
   },
   {
     icon: <Headphones className="h-10 w-10 text-primary" />,
-    title: 'Islamic Counseling',
-    description: 'Personal spiritual guidance and counseling services by our knowledgeable Imams.',
+    title: 'Speak with the Imam',
+    description:
+      'Ask about a conversation for religious or family questions. The team will confirm availability.',
+    to: '/forms/imam-enquiry',
   },
 ];
 
@@ -85,7 +87,9 @@ const ReligiousServicesTab = () => {
                 <h3 className="text-xl font-bold mb-2">{service.title}</h3>
                 <p className="text-gray-600 dark:text-gray-300">{service.description}</p>
                 {service.to && (
-                  <span className="mt-4 font-semibold text-primary">View the service guide →</span>
+                  <span className="mt-4 font-semibold text-primary">
+                    {service.to.startsWith('/forms/') ? 'Send an enquiry' : 'View the service'} →
+                  </span>
                 )}
               </CardContent>
             </Card>
@@ -99,11 +103,7 @@ const ReligiousServicesTab = () => {
               transition={{ duration: 0.5, delay: index * 0.08 }}
             >
               {service.to ? (
-                <Link
-                  to={service.to}
-                  className="block h-full"
-                  aria-label={`Open ${service.title} guide`}
-                >
+                <Link to={service.to} className="block h-full" aria-label={`Open ${service.title}`}>
                   {card}
                 </Link>
               ) : (

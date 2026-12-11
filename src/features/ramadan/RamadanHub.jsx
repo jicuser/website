@@ -16,6 +16,8 @@ import {
 import { useContent } from '@/context/ContentContext';
 import { isPageVisible } from '@/lib/pageVisibility';
 import PageMetadata from '@/components/shell/PageMetadata';
+import { PageAtmosphere } from '@/components/HeroAtmosphere';
+import JicTopicIcon from '@/components/icons/JicTopicIcon';
 import useDisplayClock from '@/hooks/useDisplayClock';
 import { fullDate, seasonDays } from '@/lib/bookingCalendar';
 import { displayTime } from '@/lib/timetable';
@@ -101,7 +103,7 @@ export default function RamadanHub({ state }) {
         title="Ramadan at JIC"
         description="Ramadan prayer times, Iftar arrangements, a daily Qur’an reading plan and ways to give at Jamatia Islamic Centre."
       />
-      <section className="ramadan-hub-hero jic-journey-hero">
+      <section className="ramadan-hub-hero jic-journey-hero jic-atmosphere-host is-inverse">
         <div className="ramadan-hub-hero-copy">
           <p className="ramadan-hub-eyebrow jic-journey-kicker">
             <Moon size={16} aria-hidden="true" />
@@ -126,7 +128,7 @@ export default function RamadanHub({ state }) {
         </div>
         <div className="ramadan-hub-countdown">
           <span className="ramadan-hub-star" aria-hidden="true">
-            ✧
+            <JicTopicIcon topic="ramadan" size={48} className="is-inverse" />
           </span>
           <p>{season ? season.title : 'Preparing for Ramadan'}</p>
           {countdown ? (
@@ -168,6 +170,7 @@ export default function RamadanHub({ state }) {
             </>
           )}
         </div>
+        <PageAtmosphere pagePath="/ramadan" />
       </section>
       <nav className="ramadan-hub-nav jic-journey-switch" aria-label="Ramadan page">
         <a href="#ramadan-times">
@@ -454,7 +457,11 @@ export default function RamadanHub({ state }) {
           {choices.map(([kind, title]) => {
             const Icon = sponsorshipIcons[kind];
             return (
-              <Link className="ramadan-giving-card jic-journey-panel" to={RAMADAN_PATHS[kind]} key={kind}>
+              <Link
+                className="ramadan-giving-card jic-journey-panel"
+                to={RAMADAN_PATHS[kind]}
+                key={kind}
+              >
                 <Icon size={23} />
                 <h3>{title}</h3>
                 <p>

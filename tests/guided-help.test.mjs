@@ -5,9 +5,11 @@ import { PUBLIC_PAGES } from '../src/content/pageDirectory.js';
 import { programmeFeed } from '../src/features/home/programmeFeed.js';
 import { compactMenuNavigation } from '../src/lib/publicNavigation.js';
 import { PUBLIC_MENU_GROUPS } from '../src/content/nav.js';
+import { SERVICE_ENQUIRIES } from '../src/lib/serviceEnquiries.js';
 
 const known = new Set([
   ...PUBLIC_PAGES.map((page) => page.path),
+  ...SERVICE_ENQUIRIES.map((form) => `/forms/${form.slug}`),
   '/portal',
   '/donate',
   '/fundraise/new',
