@@ -553,16 +553,24 @@ html[data-theme='light'] .jic-home-route :is(.jic-rail-heading h2, .jic-upcoming
   gap: 4px;
   border-radius: 10px;
 }
-.jic-home-shortcuts .jic-home-destination:nth-child(3n + 1) { --jic-fade-x: 0%; }
-.jic-home-shortcuts .jic-home-destination:nth-child(3n) { --jic-fade-x: 100%; }
+.jic-home-shortcuts .jic-home-destination:nth-child(3n + 1) {
+  --jic-fade-x: 0%;
+}
+.jic-home-shortcuts .jic-home-destination:nth-child(3n) {
+  --jic-fade-x: 100%;
+}
 .jic-home-shortcuts .jic-home-destination-arrow {
   display: none;
 }
 .jic-home-shortcuts .jic-home-destination-icon {
-  flex-basis: 20px;
-  width: 20px;
-  height: 20px;
+  flex-basis: 24px;
+  width: 24px;
+  height: 24px;
   background: transparent;
+}
+.jic-home-shortcuts .jic-home-destination-icon > svg {
+  width: 24px;
+  height: 24px;
 }
 .jic-home-shortcuts .jic-home-destination-copy strong {
   font-size: 13px;
@@ -754,9 +762,9 @@ html[data-theme='light'] .jic-home-route :is(.jic-rail-heading h2, .jic-upcoming
     border-radius: 12px;
   }
   .jic-home-shortcuts .jic-home-destination-icon {
-    flex-basis: 20px;
-    width: 20px;
-    height: 20px;
+    flex-basis: 24px;
+    width: 24px;
+    height: 24px;
   }
   .jic-home-shortcuts .jic-home-destination-copy strong {
     font-size: 12px;
@@ -788,6 +796,20 @@ html[data-theme='light'] .jic-home-route :is(.jic-rail-heading h2, .jic-upcoming
   .jic-home-content {
     row-gap: 24px;
     padding-block: 24px;
+  }
+}
+/* Give longer destination names room on the smallest phones without shrinking the type. */
+@media (max-width: 359px) {
+  .jic-premium-home:not(.jic-app-home) .jic-home-shortcuts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .jic-premium-home:not(.jic-app-home) .jic-home-shortcuts .jic-home-destination {
+    flex-direction: row;
+    justify-content: flex-start;
+    min-height: 48px;
+    padding: 6px;
+    gap: 5px;
+    text-align: left;
   }
 }
 /* A softer photographic veil behind text; no separate heavy panel fills. */

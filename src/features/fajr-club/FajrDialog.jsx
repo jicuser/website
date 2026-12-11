@@ -32,7 +32,7 @@ export default function FajrDialog({ titleId, children, onClose, className = '' 
           aria-label="Close dialog"
           onClick={onClose}
         >
-          <X size={22} />
+          <X size={22} aria-hidden="true" />
         </button>
         {children}
       </div>

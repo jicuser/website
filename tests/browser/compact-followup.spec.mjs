@@ -42,7 +42,7 @@ test('Hub has one service chooser and a uniform search surface', async ({ page }
     'href',
     '/worship',
   );
-  await expect(resources.getByText('Use online', { exact: true })).toBeVisible();
+  await expect(resources.getByRole('link')).toHaveCount(1);
   await expect(page.locator('.community-hub-card[href="/worship"]')).toHaveCount(0);
   await expect(page.locator('.guidance-panel')).toHaveCount(0);
   await expect(page.getByText('Find your place in the community', { exact: true })).toHaveCount(0);

@@ -178,7 +178,12 @@ test('the invitation URL opens the designed poster with a download and share act
   const state = await attendanceFixture(page, { signedIn: false });
   await page.goto('/fajr-club/invite');
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('img')).toHaveAttribute('src', '/social/fajr-club-invite.svg');
+  const poster = dialog.getByRole('img', {
+    name: 'Rijāl ul-Fajr. Men of Fajr. Join us for Fajr at Jamatia Islamic Centre.',
+    exact: true,
+  });
+  await expect(poster).toHaveAttribute('src', '/social/fajr-club-invite.svg');
+  await expect(dialog.getByRole('img')).toHaveCount(1);
   await expect(dialog.getByRole('link', { name: 'Download', exact: true })).toHaveAttribute(
     'href',
     '/social/fajr-club-invite.png',

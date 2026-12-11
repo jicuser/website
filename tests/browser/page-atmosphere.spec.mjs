@@ -27,8 +27,8 @@ test('visitor can pause and hide decoration, and the choice survives a reload', 
   await expect(layer).toHaveCount(0);
   await page.getByRole('button', { name: 'Show background effects', exact: true }).click();
   await expect(layer).toHaveAttribute('data-animated', 'false');
-  await page.getByRole('link', { name: 'See holiday dates', exact: true }).click();
-  await expect(page).toHaveURL('/fajr-club#fajr-mornings');
+  await page.getByRole('link', { name: 'Join us', exact: true }).click();
+  await expect(page).toHaveURL('/forms/fajr-club-registration');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
     true,
   );

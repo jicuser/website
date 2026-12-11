@@ -2,10 +2,13 @@ import { test, expect } from '@playwright/test';
 
 function contrast(foreground, background) {
   const luminance = (colour) => {
-    const channels = colour.match(/[\d.]+/g).slice(0, 3).map((value) => {
-      const unit = Number(value) / 255;
-      return unit <= 0.04045 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
-    });
+    const channels = colour
+      .match(/[\d.]+/g)
+      .slice(0, 3)
+      .map((value) => {
+        const unit = Number(value) / 255;
+        return unit <= 0.04045 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
+      });
     return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
   };
   const [lighter, darker] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
@@ -68,7 +71,7 @@ test('project navigation has one overview and Giving has its own location', asyn
   await expect(breadcrumb).toContainText('Giving');
   await expect(breadcrumb).not.toContainText('Our Masjid Project');
   await expect(page.locator('.ops-giving-hero .ops-actions a')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Choose your donation' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'General donation', exact: true })).toBeVisible();
   await page.goto('/projects');
   const tabs = page.locator('.jic-unified-subnav');
   await expect(tabs.locator('a[href="/projects/masjid-extension"]')).toHaveCount(0);
@@ -121,7 +124,7 @@ test('saved home card photos retain their dark overlay and readable text', async
   );
   await page.goto('/');
   const community = page.getByRole('navigation', { name: 'More from JIC' });
-  await expect(community.getByRole('link')).toHaveCount(4);
+  await expect(community.getByRole('link')).toHaveCount(3);
   const card = community.locator('.jic-home-destination.has-image');
   await expect(card).toBeVisible();
   await expect(card).toHaveAttribute('href', '/projects');

@@ -130,7 +130,7 @@ test('portal access is in the menu, Read & Learn keeps reading links, and volunt
   ).toHaveAttribute('href', '/portal');
   await page.locator('#jic-site-menu .jic-menu-shortcuts a[href="/worship"]').click();
   await expect(page).toHaveURL('/worship');
-  await expect(page.getByRole('heading', { name: 'Read & Learn', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Read & learn', exact: true })).toBeVisible();
   await expect(page.locator('.worship-compact-resources a[href="/worship/quran"]')).toBeVisible();
   await page.goto('/get-involved/volunteer#enquire');
   await expect(

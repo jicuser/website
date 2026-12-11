@@ -127,7 +127,7 @@ test('home shortcuts fit small phones and the prayer card opens the timetable', 
         tapTargets: links.every((link) => link.getBoundingClientRect().height >= 44),
       };
     });
-    expect(servicePositions.firstLinks).toEqual(['/funerals', '/services/nikah']);
+    expect(servicePositions.firstLinks).toEqual(['/radio', '/donate']);
     expect(
       servicePositions.servicesAfterPrayer,
       'Today’s Salah leads directly into the service shortcuts',
@@ -151,8 +151,10 @@ test('home shortcuts fit small phones and the prayer card opens the timetable', 
   }
   await page
     .locator('.jic-home-shortcuts')
-    .getByRole('link', { name: /Janazah/ })
+    .getByRole('link', { name: 'Community Hub', exact: true })
     .click();
+  await expect(page).toHaveURL('/services');
+  await page.locator('.community-hub-card[href="/funerals"]').click();
   await expect(page).toHaveURL('/funerals');
 });
 
@@ -191,9 +193,17 @@ test('desktop timetable keeps both time rows and the next prayer together', asyn
   }
 });
 
-test('Nikah and Salah alert setup open the intended public pages', async ({ page }) => {
+test('Nikah through the Hub and Salah alert setup open the intended public pages', async ({
+  page,
+}) => {
   await setup(page);
-  await page.locator('.jic-home-shortcuts').getByRole('link', { name: /Nikah/ }).click();
+  await page
+    .locator('.jic-home-shortcuts')
+    .getByRole('link', { name: 'Community Hub', exact: true })
+    .click();
+  await expect(page).toHaveURL('/services');
+  await page.getByRole('searchbox', { name: 'Search services' }).fill('Nikah');
+  await page.locator('.community-hub-results a[href="/services/nikah"]').click();
   await expect(page).toHaveURL('/services/nikah');
   await page.goto('/');
   await page

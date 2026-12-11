@@ -96,6 +96,10 @@ test('service pages offer their specific enquiry instead of losing the visitor i
   ];
   for (const [path, label, slug] of destinations) {
     await page.goto(path);
+    if (path === '/education/courses') {
+      await expect(page.locator('a[href="/forms/class-interest"]')).toBeHidden();
+      await page.getByText('Other class enquiries', { exact: true }).click();
+    }
     const section =
       path === '/services/support' ||
       path === '/services/marriage-family' ||

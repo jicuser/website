@@ -242,7 +242,9 @@ async function openFixture(
     await page.goto(destination);
     await expect(page.getByRole('list', { name: 'Account names' })).toBeVisible();
   } else
-    await expect(page.getByRole('heading', { name: 'My JIC account', exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'My JIC', level: 1, exact: true }),
+    ).toBeVisible();
   return { writes, reads, errors, records, controls };
 }
 
@@ -535,7 +537,7 @@ test('member section settings remove navigation and block direct forms, plans an
     'page',
   );
   await expect(home.getByRole('button', { name: 'My plans', exact: true })).toHaveCount(0);
-  await expect(home.getByRole('button', { name: 'Taking part', exact: true })).toHaveCount(0);
+  await expect(home.getByRole('button', { name: 'Activities', exact: true })).toHaveCount(0);
   await expect(home.getByRole('navigation', { name: 'Personal plans', exact: true })).toHaveCount(
     0,
   );

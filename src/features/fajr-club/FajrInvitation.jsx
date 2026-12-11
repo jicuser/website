@@ -66,7 +66,7 @@ export default function FajrInvitation({ onClose }) {
       />
       <div className="fajr-invite-actions">
         <button className="fajr-button" type="button" disabled={busy} onClick={share}>
-          <Share2 size={17} />
+          <Share2 size={17} aria-hidden="true" />
           {busy ? 'Preparing…' : 'Share invitation'}
         </button>
         <a
@@ -74,11 +74,11 @@ export default function FajrInvitation({ onClose }) {
           href={posterPath}
           download="jic-fajr-invitation.png"
         >
-          <Download size={17} />
+          <Download size={17} aria-hidden="true" />
           Download
         </a>
         <button className="fajr-text-button" type="button" onClick={copy}>
-          <LinkIcon size={17} />
+          <LinkIcon size={17} aria-hidden="true" />
           Copy link
         </button>
       </div>

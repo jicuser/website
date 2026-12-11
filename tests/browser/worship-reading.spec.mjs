@@ -59,7 +59,7 @@ test('readers expose real adhkar, Janazah recitations and the canonical prayer-t
 }) => {
   await publicSite(page);
   await page.goto('/worship');
-  await expect(page.getByRole('heading', { name: 'Read & Learn', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Read & learn', exact: true })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Read online' }).getByRole('link')).toHaveCount(
     2,
   );
