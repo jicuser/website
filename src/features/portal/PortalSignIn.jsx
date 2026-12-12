@@ -14,6 +14,7 @@ import {
 export default function PortalSignIn({ auth, returnTo = '', initialMode = 'password' }) {
   const [mode, setMode] = useState(initialMode === 'create' ? 'create' : 'password');
   const [email, setEmail] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -28,6 +29,7 @@ export default function PortalSignIn({ auth, returnTo = '', initialMode = 'passw
   }, [wait, mode]);
   const changeMode = (value) => {
     setMode(value);
+    setShowPassword(false);
     setError('');
     setNotice('');
   };
@@ -88,24 +90,6 @@ export default function PortalSignIn({ auth, returnTo = '', initialMode = 'passw
   }
   return (
     <section className="portal-signin workspace-card" aria-labelledby="portal-signin-title">
-      <div className="portal-account-choices" role="group" aria-label="Account options">
-        <button
-          type="button"
-          disabled={busy || auth.loading}
-          aria-pressed={mode !== 'create'}
-          onClick={() => changeMode('password')}
-        >
-          {mode === 'create' ? 'Back to sign in' : 'Existing account'}
-        </button>
-        <button
-          type="button"
-          disabled={busy || auth.loading}
-          aria-pressed={mode === 'create'}
-          onClick={() => changeMode('create')}
-        >
-          Request account
-        </button>
-      </div>
       <h2 id="portal-signin-title">{mode === 'create' ? 'Request a JIC account' : 'Sign in'}</h2>
       {mode !== 'password' && (
         <p>
@@ -154,10 +138,26 @@ export default function PortalSignIn({ auth, returnTo = '', initialMode = 'passw
               />
             </label>
             {mode === 'password' && (
-              <label className="workspace-field">
-                <span>Password</span>
-                <input name="password" type="password" autoComplete="current-password" required />
-              </label>
+              <div className="workspace-field">
+                <label htmlFor="portal-password">Password</label>
+                <div className="portal-password-field">
+                  <input
+                    id="portal-password"
+                    name="password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    aria-controls="portal-password"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword((value) => !value)}
+                  >
+                    {showPassword ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+              </div>
             )}
             <button type="submit" disabled={busy || (mode === 'email' && wait > 0)}>
               {busy
@@ -183,9 +183,13 @@ export default function PortalSignIn({ auth, returnTo = '', initialMode = 'passw
       )}
       <div className="portal-signin-help">
         {mode === 'password' && <Link to="/account/recovery">Forgot password?</Link>}
-        <Link to="/account/request" state={{ email }}>
-          Account help
-        </Link>
+        <button
+          type="button"
+          disabled={busy || auth.loading}
+          onClick={() => changeMode(mode === 'create' ? 'password' : 'create')}
+        >
+          {mode === 'create' ? 'Back to sign in' : 'Request an account'}
+        </button>
       </div>
       {mode === 'create' && (
         <p className="workspace-meta">

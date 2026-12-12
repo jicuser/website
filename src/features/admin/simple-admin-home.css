@@ -62,7 +62,7 @@
   margin: 0;
 }
 .admin-review-queue {
-  margin-top: 20px;
+  margin-block: 0 16px;
   background: var(--jic-surface);
   border: 1px solid var(--jic-border);
   border-radius: 12px;

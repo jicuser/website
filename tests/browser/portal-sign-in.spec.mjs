@@ -218,13 +218,18 @@ for (const width of [320, 390]) {
     const bounds = await signIn.boundingBox();
     expect(bounds.height).toBeLessThan(670);
     expect((await help.boundingBox()).y).toBeGreaterThan(bounds.y + bounds.height);
-    const createChoice = signIn
-      .getByRole('group', { name: 'Account options', exact: true })
-      .getByRole('button', { name: 'Request account', exact: true });
+    const createChoice = signIn.getByRole('button', { name: 'Request an account', exact: true });
     await expect(createChoice).toBeVisible();
-    expect((await createChoice.boundingBox()).y).toBeLessThan(
-      (await signIn.getByLabel('Email address', { exact: true }).boundingBox()).y,
+    expect((await createChoice.boundingBox()).y).toBeGreaterThan(
+      (await signIn.getByRole('button', { name: 'Sign in', exact: true }).boundingBox()).y,
     );
+    const passwordInput = signIn.getByLabel('Password', { exact: true });
+    await passwordInput.fill('synthetic password');
+    await signIn.getByRole('button', { name: 'Show password', exact: true }).click();
+    await expect(passwordInput).toHaveAttribute('type', 'text');
+    await signIn.getByRole('button', { name: 'Hide password', exact: true }).click();
+    await expect(passwordInput).toHaveAttribute('type', 'password');
+    await expect(passwordInput).toHaveValue('synthetic password');
     const controlHeights = await signIn
       .locator('button, input, .portal-signin-help a')
       .evaluateAll((controls) => controls.map((control) => control.getBoundingClientRect().height));
@@ -253,7 +258,7 @@ for (const width of [320, 390]) {
         document.documentElement.dataset.theme = mode;
         document.documentElement.classList.toggle('dark', mode === 'dark');
       }, theme);
-      await page.getByRole('button', { name: 'Request account', exact: true }).click();
+      await page.getByRole('button', { name: 'Request an account', exact: true }).click();
       await expect(
         page.getByRole('heading', { name: 'Request a JIC account', exact: true }),
       ).toBeVisible();

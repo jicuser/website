@@ -271,6 +271,11 @@ export default function AccountSetupPage() {
             )}
           </>
         )}
+        {!checking && !saved && !account && error && (
+          <Link className="admin-login-back" to="/contact">
+            Contact JIC for a new setup link
+          </Link>
+        )}
         {!checking && !saved && !account && !awaitingInvitation && (
           <Link className="admin-login-back" to="/portal">
             Student and guardian sign in

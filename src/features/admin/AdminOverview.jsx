@@ -130,6 +130,57 @@ export default function AdminOverview({ onChoose, icons, sections = ADMIN_SECTIO
           </label>
         )}
       </section>
+      {queues.length > 0 && !searching && !openedArea && (
+        <details className="admin-review-queue">
+          <summary>
+            <span>Needs attention</span>
+            <strong>
+              {result.busy
+                ? 'Checking…'
+                : unavailable
+                  ? 'Check totals'
+                  : waiting
+                    ? `${waiting} to review`
+                    : 'Up to date'}
+            </strong>
+            <ChevronDown size={17} aria-hidden="true" />
+          </summary>
+          <div className="admin-review-content" aria-busy={result.busy}>
+            <div className="admin-review-list">
+              {queues.map((item) => (
+                <button
+                  type="button"
+                  key={item.id}
+                  aria-label={`${item.action}: ${result.busy ? 'checking total' : item.failed || item.value == null ? 'total unavailable' : `${item.value.toLocaleString('en-GB')} ${item.name.toLowerCase()}`}`}
+                  onClick={() => onChoose(item.id, { view: item.view })}
+                >
+                  <span>{item.name}</span>
+                  <strong>
+                    {result.busy
+                      ? 'Checking…'
+                      : item.failed || item.value == null
+                        ? 'Unavailable'
+                        : item.value.toLocaleString('en-GB')}
+                  </strong>
+                  <ChevronRight size={16} aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+            {unavailable && (
+              <p role="status">Some totals could not be loaded. You can still open each area.</p>
+            )}
+            <button
+              className="admin-overview-refresh"
+              type="button"
+              disabled={result.busy}
+              onClick={() => setRevision((value) => value + 1)}
+            >
+              <RefreshCw size={15} aria-hidden="true" />
+              {result.busy ? 'Refreshing…' : 'Refresh totals'}
+            </button>
+          </div>
+        </details>
+      )}
       <section className="admin-tools" aria-label="Admin tools">
         {searching && (
           <p className="admin-search-result" id="admin-task-search-result" role="status">
@@ -201,57 +252,6 @@ export default function AdminOverview({ onChoose, icons, sections = ADMIN_SECTIO
           </div>
         )}
       </section>
-      {queues.length > 0 && !searching && !openedArea && (
-        <details className="admin-review-queue">
-          <summary>
-            <span>Needs attention</span>
-            <strong>
-              {result.busy
-                ? 'Checking…'
-                : unavailable
-                  ? 'Check totals'
-                  : waiting
-                    ? `${waiting} to review`
-                    : 'Up to date'}
-            </strong>
-            <ChevronDown size={17} aria-hidden="true" />
-          </summary>
-          <div className="admin-review-content" aria-busy={result.busy}>
-            <div className="admin-review-list">
-              {queues.map((item) => (
-                <button
-                  type="button"
-                  key={item.id}
-                  aria-label={`${item.action}: ${result.busy ? 'checking total' : item.failed || item.value == null ? 'total unavailable' : `${item.value.toLocaleString('en-GB')} ${item.name.toLowerCase()}`}`}
-                  onClick={() => onChoose(item.id, { view: item.view })}
-                >
-                  <span>{item.name}</span>
-                  <strong>
-                    {result.busy
-                      ? 'Checking…'
-                      : item.failed || item.value == null
-                        ? 'Unavailable'
-                        : item.value.toLocaleString('en-GB')}
-                  </strong>
-                  <ChevronRight size={16} aria-hidden="true" />
-                </button>
-              ))}
-            </div>
-            {unavailable && (
-              <p role="status">Some totals could not be loaded. You can still open each area.</p>
-            )}
-            <button
-              className="admin-overview-refresh"
-              type="button"
-              disabled={result.busy}
-              onClick={() => setRevision((value) => value + 1)}
-            >
-              <RefreshCw size={15} aria-hidden="true" />
-              {result.busy ? 'Refreshing…' : 'Refresh totals'}
-            </button>
-          </div>
-        </details>
-      )}
     </div>
   );
 }

@@ -38,10 +38,16 @@ export default function AccountRecoveryPage() {
       <section className="admin-login-card jic-popup-surface" aria-labelledby="recovery-title">
         <h1 id="recovery-title">Reset your password</h1>
         {sent ? (
-          <p role="status">
-            If an account matches that email address, you will receive a password reset link. Check
-            your inbox and spam folder.
-          </p>
+          <>
+            <p role="status">
+              If an account matches that email address, you will receive a password reset link.
+              Check your inbox and spam folder, and use the newest link.
+            </p>
+            <p>
+              Still no email? <Link to="/contact">Contact the JIC office</Link>. If you’ve just
+              requested an account, wait for the team to approve it and send your setup link.
+            </p>
+          </>
         ) : (
           <form className="admin-login-form" onSubmit={submit}>
             <p>Enter the email address used for your account.</p>

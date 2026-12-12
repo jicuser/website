@@ -25,6 +25,9 @@ test('admin overview searches available tasks and mobile switching opens the cho
   const evidence = await openAdmin(page, { section: 'dashboard' });
   await expect(page.locator('.admin-review-queue > summary')).toContainText('Needs attention');
   await expect(page.locator('.admin-review-queue')).not.toHaveAttribute('open');
+  expect((await page.locator('.admin-review-queue').boundingBox()).y).toBeLessThan(
+    (await page.getByRole('region', { name: 'Admin tools' }).boundingBox()).y,
+  );
   await expect(
     page.locator('.admin-management-shortcuts, .admin-common-tasks, .admin-work-summary'),
   ).toHaveCount(0);
