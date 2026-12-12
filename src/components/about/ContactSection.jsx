@@ -1,11 +1,15 @@
 import React, { lazy } from 'react';
 import { ExternalLink, Mail, Phone } from 'lucide-react';
+import WhatsAppIcon from '@/components/icons/WhatsAppIcon';
+import useCommunityLink from '@/hooks/useCommunityLink';
 import AboutDetails from './AboutDetails';
 import { SITE } from '@/content/site';
 
-const ContactFormSection = lazy(() => import('@/components/sections/contact/ContactFormSection'));
+const ContactForm = lazy(() => import('@/components/sections/contact/ContactForm'));
+const MapSection = lazy(() => import('@/components/sections/contact/MapSection'));
 
 export default function ContactSection() {
+  const whatsapp = useCommunityLink();
   const query = encodeURIComponent(`${SITE.name}, ${SITE.address.line1}, ${SITE.address.line2}`);
   return (
     <>
@@ -34,10 +38,17 @@ export default function ContactSection() {
           >
             Directions <ExternalLink size={15} aria-hidden="true" />
           </a>
+          <a href={whatsapp}>
+            <WhatsAppIcon size={17} aria-hidden="true" />
+            Join WhatsApp Community
+          </a>
         </div>
       </div>
-      <AboutDetails label="Send an enquiry · Map" anchors={['contact', 'map']}>
-        <ContactFormSection />
+      <AboutDetails label="Send an enquiry" anchors={['contact']}>
+        <ContactForm showContactLinks={false} />
+      </AboutDetails>
+      <AboutDetails label="Show map" anchors={['map']}>
+        <MapSection compact />
       </AboutDetails>
     </>
   );

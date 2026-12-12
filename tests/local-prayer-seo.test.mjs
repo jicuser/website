@@ -62,3 +62,25 @@ test('site search can find the prayer page using local names and Salah terms', (
       query,
     );
 });
+
+test('search surfaces the right public service for everyday form enquiries', () => {
+  for (const [query, path] of [
+    ['Hall hire form?', '/services/hall-booking'],
+    ['Nikkah enquiry', '/services/nikah'],
+    ['Madrasa admission', '/madrassah'],
+    ['Janaazah support', '/funerals'],
+    ['Contact form', '/contact'],
+  ]) {
+    assert.equal(searchPages(query)[0]?.path, path, query);
+  }
+  assert.equal(searchPages('???').length, 0);
+});
+
+test('public enquiry landing pages have local search titles', () => {
+  for (const path of ['/services/nikah', '/services/hall-booking', '/funerals', '/madrassah']) {
+    const meta = pageMetadata(path);
+    assert.match(meta.title, /Birmingham|Sparkhill/);
+    assert.equal(meta.noindex, false);
+    assert.equal(meta.url, 'https://www.jicmasjid.org' + path);
+  }
+});

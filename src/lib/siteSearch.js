@@ -11,12 +11,19 @@ const aliases = {
     'rijal ul fajir fajr club fajar dawn morning family holiday parents children breakfast congregation',
   '/ramadan': 'ramadhan fasting iftar suhoor sehri prayer timetable quran reading plan taraweeh',
   '/fund-a-prayer-space': 'prayer space sponsor sponsorship appeal hall floor plan glass funding',
-  '/madrassah': 'madrasah madrasa school children education',
+  '/madrassah': 'madrasah madrasa school children education admission enrol register apply form',
+  '/services/hall-booking':
+    'book hall hire booking availability application enquiry inquiry form venue function room',
+  '/services/nikah':
+    'nikkah nikahs nikaah marriage wedding ceremony book booking application enquiry inquiry form',
+  '/funerals': 'janazah janaza janaazah funeral bereavement burial help support',
+  '/get-involved/volunteer': 'volunteer volunteering application sign up register form',
   '/worship': 'read learn online reading tools resources quran koran duas adhkar arabic practice',
   '/learning/arabic':
     'learn arabic fusha classical grammar word sentence builder playground vocabulary pronouns ownership vowels endings prefixes roots practice practise العربية تعلم الفصحى',
   '/youth/itikaf': 'itikaf itikaaf itikaph ramadan',
-  '/contact': 'address map directions visit phone email parking',
+  '/contact':
+    'address map directions visit phone email parking contact enquiry inquiry message form',
   '/projects/how-to-support': 'donate donation sadaqah charity building appeal',
   '/radio': 'listen audio live radio stream',
   '/social-media': 'social media facebook instagram youtube tiktok twitter x videos livestream',
@@ -64,7 +71,9 @@ const normalise = (value) =>
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
-    .replace(/[’'‘]/g, '');
+    .replace(/[’'‘]/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
 
 /** Search only known public destinations. Queries are text, never SQL or regular expressions. */
 export function searchPages(query, entries = SEARCH_PAGES) {
@@ -73,6 +82,7 @@ export function searchPages(query, entries = SEARCH_PAGES) {
   return entries
     .map((entry) => {
       const title = normalise(entry.title);
+      const titleWords = title.split(' ');
       const haystack = normalise(
         [entry.title, entry.section, entry.description, entry.keywords, aliases[entry.path]].join(
           ' ',
@@ -81,7 +91,7 @@ export function searchPages(query, entries = SEARCH_PAGES) {
       return {
         ...entry,
         score: words.every((word) => haystack.includes(word))
-          ? words.reduce((score, word) => score + (title.includes(word) ? 4 : 1), 0)
+          ? words.reduce((score, word) => score + (titleWords.includes(word) ? 7 : title.includes(word) ? 3 : 1), 0)
           : 0,
       };
     })
