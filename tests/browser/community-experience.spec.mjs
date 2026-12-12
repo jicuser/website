@@ -66,22 +66,33 @@ test('the Hub groups seven service areas and keeps online resources separate', a
   );
 });
 
-test('hidden services are absent from compact homepage links', async ({ page }) => {
+test('home shortcuts respect published visibility without hiding other destinations', async ({
+  page,
+}) => {
   await page.addInitScript(() => sessionStorage.setItem('jic-salawat-shown', '1'));
+  let fajrVisible = true;
   await page.route('**/preview-api/**', (route) =>
     route.fulfill({
       contentType: 'application/json',
       body: route.request().url().includes('/page_content')
         ? JSON.stringify([
-            { content_key: 'page-visibility:/services/hall-booking', content_value: 'false' },
+            { content_key: 'page-visibility:/fajr-club', content_value: String(fajrVisible) },
           ])
         : '[]',
     }),
   );
   await page.goto('/');
-  await expect(page.locator('.jic-home-shortcuts')).toBeVisible();
-  await expect(page.locator('.jic-home-shortcuts a[href="/services/hall-booking"]')).toHaveCount(0);
-  await expect(
-    page.getByText('Does a hall enquiry confirm my booking?', { exact: true }),
-  ).toHaveCount(0);
+  const shortcuts = page.getByRole('navigation', { name: 'Services and learning' });
+  await expect(shortcuts.getByRole('link')).toHaveCount(6);
+  await expect(shortcuts.locator('a[href="/fajr-club"]')).toBeVisible();
+
+  fajrVisible = false;
+  await page.reload();
+  await expect(shortcuts.getByRole('link')).toHaveCount(5);
+  await expect(shortcuts.locator('a[href="/fajr-club"]')).toHaveCount(0);
+  expect(
+    await shortcuts
+      .getByRole('link')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href'))),
+  ).toEqual(['/radio', '/donate', '/education', '/services', '/portal']);
 });
