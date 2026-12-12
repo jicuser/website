@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   UserPlus,
 } from 'lucide-react';
+import { ACCOUNT_EMAIL_ENABLED } from '@/features/account/emailDelivery';
 import AccessChecklist from './AccessChecklist';
 import AccountSetupLink from './AccountSetupLink';
 import { PERMISSIONS, STAFF_KINDS } from '../../../supabase/functions/_shared/access.js';
@@ -74,7 +75,8 @@ export default function AccountRequests({
       : selected
         ? drafts[selected.id] || EMPTY_ACCESS
         : EMPTY_ACCESS);
-  const delivery = selected ? deliveries[selected.id] || 'manual_link' : 'manual_link';
+  const delivery =
+    ACCOUNT_EMAIL_ENABLED && selected ? deliveries[selected.id] || 'manual_link' : 'manual_link';
   const labels = PERMISSIONS.filter(([id]) => value.permissions.includes(id)).map(
     ([, label]) => label,
   );
@@ -458,41 +460,44 @@ export default function AccountRequests({
                   />
                 </details>
               )}
-              {!setup && !needsSetup && selected.account_exists !== true && (
-                <fieldset className="account-request-delivery-options" disabled={Boolean(busy)}>
-                  <legend>How should they finish setup?</legend>
-                  <label>
-                    <input
-                      type="radio"
-                      name={`delivery-${selected.id}`}
-                      value="manual_link"
-                      checked={delivery === 'manual_link'}
-                      onChange={() =>
-                        setDeliveries((current) => ({ ...current, [selected.id]: 'manual_link' }))
-                      }
-                    />
-                    <span>
-                      <strong>One-time setup link</strong>
-                      <small>Copy a private link to share directly.</small>
-                    </span>
-                  </label>
-                  <label>
-                    <input
-                      type="radio"
-                      name={`delivery-${selected.id}`}
-                      value="email"
-                      checked={delivery === 'email'}
-                      onChange={() =>
-                        setDeliveries((current) => ({ ...current, [selected.id]: 'email' }))
-                      }
-                    />
-                    <span>
-                      <strong>Email invitation</strong>
-                      <small>Request an invitation through the email service.</small>
-                    </span>
-                  </label>
-                </fieldset>
-              )}
+              {ACCOUNT_EMAIL_ENABLED &&
+                !setup &&
+                !needsSetup &&
+                selected.account_exists !== true && (
+                  <fieldset className="account-request-delivery-options" disabled={Boolean(busy)}>
+                    <legend>How should they finish setup?</legend>
+                    <label>
+                      <input
+                        type="radio"
+                        name={`delivery-${selected.id}`}
+                        value="manual_link"
+                        checked={delivery === 'manual_link'}
+                        onChange={() =>
+                          setDeliveries((current) => ({ ...current, [selected.id]: 'manual_link' }))
+                        }
+                      />
+                      <span>
+                        <strong>One-time setup link</strong>
+                        <small>Copy a private link to share directly.</small>
+                      </span>
+                    </label>
+                    <label>
+                      <input
+                        type="radio"
+                        name={`delivery-${selected.id}`}
+                        value="email"
+                        checked={delivery === 'email'}
+                        onChange={() =>
+                          setDeliveries((current) => ({ ...current, [selected.id]: 'email' }))
+                        }
+                      />
+                      <span>
+                        <strong>Email invitation</strong>
+                        <small>Request an invitation through the email service.</small>
+                      </span>
+                    </label>
+                  </fieldset>
+                )}
               <p className="account-request-delivery">
                 {needsSetup
                   ? linkState?.canGenerate

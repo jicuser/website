@@ -173,39 +173,18 @@
   border: 1px solid var(--jic-border);
   border-radius: 10px;
 }
-.portal-account-choices {
+.portal-password-field {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  margin-bottom: 16px;
-  border: 1px solid var(--jic-border);
-  border-radius: 12px;
-  background: var(--jic-bg-secondary);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
 }
-.jic-member-portal .portal-account-choices button {
+.portal-password-field input {
   min-width: 0;
-  min-height: 44px;
-  padding: 8px 6px;
-  border: 0;
-  border-radius: 8px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  line-height: 1.4;
-  background: transparent;
 }
-/* Keep the chosen account path distinct from the shared workspace glass controls. */
-html[data-theme]
-  .jic-member-portal
-  .portal-signin
-  .portal-account-choices
-  > button[aria-pressed='true'] {
-  color: #081222;
-  background: var(--jic-action);
-  box-shadow:
-    inset 0 0 0 1px #805b21,
-    inset 0 -3px #805b21;
-  font-weight: 700;
+.portal-password-field > button {
+  min-height: 44px;
+  min-width: 52px;
+  padding-inline: 8px;
 }
 .portal-signin-feedback {
   margin-top: 16px;
@@ -240,7 +219,14 @@ html[data-theme]
   margin-top: 8px;
   font-size: 0.8125rem;
 }
-.portal-signin-help a {
+.portal-signin-help > button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+}
+.portal-signin-help :is(a, button) {
   display: inline-flex;
   align-items: center;
   min-height: 44px;

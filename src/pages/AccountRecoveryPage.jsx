@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
 import { withRequestTimeout } from '@/lib/requestTimeout';
+import { ACCOUNT_EMAIL_ENABLED } from '@/features/account/emailDelivery';
 import { accountReturnUrl } from '@/features/account/config';
 
 export default function AccountRecoveryPage() {
@@ -12,7 +13,7 @@ export default function AccountRecoveryPage() {
 
   async function submit(event) {
     event.preventDefault();
-    if (busy || sent) return;
+    if (!ACCOUNT_EMAIL_ENABLED || busy || sent) return;
     setBusy(true);
     setError('');
     try {
@@ -37,11 +38,31 @@ export default function AccountRecoveryPage() {
     <main className="admin-login-page">
       <section className="admin-login-card jic-popup-surface" aria-labelledby="recovery-title">
         <h1 id="recovery-title">Reset your password</h1>
-        {sent ? (
-          <p role="status">
-            If an account matches that email address, you will receive a password reset link. Check
-            your inbox and spam folder.
-          </p>
+        {!ACCOUNT_EMAIL_ENABLED ? (
+          <div>
+            <p>
+              Password reset emails aren’t available. Contact the JIC office for help getting back
+              into your account.
+            </p>
+            <Link to="/contact" className="admin-login-back">
+              Contact the JIC office
+            </Link>
+            <p>
+              If you’ve only just requested an account, wait for the JIC team to review it. You
+              don’t need to send another request.
+            </p>
+          </div>
+        ) : sent ? (
+          <>
+            <p role="status">
+              If an account matches that email address, you will receive a password reset link.
+              Check your inbox and spam folder, and use the newest link.
+            </p>
+            <p>
+              Still no email? <Link to="/contact">Contact the JIC office</Link>. If you’ve just
+              requested an account, wait for the team to approve it and send your setup link.
+            </p>
+          </>
         ) : (
           <form className="admin-login-form" onSubmit={submit}>
             <p>Enter the email address used for your account.</p>
