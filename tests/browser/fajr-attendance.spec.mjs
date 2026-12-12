@@ -161,6 +161,56 @@ test('an expired scan shows recovery instructions without awarding a badge', asy
   await expect(attendance.locator('.fajr-attendance-badge')).toHaveCount(0);
 });
 
+test('a denied child profile can return to own attendance without displaying the previous badges', async ({
+  page,
+}) => {
+  const state = await attendanceFixture(page);
+  const childId = '20000000-0000-4000-8000-000000000004';
+  const reads = [];
+  await page.route('**/preview-api/rest/v1/rpc/read_fajr_attendance', async (route) => {
+    const subject = route.request().postDataJSON().p_subject;
+    reads.push(subject);
+    if (subject === childId)
+      return route.fulfill({
+        status: 400,
+        json: { message: 'This child’s Fajr account access is unavailable.' },
+      });
+    return route.fulfill({
+      json: {
+        display_name: 'Example parent',
+        profiles: [
+          { id: 'self', display_name: 'My attendance' },
+          { id: childId, display_name: 'Linked child' },
+        ],
+        seasons: [season],
+        sessions: [session],
+        attendance: [{ id: recordId, session_id: sessionId, status: 'verified', version: 1 }],
+      },
+    });
+  });
+  await page.goto('/fajr-club');
+  const attendance = page.locator('#fajr-attendance');
+  await expect(attendance.locator('.fajr-attendance-badge')).toHaveCount(1);
+  await attendance.getByRole('combobox', { name: 'Profile', exact: true }).selectOption(childId);
+  await expect(attendance.getByRole('alert')).toContainText('Attendance is unavailable');
+  await expect(attendance.locator('.fajr-attendance-badge')).toHaveCount(0);
+  await expect(attendance).not.toContainText('Example parent');
+  await attendance.getByRole('button', { name: 'My attendance', exact: true }).click();
+  await expect(attendance.getByRole('combobox', { name: 'Profile', exact: true })).toHaveValue(
+    'self',
+  );
+  await expect(attendance.locator('.fajr-attendance-badge')).toHaveCount(1);
+  await expect(attendance).toContainText('Example parent');
+  await expect(attendance.getByRole('alert')).toHaveCount(0);
+  expect(reads.filter((subject, index) => subject !== reads[index - 1])).toEqual([
+    'self',
+    childId,
+    'self',
+  ]);
+  expect(state.submits).toEqual([]);
+  expect(state.errors).toEqual([]);
+});
+
 test('the personal pass uses a local QR and native dialog keyboard controls', async ({ page }) => {
   const state = await attendanceFixture(page);
   await page.goto('/fajr-club');

@@ -506,7 +506,7 @@ export default function FajrClubPage() {
                 </span>
                 <div>
                   <h3>Come as a family</h3>
-                  <p>A parent or guardian stays with each child.</p>
+                  <p>{config.familyNote}</p>
                 </div>
               </li>
               <li>

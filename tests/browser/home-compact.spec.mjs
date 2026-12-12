@@ -131,6 +131,62 @@ for (const width of [320, 390]) {
   }
 }
 
+for (const width of [320, 390]) {
+  for (const theme of ['light', 'dark']) {
+    test(`installed home shortcuts retain readable labels at ${width}px in ${theme}`, async ({
+      page,
+    }) => {
+      await page.addInitScript((value) => {
+        Object.defineProperty(navigator, 'standalone', { configurable: true, value: true });
+        localStorage.setItem('jic-theme', value);
+      }, theme);
+      await openHome(page, width);
+      await expect(page.locator('.jic-premium-home')).toHaveClass(/jic-app-home/);
+      await expect(page.locator('html')).toHaveAttribute('data-installed-navigation', 'true');
+      const shortcuts = page.getByRole('navigation', { name: 'Services and learning' });
+      await expect(shortcuts.getByRole('link')).toHaveCount(6);
+      await expect(shortcuts.locator('strong')).toHaveText([
+        'Live radio',
+        'Donate',
+        'Learning',
+        'Community Hub',
+        'Rijāl ul-Fajr',
+        'My JIC',
+      ]);
+      const layout = await shortcuts.getByRole('link').evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const title = node.querySelector('strong');
+          const bounds = node.getBoundingClientRect();
+          return {
+            label: title.textContent,
+            height: bounds.height,
+            width: bounds.width,
+            fits:
+              node.scrollWidth <= node.clientWidth + 1 &&
+              title.scrollWidth <= title.clientWidth + 1,
+            singleLine:
+              title.getBoundingClientRect().height <=
+              parseFloat(getComputedStyle(title).lineHeight) + 1,
+          };
+        }),
+      );
+      for (const shortcut of layout) {
+        expect(shortcut.height, shortcut.label).toBeGreaterThanOrEqual(44);
+        expect(shortcut.height, shortcut.label).toBeLessThanOrEqual(80);
+        expect(shortcut.width, shortcut.label).toBeGreaterThanOrEqual(44);
+        expect(shortcut.fits, shortcut.label).toBe(true);
+        expect(shortcut.singleLine, shortcut.label).toBe(true);
+      }
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+      ).toBe(true);
+      await shortcuts.getByRole('link', { name: 'Community Hub', exact: true }).click();
+      await expect(page).toHaveURL('/services');
+      await expect(page.locator('.community-hub')).toBeVisible();
+    });
+  }
+}
+
 for (const width of [320, 390, 1280]) {
   test(`What's on previews stay compact and open complete posters at ${width}px`, async ({
     page,
