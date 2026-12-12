@@ -13,6 +13,10 @@ export const PRAYER_LOCATION =
 
 const searchTitles = {
   '/': 'Jamatia Islamic Centre | Woodlands Road Masjid, Birmingham',
+  '/services/nikah': 'Nikah Enquiries in Birmingham | Jamatia Islamic Centre',
+  '/services/hall-booking': 'Hall Hire & Booking Enquiries in Sparkhill | JIC',
+  '/funerals': 'Janazah & Funeral Support in Birmingham | JIC',
+  '/madrassah': 'Madrassah in Sparkhill, Birmingham | JIC',
   '/prayer-times': 'Birmingham Prayer Times & Salah | JIC Woodlands Road Masjid',
   '/prayer-times/monthly': 'Birmingham Monthly Prayer Timetable | JIC Woodlands Road',
   '/prayer-times/jummah': 'Jummah Times in Birmingham | JIC Woodlands Road Masjid',

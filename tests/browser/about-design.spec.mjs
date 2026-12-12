@@ -329,3 +329,19 @@ test('About retains moved visible sections and keeps additional pages as configu
   expect(state.errors).toEqual([]);
   expect(state.writes).toEqual([]);
 });
+
+test('visit details keep the enquiry and map separate on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.route('https://www.google.com/maps**', (route) => route.fulfill({ body: '' }));
+  await page.goto('/about');
+  const enquiry = page.getByText('Send an enquiry', { exact: true });
+  const map = page.getByText('Show map', { exact: true });
+  await expect(enquiry).toBeVisible();
+  await expect(map).toBeVisible();
+  await expect(page.locator('iframe[title="Jamatia Islamic Centre location"]')).toHaveCount(0);
+  await enquiry.click();
+  await expect(enquiry.locator('..')).toHaveAttribute('open', '');
+  await expect(map.locator('..')).not.toHaveAttribute('open', '');
+  await map.click();
+  await expect(page.locator('iframe[title="Jamatia Islamic Centre location"]')).toBeVisible();
+});

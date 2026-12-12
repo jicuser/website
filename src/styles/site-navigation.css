@@ -34,15 +34,13 @@
   text-decoration: none;
 }
 .jic-header-actions .jic-header-icon {
-  -webkit-backdrop-filter: var(--jic-glass-control-filter, none);
-  backdrop-filter: var(--jic-glass-control-filter, none);
-}
-.jic-header-actions .jic-header-menu-button {
   border-color: transparent;
-  border-radius: 14px;
-  color: var(--jic-gold, #e6bf74);
+  border-radius: 12px;
+  background: transparent;
 }
-.jic-header-actions :is(a, button):hover,
+.jic-header-actions .jic-header-icon:is(:hover, [aria-expanded='true']) {
+  background: var(--jic-neutral-wash);
+}
 .jic-navigation-drawer button:hover {
   background: radial-gradient(ellipse at var(--jic-fade-x, 50%) 50%, var(--jic-wash-warm), transparent 85%), var(--jic-glass-control);
 }
