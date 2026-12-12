@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
+import { ACCOUNT_EMAIL_ENABLED } from '@/features/account/emailDelivery';
 import GoogleSignInButton from '@/components/account/GoogleSignInButton';
 import AccountRequestForm from '@/components/account/AccountRequestForm';
 import {
@@ -35,7 +36,8 @@ export default function PortalSignIn({ auth, returnTo = '', initialMode = 'passw
   };
   async function submit(event) {
     event.preventDefault();
-    if (pending.current || mode === 'create') return;
+    if (pending.current || mode === 'create' || (mode === 'email' && !ACCOUNT_EMAIL_ENABLED))
+      return;
     const form = new FormData(event.currentTarget);
     let options;
     if (mode !== 'password') {
@@ -98,7 +100,7 @@ export default function PortalSignIn({ auth, returnTo = '', initialMode = 'passw
             : 'We’ll email a sign-in link to your account address.'}
         </p>
       )}
-      {mode !== 'create' && (
+      {ACCOUNT_EMAIL_ENABLED && mode !== 'create' && (
         <div className="portal-signin-modes" aria-label="Sign-in method">
           {[
             ['password', 'Password'],

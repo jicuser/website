@@ -308,6 +308,16 @@ test('password recovery requests the setup return path and displays a generic co
     },
   });
   await page.goto('/account/recovery');
+  if (process.env.VITE_ENABLE_ACCOUNT_EMAIL !== 'true') {
+    await expect(page.getByRole('link', { name: 'Contact the JIC office' })).toHaveAttribute(
+      'href',
+      '/contact',
+    );
+    await expect(page.getByRole('button', { name: 'Send reset link' })).toHaveCount(0);
+    expect(requests).toHaveLength(0);
+    expect(errors).toEqual([]);
+    return;
+  }
   await page.getByLabel('Email address').fill(user.email);
   await page.getByRole('button', { name: 'Send reset link' }).click();
   await expect(page.getByRole('status')).toContainText('If an account matches that email address');

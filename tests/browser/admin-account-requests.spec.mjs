@@ -1,5 +1,18 @@
 import { test, expect } from '@playwright/test';
 
+const accountEmail = process.env.VITE_ENABLE_ACCOUNT_EMAIL === 'true';
+async function approveNewAccount(review) {
+  const email = review.getByRole('radio', { name: /Email invitation/ });
+  if (accountEmail) await email.check();
+  else await expect(email).toHaveCount(0);
+  await review
+    .getByRole('button', {
+      name: accountEmail ? 'Approve & request email invitation' : 'Create account & one-time link',
+      exact: true,
+    })
+    .click();
+}
+
 const owner = {
   id: '10000000-0000-4000-8000-000000000001',
   display_name: 'Centre owner',
@@ -262,12 +275,12 @@ for (const width of [320, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
-    await review.getByRole('radio', { name: /Email invitation/ }).check();
-    await review
-      .getByRole('button', { name: 'Approve & request email invitation', exact: true })
-      .click();
+    await approveNewAccount(review);
     await expect(
-      page.getByRole('heading', { name: 'No requests waiting', exact: true }),
+      page.getByRole('heading', {
+        name: accountEmail ? 'No requests waiting' : 'One-time setup link ready',
+        exact: true,
+      }),
     ).toBeVisible();
     expect(evidence.writes).toEqual([
       {
@@ -275,7 +288,7 @@ for (const width of [320, 1280]) {
         request_id: request.id,
         permissions: ['prayer_times'],
         staff_kinds: [],
-        delivery: 'email',
+        delivery: accountEmail ? 'email' : 'manual_link',
       },
     ]);
     expect(evidence.errors).toEqual([]);
@@ -319,10 +332,7 @@ test('a denied approval keeps the pending request visible and managers cannot ch
     .locator(':scope > summary')
     .click();
   await expect(review.getByLabel('Prayer timetable', { exact: true })).toBeDisabled();
-  await review.getByRole('radio', { name: /Email invitation/ }).check();
-  await review
-    .getByRole('button', { name: 'Approve & request email invitation', exact: true })
-    .click();
+  await approveNewAccount(review);
   await expect(page.getByRole('alert')).toContainText('Another manager must review this account.');
   await expect(review.getByRole('heading', { name: 'Amina Yusuf', exact: true })).toBeVisible();
   await expect(
@@ -334,7 +344,7 @@ test('a denied approval keeps the pending request visible and managers cannot ch
       request_id: request.id,
       permissions: [],
       staff_kinds: [],
-      delivery: 'email',
+      delivery: accountEmail ? 'email' : 'manual_link',
     },
   ]);
   expect(evidence.errors).toEqual([]);
@@ -452,17 +462,17 @@ test('an interrupted approval reloads its locked setup state before offering a s
     .locator(':scope > summary')
     .click();
   await review.getByLabel('Prayer timetable', { exact: true }).check();
-  await review.getByRole('radio', { name: /Email invitation/ }).check();
-  await review
-    .getByRole('button', { name: 'Approve & request email invitation', exact: true })
-    .click();
+  await approveNewAccount(review);
   await expect(page.getByRole('alert')).toContainText('Account setup was interrupted.');
   await expect(review.getByRole('heading', { name: 'Approved access', exact: true })).toBeVisible();
   await expect(review.getByRole('button', { name: 'Decline', exact: true })).toHaveCount(0);
   await expect(review.locator('.account-request-access')).toHaveCount(0);
   await review.getByRole('button', { name: 'Resume account setup', exact: true }).click();
   await expect(
-    page.getByRole('heading', { name: 'No requests waiting', exact: true }),
+    page.getByRole('heading', {
+      name: accountEmail ? 'No requests waiting' : 'One-time setup link ready',
+      exact: true,
+    }),
   ).toBeVisible();
   expect(evidence.writes).toEqual([
     {
@@ -470,7 +480,7 @@ test('an interrupted approval reloads its locked setup state before offering a s
       request_id: request.id,
       permissions: ['prayer_times'],
       staff_kinds: [],
-      delivery: 'email',
+      delivery: accountEmail ? 'email' : 'manual_link',
     },
     { action: 'approve_access_request', request_id: request.id },
   ]);
@@ -480,7 +490,9 @@ test('an interrupted approval reloads its locked setup state before offering a s
 async function approveWithManualLink(page) {
   await page.getByRole('button', { name: 'Review request from Amina Yusuf', exact: true }).click();
   const review = page.locator('.account-request-review');
-  await expect(review.getByRole('radio', { name: /One-time setup link/ })).toBeChecked();
+  if (accountEmail)
+    await expect(review.getByRole('radio', { name: /One-time setup link/ })).toBeChecked();
+  else await expect(review.getByRole('radio', { name: /Email invitation/ })).toHaveCount(0);
   await review.getByRole('button', { name: 'Create account & one-time link', exact: true }).click();
 }
 
@@ -589,6 +601,7 @@ test('a lost creation response is recovered from Needs setup without creating a 
 test('an email failure leaves the created account recoverable without claiming delivery', async ({
   page,
 }) => {
+  test.skip(!accountEmail, 'Email delivery requires the enabled test configuration.');
   const evidence = await openAccounts(page, { emailFails: true });
   await page.getByRole('button', { name: 'Review request from Amina Yusuf', exact: true }).click();
   await page.getByRole('radio', { name: /Email invitation/ }).check();

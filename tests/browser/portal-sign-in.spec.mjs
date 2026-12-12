@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+
+const accountEmail = process.env.VITE_ENABLE_ACCOUNT_EMAIL === 'true';
 test.use({ screenshot: 'off' });
 
 test('signing in from certificates returns to the selected certificate request', async ({
@@ -71,22 +73,28 @@ test('portal password and email-link modes use one form and never create an acco
   await expect(form).toHaveCount(1);
   await expect(page.locator('form form')).toHaveCount(0);
   await page.getByLabel('Email address', { exact: true }).fill('parent@example.test');
-  await page.getByRole('button', { name: 'Email sign-in link', exact: true }).click();
-  await expect(page.locator('input[name="password"]')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
-  await expect(
-    page.getByRole('status').filter({ hasText: 'If this email has an eligible account' }),
-  ).toBeVisible();
-  expect(otp).toHaveLength(1);
-  expect(otp[0].create_user).toBe(false);
-  expect(otp[0].email).toBe('parent@example.test');
-  expect(password).toHaveLength(0);
-  await page.getByRole('button', { name: 'Password', exact: true }).click();
+  if (accountEmail) {
+    await page.getByRole('button', { name: 'Email sign-in link', exact: true }).click();
+    await expect(page.locator('input[name="password"]')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'If this email has an eligible account' }),
+    ).toBeVisible();
+    expect(otp).toHaveLength(1);
+    expect(otp[0].create_user).toBe(false);
+    expect(otp[0].email).toBe('parent@example.test');
+    expect(password).toHaveLength(0);
+    await page.getByRole('button', { name: 'Password', exact: true }).click();
+  } else {
+    await expect(page.getByRole('button', { name: 'Email sign-in link', exact: true })).toHaveCount(
+      0,
+    );
+  }
   await page.getByLabel('Password', { exact: true }).fill('wrong-password');
   await form.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Sign-in failed');
   expect(password).toHaveLength(1);
-  expect(otp).toHaveLength(1);
+  expect(otp).toHaveLength(accountEmail ? 1 : 0);
   expect(errors).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(
     false,
@@ -246,13 +254,19 @@ for (const width of [320, 390]) {
       page.getByText('Family and learning records are not currently available here.'),
     ).toHaveCount(0);
     await expect(page.getByText(/Google sign-in is not connected/)).toHaveCount(0);
-    const password = await page
-      .getByRole('button', { name: 'Password', exact: true })
-      .boundingBox();
-    const emailLink = await page
-      .getByRole('button', { name: 'Email sign-in link', exact: true })
-      .boundingBox();
-    expect(Math.abs(password.y - emailLink.y)).toBeLessThan(1);
+    if (accountEmail) {
+      const password = await page
+        .getByRole('button', { name: 'Password', exact: true })
+        .boundingBox();
+      const emailLink = await page
+        .getByRole('button', { name: 'Email sign-in link', exact: true })
+        .boundingBox();
+      expect(Math.abs(password.y - emailLink.y)).toBeLessThan(1);
+    } else {
+      await expect(
+        page.getByRole('button', { name: 'Email sign-in link', exact: true }),
+      ).toHaveCount(0);
+    }
     for (const theme of ['light', 'dark']) {
       await page.evaluate((mode) => {
         document.documentElement.dataset.theme = mode;
