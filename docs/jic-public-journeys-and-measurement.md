@@ -2,7 +2,7 @@
 
 ## Visual direction
 
-Keep the JIC logo, a consistent deep teal/ink surface, warm cream text and restrained gold for accents and focus. Use the same shape and finish for peer controls and cards. Put glass on the interactive prayer hall controls, not behind form text. Reserve decoration for a useful moment: a selected space can illuminate briefly without flashes, also work in reduced motion, and have a text label. Keep the existing father-and-son Fajr poster as the share image; make the date, time and adult accompaniment readable as page text too.
+Keep the JIC logo, a consistent deep teal/ink surface, warm cream text and restrained gold for accents and focus. Use the same shape and finish for peer controls and cards. Put glass on the interactive prayer hall controls, not behind form text. Reserve decoration for a useful moment: a selected space can illuminate briefly without flashes, also work in reduced motion, and have a text label. Use the supplied father-and-son composition as the direction for the Fajr share image. The currently shipped poster is an illustration without the family; retain it as the evergreen fallback. Confirm the supplied poster’s dated launch and Jama’ah time before replacing it. Render confirmed details and adult accompaniment as page text too.
 
 - Home: next prayer and short links for prayer times, services, classes and giving. Ramadan adds Suhoor/Iftar and a printable timetable without moving the navigation.
 - Fund a Prayer Space: use the approved floor-to-ceiling icon; choose one numbered spot in the 3D hall or accessible 2D view, review the amount, then contribute. Make clear it is a sponsorship, not a reserved seat. Move construction details below; don't show sample amounts or dimensions as confirmed figures.
@@ -11,7 +11,7 @@ Keep the JIC logo, a consistent deep teal/ink surface, warm cream text and restr
 
 ## Investigate October before assuming what changed
 
-Use 1–31 October 2026 (Europe/London), then the last comparable period. Count submissions by form and day, not message contents; compare new, assigned and replied states and note any archived or replaced forms. Verify that the new public links land on the intended forms, the submit confirmation is only shown after the server accepts the submission, and the right staff queue sees it. Use synthetic submissions on a test environment, not the production inbox. Confirm whether an owner actually covered each queue before promising response times.
+The November 3 release notes record 14 total existing responses, not 14 October submissions; they do not identify the sources. Use 1–31 October 2026 (Europe/London), then the last comparable period. Count submissions by form and day, not message contents; compare new, assigned and replied states and note any archived or replaced forms. Verify that the new public links land on the intended forms, the submit confirmation is only shown after the server accepts the submission, and the right staff queue sees it. Use synthetic submissions on a test environment, not the production inbox. Confirm whether an owner actually covered each queue before promising response times.
 
 Use Search Console to compare Google queries and landing pages; use GA4 Traffic Acquisition and Landing Page reports to compare channels if collection was already active. Twelve responses alone do not identify their sources; do not infer a channel or individual submission from coincident traffic. If useful, tag future QR, poster and WhatsApp links with fixed campaign labels, not identifiers.
 

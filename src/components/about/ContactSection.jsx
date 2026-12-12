@@ -44,12 +44,14 @@ export default function ContactSection() {
           </a>
         </div>
       </div>
-      <AboutDetails label="Send an enquiry" anchors={['contact']}>
-        <ContactForm showContactLinks={false} />
-      </AboutDetails>
-      <AboutDetails label="Show map" anchors={['map']}>
-        <MapSection compact />
-      </AboutDetails>
+      <div className="about-visit-actions">
+        <AboutDetails label="Send an enquiry" anchors={['contact']}>
+          <ContactForm showContactLinks={false} />
+        </AboutDetails>
+        <AboutDetails label="Show map" anchors={['map']}>
+          <MapSection compact />
+        </AboutDetails>
+      </div>
     </>
   );
 }

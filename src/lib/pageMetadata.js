@@ -159,7 +159,7 @@ export function pageMetadata(pathname, overrides = {}) {
     image,
     imageAlt:
       image === FAJR_INVITATION_IMAGE
-        ? 'Rijāl ul-Fajr invitation with a father and son walking towards Jamatia Islamic Centre'
+        ? 'Rijāl ul-Fajr invitation: Men of Fajr at Jamatia Islamic Centre'
         : image === PRAYER_SPACE_PREVIEW_IMAGE
           ? 'Proposed JIC prayer hall design with timber, stone and a blue prayer carpet'
           : image !== PREVIEW_IMAGE
