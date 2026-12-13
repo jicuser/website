@@ -6,6 +6,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 import * as calendar from '../src/lib/bookingCalendar.js';
+import * as formJourney from '../src/lib/publicFormJourney.js';
 import * as model from '../src/features/ramadan/model.js';
 import * as amounts from '../src/features/operations/model.js';
 import * as booking from '../src/features/ramadan/publicBooking.js';
@@ -40,6 +41,7 @@ const base = {
   react: React,
   'lucide-react': require('lucide-react'),
   '@/lib/bookingCalendar': calendar,
+  '@/lib/publicFormJourney': formJourney,
   '@/features/operations/model': amounts,
   './model': model,
   './publicBooking': booking,

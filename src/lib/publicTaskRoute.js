@@ -8,6 +8,7 @@ export function isPublicTaskRoute(pathname) {
     [
       '/donate',
       '/fund-a-prayer-space',
+      '/fajr-club/invite',
       '/contact',
       '/prayer-times/reminders',
       '/services/hall-booking',

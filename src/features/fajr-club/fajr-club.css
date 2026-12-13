@@ -1640,3 +1640,114 @@
     font-size: 13px;
   }
 }
+
+
+/* Shared link landing: show practical details before the artwork on small screens. */
+.fajr-public-invite {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  background: radial-gradient(ellipse at 80% 40%, #275761 0%, transparent 60%), #11343f;
+  color: #fff7e9;
+  padding: clamp(24px, 5vw, 72px) max(5%, calc((100% - 1120px) / 2));
+}
+.fajr-public-invite .fajr-eyebrow {
+  color: #f0c993;
+}
+.jic-public-main.jic-inner-page .fajr-public-invite h1,
+.fajr-public-invite h1 {
+  margin: 4px 0 10px;
+  font-family: Georgia, 'Times New Roman', serif;
+  letter-spacing: -0.045em;
+  font-size: clamp(2.375rem, 5vw, 4.5rem);
+  line-height: 1.04;
+}
+.fajr-invite-venue {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: #e0eae6;
+  font-size: 0.9375rem;
+}
+.fajr-invite-venue svg {
+  flex-shrink: 0;
+  color: #f0c993;
+}
+.fajr-invite-facts {
+  display: grid;
+  gap: 10px;
+  margin-block: 16px;
+  padding: 12px 14px;
+  border: 1px solid #6f8584;
+  border-radius: 12px;
+  background: #1b414a;
+}
+.fajr-invite-facts dt {
+  color: #f0c993;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.fajr-invite-facts dd {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.fajr-invite-facts a,
+.fajr-invite-club-link {
+  color: #fff7e9;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+}
+.fajr-invite-family {
+  list-style: disc;
+  margin: 0;
+  padding-left: 20px;
+}
+.fajr-invite-family li + li {
+  margin-top: 6px;
+}
+.fajr-invite-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 16px;
+}
+.fajr-invite-page-actions .fajr-button {
+  max-width: 100%;
+  min-height: 44px;
+  white-space: normal;
+  text-align: left;
+}
+.fajr-invite-published {
+  margin-top: 20px;
+  overflow-wrap: anywhere;
+}
+.jic-public-main.jic-inner-page .fajr-invite-published h2,
+.fajr-invite-published h2 {
+  font-size: 1.25rem;
+  margin-bottom: 4px;
+}
+.fajr-invite-published p {
+  white-space: pre-line;
+}
+.fajr-invite-club-link {
+  margin-top: 8px;
+}
+.fajr-invite-page-poster {
+  display: block;
+  align-self: start;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+@media (min-width: 820px) {
+  .fajr-public-invite {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(24px, 5vw, 64px);
+  }
+}

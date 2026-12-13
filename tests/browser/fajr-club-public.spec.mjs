@@ -175,3 +175,111 @@ test('an unsafe breakfast support link falls back to the breakfast enquiry', asy
   expect(state.errors).toEqual([]);
   expect(state.writes).toEqual([]);
 });
+
+test('an invitation opens with the exact published Fajr date, time and family guidance on a phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.clock.setFixedTime(new Date('2026-12-10T05:00:00Z'));
+  const state = await sitewideFixture(page, {
+    content: {
+      fajr_club_page: JSON.stringify({
+        familyNote: 'A parent or guardian stays with each child. Enter at the side door.',
+        event: { ...confirmedMorning, endDate: '' },
+      }),
+    },
+    tables: {
+      prayer_times: [
+        { d_date: '2026-12-10', fajr_begins: '06:18', fajr_jamah: '06:45' },
+        { d_date: '2026-12-20', fajr_begins: '06:35', fajr_jamah: '07:15' },
+      ],
+    },
+  });
+
+  await page.goto('/fajr-club/invite');
+  const invite = page.getByRole('region', { name: 'Rijāl ul-Fajr', exact: true });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  for (const text of [
+    'Sunday, 20 Dec 2026',
+    '7:15 AM',
+    'A parent or guardian stays with each child. Enter at the side door.',
+    'Breakfast is for children after Fajr.',
+  ]) {
+    await expect(invite.getByText(text, { exact: true })).toBeInViewport({ ratio: 0.98 });
+  }
+  await expect(invite).not.toContainText(/6:45 AM|6:35 AM/);
+  await expect(invite.getByRole('link', { name: 'Ask about these mornings' })).toHaveAttribute(
+    'href',
+    confirmedMorning.registrationUrl,
+  );
+  await expect(invite.getByRole('link', { name: /sign in|create an account/i })).toHaveCount(0);
+  expect(state.errors).toEqual([]);
+  expect(state.writes).toEqual([]);
+});
+
+test('the invitation never presents an expired date or personal-link query as the next club morning', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.clock.setFixedTime(new Date('2026-12-24T05:00:00Z'));
+  const state = await sitewideFixture(page, {
+    content: {
+      fajr_club_page: JSON.stringify({ event: confirmedMorning }),
+    },
+  });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async (data) => {
+        window.jicSharedInvite = data;
+      },
+    });
+  });
+
+  await page.goto('/fajr-club/invite/?checkin=example&code=example');
+  const invite = page.getByRole('region', { name: 'Rijāl ul-Fajr', exact: true });
+  await expect(invite.getByText('Dates to be confirmed', { exact: true })).toBeInViewport({
+    ratio: 0.98,
+  });
+  await expect(invite).not.toContainText(/20 Dec 2026|23 Dec 2026|7:15 AM/);
+  await expect(invite.getByRole('link', { name: 'Register interest' })).toHaveAttribute(
+    'href',
+    '/forms/fajr-club-registration',
+  );
+
+  await invite.getByRole('button', { name: 'Share invitation', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Share invitation', exact: true }).click();
+  expect(await page.evaluate(() => window.jicSharedInvite)).toMatchObject({
+    url: 'https://www.jicmasjid.org/fajr-club/invite',
+  });
+  expect(await page.evaluate(() => window.jicSharedInvite.files)).toBeUndefined();
+  expect(state.errors).toEqual([]);
+  expect(state.writes).toEqual([]);
+});
+
+test('a holiday date window does not imply one start time or that every morning is staffed', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-10T05:00:00Z'));
+  await sitewideFixture(page, {
+    content: {
+      fajr_club_page: JSON.stringify({
+        event: {
+          ...confirmedMorning,
+          details: 'The club meets on 20 and 23 December only.',
+        },
+      }),
+    },
+    tables: { prayer_times: [{ d_date: '2026-12-20', fajr_jamah: '07:15' }] },
+  });
+  await page.goto('/fajr-club/invite');
+  const invite = page.getByRole('region', { name: 'Rijāl ul-Fajr', exact: true });
+  await expect(invite).toContainText('20 Dec 2026');
+  await expect(invite).toContainText('23 Dec 2026');
+  await expect(invite).toContainText('The club meets on 20 and 23 December only.');
+  await expect(invite).not.toContainText(/7:15 AM|every morning/i);
+  await expect(
+    invite.getByRole('link', { name: 'Check Fajr times for your date' }),
+  ).toHaveAttribute('href', '/prayer-times/monthly');
+});

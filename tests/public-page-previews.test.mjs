@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { pageMetadata } from '../src/lib/pageMetadata.js';
 import { pagePreviews, withPageHead } from '../scripts/page-previews.mjs';
 
@@ -121,6 +122,15 @@ test('Fajr invitation has its poster and clean address in the initial HTML', asy
     invitation,
     /property="og:image" content="https:\/\/www\.jicmasjid\.org\/social\/fajr-club-invite\.png"/,
   );
+  const poster = await readFile(new URL('../public/social/fajr-club-invite.png', import.meta.url));
+  assert.equal(poster.subarray(1, 4).toString(), 'PNG');
+  for (const [key, value] of [
+    ['type', 'image/png'],
+    ['width', poster.readUInt32BE(16)],
+    ['height', poster.readUInt32BE(20)],
+  ]) {
+    assert.ok(invitation.includes(`property="og:image:${key}" content="${value}"`));
+  }
   assert.match(invitation, /name="twitter:card" content="summary_large_image"/);
   assert.match(
     invitation,

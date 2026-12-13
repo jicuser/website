@@ -1,40 +1,29 @@
 import React, { useState } from 'react';
 import { Download, Link as LinkIcon, Share2 } from 'lucide-react';
 import FajrDialog from './FajrDialog';
-import { FAJR_CLUB_NAME } from './model';
+import { FAJR_CLUB_INVITE_PATH, FAJR_CLUB_NAME } from './model';
+import { SITE_ORIGIN } from '@/lib/pageMetadata';
 import './attendance.css';
 
-const posterPath = '/social/fajr-club-invite.png';
+export const FAJR_POSTER_PATH = '/social/fajr-club-invite.png';
+export const FAJR_POSTER_ALT =
+  'Rijāl ul-Fajr. Men of Fajr. Join us for Fajr at Jamatia Islamic Centre.';
 export default function FajrInvitation({ onClose }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const url = `${window.location.origin}/fajr-club/invite`;
+  const url = `${SITE_ORIGIN}${FAJR_CLUB_INVITE_PATH}`;
   const share = async () => {
     if (busy) return;
     setBusy(true);
     setMessage('');
     try {
-      let shared = false;
-      if (navigator.share && navigator.canShare) {
-        const response = await fetch(posterPath, { credentials: 'omit' });
-        if (response.ok) {
-          const blob = await response.blob();
-          const file = new File([blob], 'jic-fajr-invitation.png', { type: 'image/png' });
-          if (navigator.canShare({ files: [file] })) {
-            await navigator.share({
-              title: `${FAJR_CLUB_NAME} · JIC`,
-              text: `Join us for Fajr. ${url}`,
-              files: [file],
-            });
-            shared = true;
-          }
-        }
-      }
-      if (!shared && navigator.share) {
+      // Share the clean page URL so WhatsApp reads its poster and the link stays tappable.
+      // The full-size image remains a separate download for printing or sharing as a photo.
+      if (navigator.share) {
         await navigator.share({ title: `${FAJR_CLUB_NAME} · JIC`, text: 'Join us for Fajr.', url });
-        shared = true;
+      } else {
+        await copy();
       }
-      if (!shared) await copy();
     } catch (error) {
       if (error?.name !== 'AbortError')
         setMessage('Download the invitation or copy the link below.');
@@ -62,7 +51,7 @@ export default function FajrInvitation({ onClose }) {
         src="/social/fajr-club-invite.svg"
         width="1200"
         height="630"
-        alt="Rijāl ul-Fajr. Men of Fajr. Join us for Fajr at Jamatia Islamic Centre."
+        alt={FAJR_POSTER_ALT}
       />
       <div className="fajr-invite-actions">
         <button className="fajr-button" type="button" disabled={busy} onClick={share}>
@@ -71,7 +60,7 @@ export default function FajrInvitation({ onClose }) {
         </button>
         <a
           className="fajr-button fajr-button-outline"
-          href={posterPath}
+          href={FAJR_POSTER_PATH}
           download="jic-fajr-invitation.png"
         >
           <Download size={17} aria-hidden="true" />
