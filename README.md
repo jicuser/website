@@ -2,6 +2,8 @@
 
 One React/Vite project for the **public website**, **My JIC**, **staff Admin** and **masjid displays**. GitHub holds the source, Hostinger serves the built website, and Supabase provides accounts, data, storage and server functions. The native Flutter app has its own codebase and shares selected [backend contracts](docs/flutter-shared-backend.md).
 
+For the visual system, every page family and who should see each hub, use the [website design map](docs/jic-design-map.md).
+
 ## Start here
 
 | I want to…                                                     | Go to                                                                                                   |
