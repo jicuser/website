@@ -2,6 +2,7 @@ import { PUBLIC_PAGES } from '../content/pageDirectory.js';
 import { SERVICE_CATALOG } from '../features/services/catalog.js';
 import { READ_LEARN_RESOURCES } from '../content/readLearn.js';
 import { SOCIAL_CHANNELS } from '../content/socials.js';
+import { CERTIFICATES_ENABLED } from './certificates.js';
 
 const aliases = {
   '/prayer-times':
@@ -38,12 +39,22 @@ pages.set('/portal', {
   section: 'My account',
   description: 'Sign in for your records, certificates and requests.',
 });
-pages.set('/account/certificates', {
-  title: 'My certificates',
-  path: '/portal?next=%2Faccount%2Fcertificates',
-  section: 'My portal',
-  description: 'Certificates issued after your ceremony or completed learning.',
-});
+if (CERTIFICATES_ENABLED) {
+  pages.set('/account/certificates', {
+    title: 'My certificates',
+    path: '/portal?next=%2Faccount%2Fcertificates',
+    section: 'My portal',
+    description: 'Certificates issued after your ceremony or completed learning.',
+  });
+} else {
+  pages.set('/services/certificates', {
+    title: 'Certificate help',
+    path: '/services/certificates',
+    section: 'Office help',
+    description: 'Ask the office about a Nikah, Shahadah or learning record. No account needed.',
+    keywords: 'certificate certificates marriage conversion ijazah record request',
+  });
+}
 pages.set('/radio', { title: 'JIC Radio', path: '/radio', section: 'Listen live' });
 pages.set('/privacy', { title: 'Privacy', path: '/privacy', section: 'Website information' });
 for (const channel of SOCIAL_CHANNELS)
@@ -60,7 +71,10 @@ for (const service of [...SERVICE_CATALOG, ...READ_LEARN_RESOURCES]) {
     title: existing?.title || service.title,
     path: service.to,
     section: existing?.section || 'Community Hub',
-    description: service.description,
+    description:
+      service.to === '/portal' && !CERTIFICATES_ENABLED
+        ? 'Sign in for your records and requests.'
+        : service.description,
     keywords: service.keywords.join(' '),
   });
 }
@@ -91,7 +105,11 @@ export function searchPages(query, entries = SEARCH_PAGES) {
       return {
         ...entry,
         score: words.every((word) => haystack.includes(word))
-          ? words.reduce((score, word) => score + (titleWords.includes(word) ? 7 : title.includes(word) ? 3 : 1), 0)
+          ? words.reduce(
+              (score, word) =>
+                score + (titleWords.includes(word) ? 7 : title.includes(word) ? 3 : 1),
+              0,
+            )
           : 0,
       };
     })

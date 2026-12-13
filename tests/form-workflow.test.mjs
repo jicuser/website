@@ -51,6 +51,52 @@ test('built-in builder migration retains legacy history, permissions and version
   );
 
   await t.test(
+    'a synthetic Madrassah enquiry reaches only the correct authorised inbox',
+    async () => {
+      const published = await as(null, () => rpc('get_public_form', ['madrassah-enquiry']), 'anon');
+      assert.equal(published.version, 1);
+      const receipt = await as(
+        null,
+        () =>
+          rpc('submit_custom_form', [
+            published.slug,
+            published.version,
+            validateAnswers(published.schema, {
+              name: 'Fixture guardian',
+              email: 'guardian@example.test',
+              query: 'Synthetic pupil enquiry; no personal details.',
+            }),
+            source,
+            id(205),
+            null,
+            [],
+          ]),
+        'service_role',
+      );
+      const search = (profile) =>
+        as(profile, () =>
+          rpc('search_form_submissions', [
+            '',
+            null,
+            published.id,
+            'new',
+            null,
+            null,
+            0,
+            25,
+            false,
+            false,
+          ]),
+        );
+      assert.equal((await search(id(8))).rows.filter((row) => row.id === receipt).length, 1);
+      assert.equal(
+        (await search(id(7))).rows.some((row) => row.id === receipt),
+        false,
+      );
+    },
+  );
+
+  await t.test(
     'legacy response permissions see the same original and future inbox, without granting broad custom readers',
     async () => {
       assert.equal((await as(id(7), () => rpc('admin_forms_overview'))).length, 1);

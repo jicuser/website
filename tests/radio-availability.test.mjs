@@ -55,3 +55,10 @@ test('missing or malformed station data does not produce a live notice', () => {
   ])
     assert.equal(broadcastAvailability({ icestats: { source } }), 'offline');
 });
+
+test('a different live mount does not make the configured playback URL live', () => {
+  const status = { icestats: { source: [active('news'), active('stream', 'Not Live')] } };
+  assert.equal(broadcastAvailability(status, '/stream'), 'offline');
+  assert.equal(broadcastAvailability(status, '/news/'), 'online');
+  assert.equal(broadcastAvailability(status, '/unlisted'), 'offline');
+});

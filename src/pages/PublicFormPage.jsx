@@ -395,22 +395,12 @@ function PublicForm({
         {error && (
           <p role="alert">
             {error}
+            {form && ' Your answers are still here. You can try again.'}
             {slug === 'contact-us' && (
               <>
                 {' '}
-                <a
-                  href={`mailto:${SITE.email}?subject=${encodeURIComponent(subject || 'Website enquiry')}&body=${encodeURIComponent(
-                    Object.entries(visibleAnswers(form?.schema.fields || [], answers))
-                      .map(
-                        ([key, value]) =>
-                          `${form?.schema.fields.find((field) => field.id === key)?.label || key}: ${value}`,
-                      )
-                      .join('\n\n'),
-                  )}`}
-                >
-                  Open your email app with this message
-                </a>
-                .
+                <a href={`mailto:${SITE.email}?subject=Website%20enquiry`}>Open your email app</a>
+                {form ? ' and enter only what you want to send.' : ' to contact the centre.'}
               </>
             )}
           </p>

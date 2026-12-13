@@ -366,3 +366,28 @@ test('staff can start a guided enquiry and preview both branches without publish
   expect(state.writes).toEqual([]);
   expect(state.errors).toEqual([]);
 });
+
+test('failed Contact submission keeps answers without putting them in a mail link', async ({
+  page,
+}) => {
+  await fixture(page, { signedIn: false });
+  await page.route('**/functions/v1/custom-forms', (route) =>
+    route.fulfill({ status: 503, json: { error: 'Service unavailable' } }),
+  );
+  await page.goto('/forms/contact-us');
+  const form = page.locator('.smart-form');
+  await form.getByRole('button', { name: 'Show all questions', exact: true }).click();
+  await form.getByLabel('Your name').fill('Fixture Visitor');
+  await form.getByLabel('Email address').fill('visitor@example.test');
+  await form.getByLabel('Your message').fill('Example private message');
+  await form.getByRole('button', { name: 'Review answers', exact: true }).click();
+  await form.getByRole('button', { name: 'Send message', exact: true }).click();
+
+  const error = page.getByRole('alert').filter({ hasText: 'Your answers are still here' });
+  await expect(error.getByRole('link', { name: 'Open your email app' })).toHaveAttribute(
+    'href',
+    /^mailto:[^?]+\?subject=Website%20enquiry$/,
+  );
+  await expect(form).toContainText('Example private message');
+  await expect(page.getByText(/Reference:/)).toHaveCount(0);
+});

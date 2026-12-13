@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { londonDate } from '@/lib/timetable';
+import { currentPublicNotice } from '@/lib/publicNotice';
 
 /** The website and TV read the same published events and livestream settings. */
 export default function useHomeLiveContent({ eventLimit = 60, refreshMs = 60000 } = {}) {
@@ -36,6 +37,7 @@ export default function useHomeLiveContent({ eventLimit = 60, refreshMs = 60000 
             .select('*')
             .eq('published', true)
             .lte('starts_at', now)
+            .or(`expires_at.is.null,expires_at.gt.${now}`)
             .order('created_at', { ascending: false })
             .limit(6)
             .abortSignal(request.signal),
@@ -49,17 +51,21 @@ export default function useHomeLiveContent({ eventLimit = 60, refreshMs = 60000 
         if (active)
           setContent((previous) => ({
             events: events.error ? previous.events : events.data || [],
-            announcement: announcements.error
-              ? previous.announcement
-              : (announcements.data || []).find(
-                  (item) => !item.expires_at || item.expires_at > now,
-                ) || null,
+            announcement: currentPublicNotice(
+              announcements.error ? [previous.announcement] : announcements.data,
+            ),
             livestream: livestream.error ? previous.livestream : livestream.data || null,
             loading: false,
             stale: Boolean(events.error || announcements.error || livestream.error),
           }));
       } catch {
-        if (active) setContent((previous) => ({ ...previous, loading: false, stale: true }));
+        if (active)
+          setContent((previous) => ({
+            ...previous,
+            announcement: currentPublicNotice([previous.announcement]),
+            loading: false,
+            stale: true,
+          }));
       } finally {
         window.clearTimeout(timeout);
         busy = false;
@@ -79,5 +85,23 @@ export default function useHomeLiveContent({ eventLimit = 60, refreshMs = 60000 
       window.removeEventListener('jic-content-updated', refresh);
     };
   }, [eventLimit, refreshMs]);
+  useEffect(() => {
+    const notice = content.announcement;
+    if (!notice?.expires_at) return undefined;
+    const expires = Date.parse(notice.expires_at);
+    let timer;
+    const expire = () => {
+      const remaining = expires - Date.now();
+      if (remaining > 0) {
+        timer = window.setTimeout(expire, Math.min(remaining, 2_147_483_647));
+        return;
+      }
+      setContent((previous) =>
+        previous.announcement === notice ? { ...previous, announcement: null } : previous,
+      );
+    };
+    expire();
+    return () => window.clearTimeout(timer);
+  }, [content.announcement]);
   return content;
 }
