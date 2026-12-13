@@ -1,10 +1,10 @@
 /* The prayer card owns its geometry and materials; legacy browser tiles are not used. */
 .jic-prayer-card {
-  --prayer-paper: rgba(19, 34, 51, 0.92);
-  --prayer-solid: #132233;
-  --prayer-ink: #f2f5f8;
-  --prayer-muted: #b5c2d0;
-  --prayer-line: rgba(186, 205, 222, 0.16);
+  --prayer-paper: color-mix(in srgb, var(--jic-surface) 92%, transparent);
+  --prayer-solid: var(--jic-surface);
+  --prayer-ink: var(--jic-text);
+  --prayer-muted: var(--jic-muted);
+  --prayer-line: var(--jic-border);
   --prayer-gold: #e6c386;
   --prayer-current: #e6c386;
   --prayer-current-ink: #152438;
@@ -13,11 +13,7 @@
   --prayer-next-wash: rgba(86, 175, 158, 0.18);
 }
 html[data-theme='light'] .jic-prayer-card {
-  --prayer-paper: rgba(255, 253, 248, 0.95);
-  --prayer-solid: #fffdf8;
-  --prayer-ink: #172d41;
-  --prayer-muted: #526171;
-  --prayer-line: rgba(34, 52, 70, 0.14);
+  --prayer-paper: color-mix(in srgb, var(--jic-surface) 95%, transparent);
   --prayer-gold: #77531c;
   --prayer-current: #ead2a4;
   --prayer-current-wash: rgba(169, 126, 56, 0.14);
@@ -372,24 +368,12 @@ html[data-theme] .jic-public-route .jic-home-prayer.jic-prayer-card {
 /* Photography belongs to the mobile masthead, not behind every activity. */
 @media (max-width: 767px) {
   html[data-theme] .jic-public-route.jic-home-route {
-    --jic-mobile-canvas: #0d1825;
-    --jic-mobile-surface: rgba(24, 40, 57, 0.94);
-    --jic-mobile-line: rgba(186, 205, 222, 0.15);
-    --jic-mobile-muted: #b8c5d2;
-    --jic-text: #f2f5f8;
-    --jic-text-secondary: #b8c5d2;
-    --jic-gold: #e6c386;
+    --jic-mobile-canvas: var(--jic-bg);
+    --jic-mobile-surface: color-mix(in srgb, var(--jic-surface) 94%, transparent);
+    --jic-mobile-line: var(--jic-border);
+    --jic-mobile-muted: var(--jic-muted);
     background: var(--jic-mobile-canvas);
     color: var(--jic-text);
-  }
-  html[data-theme='light'] .jic-public-route.jic-home-route {
-    --jic-mobile-canvas: #f5f3ed;
-    --jic-mobile-surface: rgba(255, 253, 248, 0.96);
-    --jic-mobile-line: rgba(34, 52, 70, 0.14);
-    --jic-mobile-muted: #526171;
-    --jic-text: #172d41;
-    --jic-text-secondary: #526171;
-    --jic-gold: #77531c;
   }
   html[data-theme] .jic-home-route .jic-page-backdrop {
     position: absolute;
@@ -399,13 +383,16 @@ html[data-theme] .jic-public-route .jic-home-prayer.jic-prayer-card {
     background: var(--jic-mobile-canvas);
   }
   html[data-theme] .jic-home-route .jic-page-backdrop img {
-    opacity: 0.7;
+    opacity: 0.64;
+    filter: saturate(0.88);
   }
   html[data-theme] .jic-home-route .jic-page-backdrop::after {
-    background: linear-gradient(180deg, rgba(13, 24, 37, 0.15), var(--jic-mobile-canvas) 90%);
-  }
-  html[data-theme='light'] .jic-home-route .jic-page-backdrop img {
-    opacity: 0.25;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--jic-bg) 82%, transparent),
+      color-mix(in srgb, var(--jic-bg) 47%, transparent) 43%,
+      var(--jic-bg) 94%
+    );
   }
   html[data-theme] .jic-home-route .jic-premium-home .jic-hero-inner {
     gap: 10px;
@@ -649,12 +636,6 @@ html[data-surface='solid'] .jic-public-route .jic-home-prayer.jic-prayer-card {
 .jic-card-clock .jic-card-clock-now {
   margin-left: auto;
 }
-.jic-prayer-card:not(.is-compact) .jic-card-status[data-next-prayer] {
-  padding: 8px 9px;
-  border: 0;
-  border-radius: 11px;
-  background: linear-gradient(105deg, var(--prayer-next-wash), transparent 94%);
-}
 .jic-prayer-card:not(.is-compact) .jic-card-next .jic-card-eyebrow {
   color: var(--prayer-next);
 }
@@ -677,4 +658,21 @@ html[data-surface='solid'] .jic-public-route .jic-home-prayer.jic-prayer-card {
   flex-direction: row;
   align-items: baseline;
   gap: 1px;
+}
+
+
+/* Colour gives priority to the existing published next-prayer summary, not the whole timetable. */
+.jic-home-route .jic-prayer-card:not(.is-compact) .jic-card-status[data-next-prayer],
+html[data-installed-navigation='true'] .jic-home-route .jic-card-app-next {
+  --prayer-muted: #d9e8e3;
+  --prayer-next: var(--jic-action);
+  --prayer-gold: var(--jic-action);
+  background: var(--jic-experience-green);
+  color: #fff7e9;
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+html[data-installed-navigation='true'] .jic-home-route .jic-card-app-next {
+  --bookmark-next: var(--jic-action);
 }

@@ -6,6 +6,8 @@ import { useAuth } from '@/context/AuthContext';
 import { portalDestination } from '@/lib/portalDestination';
 import PortalSignIn from '@/features/portal/PortalSignIn';
 import PortalWorkspace from '@/features/portal/PortalWorkspace';
+import RoleHubs from '@/features/portal/RoleHubs';
+import { roleHubs } from '@/features/portal/roleHubs';
 import PortalAccountHome from '@/features/portal/PortalAccountHome';
 import useLearningAccess from '@/features/learning/useLearningAccess';
 import { AdminSaveProvider } from '@/context/AdminSaveContext';
@@ -27,6 +29,13 @@ export default function CommunityPortalPage() {
   const learning = useLearningAccess(auth);
   const learningRequested = learningTabs.has(params.get('tab'));
   const formsRequested = params.get('tab') === 'forms';
+  const requestedHub = params.get('hub');
+  const hubs = roleHubs(auth, {
+    learningEnabled: learning.enabled,
+    workspaceEnabled: WORKSPACE_ENABLED,
+  });
+  const currentHub = hubs.find(({ id }) => id === requestedHub);
+  const showHubPanel = currentHub && currentHub.id !== 'member';
   const next = portalDestination(params.get('next'));
   if (!auth.loading && auth.user && auth.profile?.is_active && next)
     return <Navigate to={next} replace />;
@@ -58,6 +67,11 @@ export default function CommunityPortalPage() {
           </nav>
         )}
         {error && <p role="alert">{error}</p>}
+        <RoleHubs
+          hubs={hubs}
+          current={currentHub || (!params.has('tab') ? hubs[0] : undefined)}
+          unavailable={Boolean(requestedHub && !currentHub && !learning.loading)}
+        />
         {!auth.user ? (
           <div className="portal-entry-layout">
             <div>
@@ -121,7 +135,7 @@ export default function CommunityPortalPage() {
               Try again
             </button>
           </section>
-        ) : !WORKSPACE_ENABLED ? (
+        ) : showHubPanel ? null : !WORKSPACE_ENABLED ? (
           formsRequested ? (
             <Suspense fallback={<p role="status">Opening your forms and replies…</p>}>
               <AccountSectionGate feature="forms.submissions">

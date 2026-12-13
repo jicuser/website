@@ -1,4 +1,9 @@
 .jic-prayer-space-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
+  align-items: stretch;
+  width: min(var(--jic-content-width), calc(100% - var(--jic-page-gutter) * 2));
+  margin-inline: auto;
   overflow: hidden;
   border: 1px solid var(--jic-border);
   border-radius: var(--jic-radius-card, 18px);
@@ -7,44 +12,99 @@
 }
 
 .jic-prayer-space-home-visual {
-  position: relative;
-  margin: 0;
-  background: #0b2036;
+  align-content: center;
+  min-width: 0;
+  padding: 14px;
+  background: var(--jic-experience-green);
+  color: #fff7e9;
 }
 
-.jic-prayer-space-home-visual a,
-.jic-prayer-space-home-visual img {
+.jic-home-hall-figure,
+.jic-home-hall-concept figure {
+  margin: 0;
+}
+
+.jic-home-hall-figure > a,
+.jic-home-hall-wire,
+.jic-home-hall-concept img {
   display: block;
   width: 100%;
 }
 
-.jic-prayer-space-home-visual img {
+.jic-home-hall-wire {
   height: auto;
-  aspect-ratio: 2 / 1;
-  object-fit: contain;
+  max-height: 360px;
+  stroke-linejoin: round;
+}
+.jic-hall-wire-floor {
+  fill: #1d4b52;
+  stroke: #b4ccc6;
+  stroke-width: 1.5px;
+}
+.jic-hall-wire-roof {
+  fill: none;
+  stroke: #9ab6b3;
+  stroke-width: 1px;
+}
+.jic-hall-wire-spaces {
+  fill: #36666b;
+  stroke: #8daea9;
+  stroke-width: 0.6px;
+}
+.jic-hall-wire-window,
+.jic-hall-wire-door,
+.jic-hall-wire-pillar {
+  fill: none;
+  stroke: #d8e6de;
+  stroke-width: 1.15px;
+}
+.jic-hall-wire-window {
+  fill: #add3d427;
+}
+.jic-hall-wire-example {
+  fill: var(--jic-action);
+  stroke: #fff7e9;
+  stroke-width: 1px;
 }
 
 .jic-prayer-space-home-visual figcaption {
-  position: absolute;
-  bottom: 12px;
-  left: 12px;
-  max-width: calc(100% - 24px);
-  padding: 6px 10px;
-  border: 1px solid rgb(255 255 255 / 24%);
-  border-radius: 7px;
-  background: rgb(8 18 34 / 88%);
-  color: #fff;
+  padding-inline: 5px;
+  color: inherit;
+  text-align: center;
   font-size: 0.8125rem;
   line-height: 1.4;
-  pointer-events: none;
+}
+.jic-home-hall-concept {
+  margin-top: 8px;
+  text-align: center;
+}
+.jic-home-hall-concept summary {
+  min-height: 44px;
+  padding: 11px 4px;
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.875rem;
+  text-underline-offset: 4px;
+}
+.jic-home-hall-concept summary:hover,
+.jic-home-hall-concept summary:focus-visible {
+  text-decoration: underline;
+}
+.jic-home-hall-concept img {
+  height: auto;
+  border-radius: 8px;
+  aspect-ratio: 2 / 1;
+  object-fit: contain;
+}
+.jic-home-hall-concept figure figcaption {
+  padding-top: 6px;
 }
 
 .jic-prayer-space-home-body {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 1fr);
-  align-items: center;
-  gap: clamp(24px, 4vw, 48px);
-  padding: clamp(20px, 3vw, 36px);
+  align-content: center;
+  gap: clamp(14px, 3vw, 28px);
+  padding: clamp(18px, 3vw, 36px);
 }
 
 .jic-prayer-space-home-copy,
@@ -94,10 +154,10 @@
   gap: 10px;
   min-height: 50px;
   padding: 12px 18px;
-  border: 1px solid #e2b45d;
-  border-radius: 10px;
-  background: #e2b45d;
-  color: #0b2036;
+  border: 1px solid var(--jic-action);
+  border-radius: var(--jic-radius-control, 10px);
+  background: var(--jic-action);
+  color: var(--jic-experience-green);
   font-size: 1rem;
   font-weight: 750;
   text-align: center;
@@ -105,8 +165,7 @@
 }
 
 .jic-prayer-space-home-primary:hover {
-  background: #efc777;
-  border-color: #efc777;
+  text-decoration: underline;
 }
 
 .jic-prayer-space-home-secondary {
@@ -196,14 +255,11 @@
 }
 
 @media (max-width: 680px) {
-  .jic-prayer-space-home-body {
+  .jic-prayer-space-home {
     grid-template-columns: minmax(0, 1fr);
-    gap: 22px;
   }
 
-  .jic-prayer-space-home-visual figcaption {
-    bottom: 8px;
-    left: 8px;
-    font-size: 0.75rem;
+  .jic-prayer-space-home-visual {
+    padding: 10px;
   }
 }

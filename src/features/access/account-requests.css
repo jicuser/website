@@ -630,3 +630,29 @@
     gap: 10px;
   }
 }
+
+.admin-role-groups {
+  display: grid;
+  gap: 10px;
+}
+.admin-role-groups > fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 4px 10px 10px;
+  border: 1px solid var(--jic-border);
+  border-radius: 10px;
+}
+.admin-role-groups legend {
+  padding-inline: 5px;
+  font-weight: 700;
+}
+
+.account-approval-next {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin: 8px 0 16px;
+}
+.account-approval-next p {
+  margin: 0;
+}

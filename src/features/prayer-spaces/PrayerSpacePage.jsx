@@ -284,7 +284,7 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
       );
     if (!giving.canGive) return;
     setAmountError('');
-    setReview(pence);
+    setReview({ amountPence: pence, spaceId: giving.campaign ? chosenSpace?.id : null });
   }
   function openShare() {
     setCopied(false);
@@ -969,9 +969,14 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
           }
         >
           <PrayerContribution
-            amountPence={review}
+            amountPence={review.amountPence}
             giving={giving}
-            spaceId={selectedFunding ? selected?.id : null}
+            spaceId={review.spaceId}
+            spaceUnavailable={Boolean(
+              review.spaceId &&
+              !fundingState.loading &&
+              !(fundingState.catalogReady && fundingState.byId[review.spaceId]?.remainingPence > 0),
+            )}
             onClose={() => setReview(null)}
           />
         </Suspense>

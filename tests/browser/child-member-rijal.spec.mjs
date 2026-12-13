@@ -225,12 +225,11 @@ test('a child account request uses ordinary membership and a separate sign-in em
   await expect(form).toContainText(
     'Using an existing account’s email will not create another account.',
   );
-  await expect(form).toContainText(`Choose Community member for ${clubName}`);
+  await expect(form).toContainText('The JIC team decides which sections you can use.');
   await form.getByLabel('Your name', { exact: true }).fill('Example child');
   await form.getByLabel('Email address', { exact: true }).fill('child-member@example.invalid');
-  await expect(
-    form.getByRole('combobox', { name: 'How are you connected to JIC?', exact: true }),
-  ).toHaveValue('member');
+  await expect(form.getByRole('combobox')).toHaveCount(0);
+  await expect(form.getByRole('checkbox')).toHaveCount(1);
   await form.getByRole('checkbox', { name: /I agree that JIC/ }).check();
   await form.getByRole('button', { name: 'Send account request', exact: true }).click();
   await expect(

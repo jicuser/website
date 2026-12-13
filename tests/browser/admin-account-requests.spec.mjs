@@ -31,6 +31,8 @@ const request = {
   status: 'pending',
   created_at: '2026-11-30T08:00:00Z',
 };
+const approvedAccountId = '10000000-0000-4000-8000-000000000004';
+const sameNameAccountId = '10000000-0000-4000-8000-000000000005';
 const setupLink = (version = 1) =>
   `https://jicmasjid.org/admin/setup#invite_token=private-fixture-token-${version}`;
 
@@ -49,6 +51,7 @@ async function openAccounts(
     loseApprovalResponse = false,
     failRegeneration = false,
     approvalGate = null,
+    includeApprovedAccount = false,
   } = {},
 ) {
   const writes = [],
@@ -58,6 +61,16 @@ async function openAccounts(
   let setupQueue = needsSetupRequests.map((item) => ({ ...item }));
   let linkVersion = 1;
   let interruptionSent = false;
+  const people = [actor];
+  if (includeApprovedAccount)
+    people.push({
+      ...owner,
+      id: sameNameAccountId,
+      display_name: request.display_name,
+      is_owner: false,
+      member_kind: 'member',
+      email: 'someone-else@example.invalid',
+    });
   page.on('pageerror', (error) => errors.push(error.message));
   await page.addInitScript(() => sessionStorage.setItem('jic-salawat-shown', '1'));
   await page.route('**/*', (route) =>
@@ -97,9 +110,13 @@ async function openAccounts(
         student_links: [],
         can_manage_learning_links: actor.is_owner,
       };
-    else if (url.pathname.endsWith('/profiles')) data = [actor];
+    else if (url.pathname.endsWith('/profiles')) data = people;
     else if (url.pathname.endsWith('/rpc/owner_account_roster'))
-      data = [{ ...actor, email: 'manager@example.invalid', member_kind: 'member' }];
+      data = people.map((person) => ({
+        email: 'manager@example.invalid',
+        member_kind: 'member',
+        ...person,
+      }));
     else if (url.pathname.endsWith('/rpc/my_member_home'))
       data = {
         membership_kind: 'member',
@@ -178,8 +195,21 @@ async function openAccounts(
               approved_staff_kinds: body.staff_kinds || pending?.approved_staff_kinds || [],
               delivery,
             });
+          if (includeApprovedAccount)
+            people.push({
+              ...owner,
+              id: approvedAccountId,
+              display_name: pending?.display_name || request.display_name,
+              email: pending?.email,
+              is_owner: false,
+              member_kind: 'member',
+              permissions: body.permissions || [],
+              staff_kinds: body.staff_kinds || [],
+              roster_version: 1,
+            });
           data = {
             ok: true,
+            ...(includeApprovedAccount ? { account_id: approvedAccountId } : {}),
             created: !existingAccount && !alreadyActivated,
             ...(alreadyActivated ? { already_activated: true } : {}),
             delivery,
@@ -258,6 +288,8 @@ for (const width of [320, 1280]) {
     await expect(review.getByText('Invoices and finance', { exact: true })).toBeVisible();
     await review.locator('.account-request-access > summary').click();
     await review.locator('.admin-role-labels > summary').click();
+    await expect(review.getByRole('group', { name: 'Committee', exact: true })).toBeVisible();
+    await expect(review.getByRole('group', { name: 'Madrasah', exact: true })).toBeVisible();
     await expect(review.getByLabel('Office team', { exact: true })).not.toBeChecked();
     await review
       .locator('.admin-permission-group')
@@ -434,13 +466,20 @@ test('an expired setup lease allows resuming only the server-approved access', a
       {
         ...request,
         status: 'approving',
+        account_exists: true,
         processing_until: '2020-01-01T00:00:00Z',
         requested_permissions: ['prayer_times'],
         approved_staff_kinds: ['office'],
       },
     ],
   });
-  await page.getByRole('button', { name: 'Review request from Amina Yusuf', exact: true }).click();
+  const row = page.getByRole('button', { name: 'Review request from Amina Yusuf', exact: true });
+  await expect(row).toContainText('Approval paused');
+  await row.click();
+  await expect(page.locator('.account-request-state')).toHaveText('Approval paused');
+  await expect(page.locator('.account-request-facts')).toContainText(
+    'An account matches this email',
+  );
   await page.getByRole('button', { name: 'Resume account setup', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'No requests waiting', exact: true }),
@@ -495,6 +534,48 @@ async function approveWithManualLink(page) {
   else await expect(review.getByRole('radio', { name: /Email invitation/ })).toHaveCount(0);
   await review.getByRole('button', { name: 'Create account & one-time link', exact: true }).click();
 }
+
+test('opening account settings after approval uses the verified account and not a matching name', async ({
+  page,
+}) => {
+  const evidence = await openAccounts(page, { includeApprovedAccount: true });
+  await approveWithManualLink(page);
+  await expect(page.locator('.account-setup-result')).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Set account type and portal sections', exact: true })
+    .click();
+  const person = page.getByRole('region', { name: 'Account for Amina Yusuf', exact: true });
+  await expect(
+    person.getByRole('heading', { name: 'What they see in their account' }),
+  ).toBeVisible();
+  await person.locator('.account-details-section > summary').click();
+  await expect(person.getByText('amina@example.invalid', { exact: true })).toBeVisible();
+  await expect(person.getByText('someone-else@example.invalid', { exact: true })).toHaveCount(0);
+  await expect(page.locator('.account-setup-result')).toHaveCount(0);
+  expect(evidence.writes).toHaveLength(1);
+});
+
+test('an approving queue row changes to paused as its lease expires without another request', async ({
+  page,
+}) => {
+  const now = Date.now();
+  await page.clock.install({ time: new Date(now) });
+  const evidence = await openAccounts(page, {
+    requests: [
+      {
+        ...request,
+        account_exists: true,
+        status: 'approving',
+        processing_until: new Date(now + 30_000).toISOString(),
+      },
+    ],
+  });
+  const row = page.getByRole('button', { name: 'Review request from Amina Yusuf', exact: true });
+  await expect(row).toContainText('Finishing approval');
+  await page.clock.fastForward(31_000);
+  await expect(row).toContainText('Approval paused');
+  expect(evidence.writes).toEqual([]);
+});
 
 async function assertSetupCredentialNotStored(page) {
   expect(

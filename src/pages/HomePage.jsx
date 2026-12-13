@@ -73,12 +73,13 @@ const DEFAULT_CARDS = [
     img: '',
   },
 ];
-function HomeDestination({ title, text, to, icon: Icon, img, onClick }) {
+function HomeDestination({ title, text, to, icon: Icon, img, onClick, shortcut }) {
   const Tag = to ? Link : 'button';
   return (
     <Tag
       {...(to ? { to } : { type: 'button', onClick })}
       className={cn('jic-home-destination', img && 'has-image')}
+      data-home-shortcut={shortcut}
       style={img ? { '--card-image': `url("${img}")` } : undefined}
     >
       <span className="jic-home-destination-icon">
@@ -141,7 +142,8 @@ export default function HomePage() {
     { title: 'Donate', to: '/donate', icon: Heart },
   ].filter(({ to }) => isPageVisible(getContent, to));
   const shortcuts = [
-    { key: 'radio', title: 'Live radio', to: '/radio', icon: Radio },
+    { key: 'community', title: 'Community Hub', to: '/services', icon: MosqueIcon },
+    { key: 'account', title: 'My JIC', to: '/portal', icon: Users },
     {
       key: 'fajr',
       title: 'Rijāl ul-Fajr',
@@ -149,7 +151,7 @@ export default function HomePage() {
       to: '/fajr-club',
       icon: MosqueIcon,
     },
-    { key: 'account', title: 'My JIC', to: '/portal', icon: Users },
+    { key: 'radio', title: 'Live radio', to: '/radio', icon: Radio },
   ].filter((card) => isPageVisible(getContent, card.to));
   const communityCards = cards.filter(
     (card) => !['madrassah', 'services'].includes(card.key) && isPageVisible(getContent, card.to),
@@ -186,6 +188,7 @@ export default function HomePage() {
         <div className="jic-hero-inner">
           {!installed && (
             <header className="jic-home-intro">
+              <p className="jic-home-location">Woodlands Road Masjid · Sparkhill</p>
               <h1 className="jic-home-welcome">Jamatia Islamic Centre</h1>
             </header>
           )}
@@ -204,7 +207,7 @@ export default function HomePage() {
           {!installed && (
             <nav className="jic-home-shortcuts" aria-label="Services and learning">
               {shortcuts.map(({ key, ...card }) => (
-                <HomeDestination key={key} {...card} />
+                <HomeDestination key={key} shortcut={key} {...card} />
               ))}
             </nav>
           )}
@@ -214,7 +217,7 @@ export default function HomePage() {
               <section className="jic-app-community" aria-label="Community services">
                 <nav className="jic-home-shortcuts" aria-label="Services and learning">
                   {shortcuts.map(({ key, ...card }) => (
-                    <HomeDestination key={key} {...card} />
+                    <HomeDestination key={key} shortcut={key} {...card} />
                   ))}
                 </nav>
               </section>
@@ -235,9 +238,9 @@ export default function HomePage() {
           </Suspense>
         )}
 
+        <PrayerSpaceHomeSection />
         <CommunityProgrammeList events={events} compact={installed} />
         {renderNotices('after-events')}
-        <PrayerSpaceHomeSection />
 
         <nav className="jic-home-community-links" aria-label="More from JIC">
           <Link to="/contact#map">

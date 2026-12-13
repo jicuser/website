@@ -27,6 +27,13 @@ const PERMISSION_GROUPS = [
   ['People & restricted records', ['users', 'safeguarding', 'audit']],
 ];
 
+const ROLE_GROUPS = [
+  ['Staff', ['imam', 'office', 'safeguarding_lead', 'media', 'tv_team']],
+  ['Committee', ['trustee', 'secretary', 'treasurer']],
+  ['Volunteers', ['volunteer']],
+  ['Madrasah', ['teacher']],
+];
+
 export default function AccessChecklist({ value, onChange, actor, disabled = false }) {
   const toggle = (field, id, checked) =>
     onChange({
@@ -44,22 +51,31 @@ export default function AccessChecklist({ value, onChange, actor, disabled = fal
       <legend className="sr-only">Staff tools and role labels</legend>
       <details className="admin-permission-group admin-role-labels">
         <summary>
-          Staff role labels
+          Role labels
           <span>
             {value.staff_kinds.length ? `${value.staff_kinds.length} selected` : 'Optional'}
           </span>
         </summary>
-        <p>Role labels help you find people. Choose their staff tools separately below.</p>
-        <div className="admin-access-grid">
-          {STAFF_KINDS.map(([id, label]) => (
-            <label key={id} className="admin-check">
-              <input
-                type="checkbox"
-                checked={value.staff_kinds.includes(id)}
-                onChange={(event) => toggle('staff_kinds', id, event.target.checked)}
-              />
-              {label}
-            </label>
+        <p>
+          Select all roles that apply. Labels organise the directory; they do not grant staff tools.
+        </p>
+        <div className="admin-role-groups">
+          {ROLE_GROUPS.map(([title, roles]) => (
+            <fieldset key={title}>
+              <legend>{title}</legend>
+              <div className="admin-access-grid">
+                {STAFF_KINDS.filter(([id]) => roles.includes(id)).map(([id, label]) => (
+                  <label key={id} className="admin-check">
+                    <input
+                      type="checkbox"
+                      checked={value.staff_kinds.includes(id)}
+                      onChange={(event) => toggle('staff_kinds', id, event.target.checked)}
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
           ))}
         </div>
       </details>
@@ -100,8 +116,8 @@ export default function AccessChecklist({ value, onChange, actor, disabled = fal
       })}
       {!value.permissions.length && (
         <p>
-          For a member account, leave staff permissions unselected. Their portal shows records
-          linked to them.
+          Leave staff permissions blank for a portal-only account. Only records already linked to
+          the person can appear in their portal.
         </p>
       )}
     </fieldset>

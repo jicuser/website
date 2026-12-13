@@ -6,7 +6,13 @@ import PrayerSpaceDialog from './PrayerSpaceDialog';
 import { formatPrayerMoney } from './giving';
 import { donationEnquiryPath } from '@/lib/donationEnquiries';
 
-export default function PrayerContribution({ amountPence, giving, spaceId, onClose }) {
+export default function PrayerContribution({
+  amountPence,
+  giving,
+  spaceId,
+  spaceUnavailable,
+  onClose,
+}) {
   return (
     <PrayerSpaceDialog title="Your contribution" onClose={onClose}>
       <p className="ps-dialog-amount">{formatPrayerMoney(amountPence)}</p>
@@ -17,9 +23,11 @@ export default function PrayerContribution({ amountPence, giving, spaceId, onClo
       <BankDetails reference={giving.reference} />
       {spaceId && giving.campaign && (
         <p className="ps-space-transfer-note">
-          <strong>Your selected space: {spaceId}.</strong> Keep the bank reference shown above. When
-          confirming your contribution with JIC, mention {spaceId} so the team can match the
-          received donation to this space. Choosing a space does not reserve it.
+          <strong>Your selected space: {spaceId}.</strong>{' '}
+          {spaceUnavailable
+            ? 'Matching to this space cannot be confirmed right now. You can still mention the number in your enquiry.'
+            : 'Keep the bank reference shown above and mention this number when contacting JIC about the transfer.'}{' '}
+          Choosing a space does not reserve it.
         </p>
       )}
       <p className="ps-payment-note">{CAMPAIGN_PURPOSE}</p>
