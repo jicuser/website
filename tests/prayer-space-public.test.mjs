@@ -473,3 +473,17 @@ test('public hall puts one choose-and-contribute workspace before optional build
   const funded = renderPage(approvedConfig, campaign);
   assert.ok(funded.indexOf('id="appeal-progress"') > funded.indexOf('</aside>'));
 });
+
+test('the hero offers a no-space giving route without mislabelling general donations', () => {
+  const hero = (html) => html.split('class="ps-intro-actions"')[1].split('<nav')[0];
+  const enabled = hero(renderPage(approvedConfig, campaign));
+  assert.match(enabled, /href="\/fundraise\/prayer-hall">Give to the hall<\/a>/);
+  const general = hero(renderPage());
+  assert.match(general, /href="\/donate">Donate to JIC<\/a>/);
+  assert.doesNotMatch(general, /Give to the hall/);
+  assert.doesNotMatch(
+    hero(renderPage(approvedConfig, { ...campaign, status: 'closed' })),
+    /Give to the hall|Donate to JIC/,
+  );
+  assert.doesNotMatch(hero(renderPage({}, null, { hidden: ['/donate'] })), /Donate to JIC/);
+});
