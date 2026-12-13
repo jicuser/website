@@ -418,8 +418,13 @@ test('the daily reminder follows home scrolling and yields to the Salah workspac
   await setup(page);
   const reminder = page.locator('.jic-daily-reminder');
   await expect(reminder).toHaveCSS('opacity', '1');
-  const originalHeight = await reminder.evaluate((node) => node.getBoundingClientRect().height);
-  expect(originalHeight).toBeLessThan(76);
+  const initial = await reminder.evaluate((node) => {
+    const rect = node.getBoundingClientRect();
+    const actions = document.querySelector('.jic-home-primary').getBoundingClientRect();
+    return { height: rect.height, pageTop: rect.top + scrollY, actionsBottom: actions.bottom };
+  });
+  expect(initial.height).toBeLessThan(76);
+  expect(initial.pageTop).toBeGreaterThan(initial.actionsBottom);
   await page.mouse.wheel(0, 750);
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
   await expect(page.locator('html')).toHaveAttribute('data-prayer-dock-hidden', 'true');
@@ -429,9 +434,8 @@ test('the daily reminder follows home scrolling and yields to the Salah workspac
   await expect(page.locator('html')).not.toHaveAttribute('data-prayer-dock-hidden', 'true');
   await expect(reminder).toHaveCSS('visibility', 'visible');
   await expect(reminder).toHaveCSS('opacity', '1');
-  const reminderTop = await reminder.evaluate((node) => node.getBoundingClientRect().top);
-  expect(reminderTop).toBeGreaterThanOrEqual(0);
-  expect(reminderTop).toBeLessThan(100);
+  const pageTop = await reminder.evaluate((node) => node.getBoundingClientRect().top + scrollY);
+  expect(pageTop).toBeCloseTo(initial.pageTop, 0);
   await page
     .getByRole('banner')
     .getByRole('button', { name: 'Open navigation menu', exact: true })
