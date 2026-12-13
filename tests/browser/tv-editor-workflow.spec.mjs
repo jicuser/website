@@ -191,7 +191,9 @@ test('saved draft survives refresh only for its selected screen and publishes on
   expect(writes[0].expectedUpdatedAt).toBe(TV_TEST_REVISION);
   expect(states['mens-main'].settings.display_orientation).toBe('portrait');
   expect(states['ladies-upstairs'].settings.display_orientation).toBe('landscape');
-  expect(await page.evaluate((key) => sessionStorage.getItem(key), key)).toBeNull();
+  // The mock records the write before the browser handles its response.
+  await expect(workspace.getByText('All changes published', { exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate((key) => sessionStorage.getItem(key), key)).toBeNull();
   expect(errors).toEqual([]);
 });
 
