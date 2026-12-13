@@ -17,7 +17,7 @@ test('homepage leads with masjid activity and compact practical links', async ({
   await publicSite(page);
   const services = page.getByRole('navigation', { name: 'Services and learning' });
   await expect(services).toBeVisible();
-  await expect(services.getByRole('link')).toHaveCount(3);
+  await expect(services.getByRole('link')).toHaveCount(4);
   await expect(page.locator('.service-explorer--compact')).toHaveCount(0);
   await expect(page.getByRole('navigation', { name: 'More from JIC' })).toBeVisible();
   await expect(page.getByRole('searchbox', { name: 'Search services' })).toHaveCount(0);

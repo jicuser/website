@@ -54,7 +54,13 @@ export default function AccountExperienceEditor({
 
   const accept = useCallback((data, id) => {
     const next = readAccountExperience(data);
-    setRecord({ ...next, id });
+    setRecord((current) => ({
+      ...next,
+      id,
+      hub_visibility_supported:
+        next.hub_visibility_supported === true ||
+        (current.id === id && current.hub_visibility_supported === true),
+    }));
     setFeatures(next.features);
   }, []);
   const load = useCallback(
@@ -245,65 +251,69 @@ export default function AccountExperienceEditor({
         <>
           <fieldset disabled={blocked} className="account-section-options">
             <legend className="sr-only">Visible account sections</legend>
-            {availableSections.map((section) => {
-              const enabled = accountFeatureEnabled(features, section.id);
-              const count = section.features.filter(({ key }) =>
-                accountFeatureEnabled(features, key),
-              ).length;
-              return (
-                <div className="account-section-choice" key={section.id}>
-                  <div className="account-section-choice-heading">
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={enabled}
-                        onChange={(event) => {
-                          setFeatures((current) => ({
-                            ...current,
-                            [section.id]: event.target.checked,
-                          }));
-                          if (event.target.checked) setOpen(section.id);
-                          else if (open === section.id) setOpen('');
-                          setMessage('');
-                        }}
-                      />
-                      {section.label}
-                    </label>
-                    <button
-                      type="button"
-                      disabled={!enabled}
-                      aria-label={`Choose contents for ${section.label}`}
-                      aria-expanded={enabled && open === section.id}
-                      onClick={() => setOpen(open === section.id ? '' : section.id)}
-                    >
-                      {enabled ? `${count} of ${section.features.length}` : 'Off'}
-                      <ChevronDown size={16} aria-hidden="true" />
-                    </button>
-                  </div>
-                  {enabled && open === section.id && (
-                    <div className="account-section-contents">
-                      <p>{section.description}</p>
-                      {section.features.map(({ key, label }) => (
-                        <label key={key}>
-                          <input
-                            type="checkbox"
-                            checked={accountFeatureEnabled(features, key)}
-                            onChange={(event) => {
-                              setFeatures((current) => ({
-                                ...current,
-                                [key]: event.target.checked,
-                              }));
-                              setMessage('');
-                            }}
-                          />
-                          {label}
-                        </label>
-                      ))}
+            {availableSections
+              .filter(
+                (section) => section.id !== 'hubs' || record.hub_visibility_supported === true,
+              )
+              .map((section) => {
+                const enabled = accountFeatureEnabled(features, section.id);
+                const count = section.features.filter(({ key }) =>
+                  accountFeatureEnabled(features, key),
+                ).length;
+                return (
+                  <div className="account-section-choice" key={section.id}>
+                    <div className="account-section-choice-heading">
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={enabled}
+                          onChange={(event) => {
+                            setFeatures((current) => ({
+                              ...current,
+                              [section.id]: event.target.checked,
+                            }));
+                            if (event.target.checked) setOpen(section.id);
+                            else if (open === section.id) setOpen('');
+                            setMessage('');
+                          }}
+                        />
+                        {section.label}
+                      </label>
+                      <button
+                        type="button"
+                        disabled={!enabled}
+                        aria-label={`Choose contents for ${section.label}`}
+                        aria-expanded={enabled && open === section.id}
+                        onClick={() => setOpen(open === section.id ? '' : section.id)}
+                      >
+                        {enabled ? `${count} of ${section.features.length}` : 'Off'}
+                        <ChevronDown size={16} aria-hidden="true" />
+                      </button>
                     </div>
-                  )}
-                </div>
-              );
-            })}
+                    {enabled && open === section.id && (
+                      <div className="account-section-contents">
+                        <p>{section.description}</p>
+                        {section.features.map(({ key, label }) => (
+                          <label key={key}>
+                            <input
+                              type="checkbox"
+                              checked={accountFeatureEnabled(features, key)}
+                              onChange={(event) => {
+                                setFeatures((current) => ({
+                                  ...current,
+                                  [key]: event.target.checked,
+                                }));
+                                setMessage('');
+                              }}
+                            />
+                            {label}
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
           </fieldset>
           <p className="account-experience-note">
             These choices show records already available to this person. Staff tools are managed

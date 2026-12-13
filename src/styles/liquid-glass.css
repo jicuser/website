@@ -751,10 +751,10 @@ html[data-theme]
   }
 }
 
-/* Home choices use the same wash on every screen; uploaded artwork keeps its image. */
+/* Keep feature-card glass; compact public shortcuts own their opaque materials. */
 html[data-theme]:not([data-installed-navigation='true'])
   .jic-public-route.jic-home-route
-  .jic-home-destination:not(.has-image) {
+  .jic-home-destination:not(.has-image, [data-home-shortcut]) {
   background:
     radial-gradient(
       ellipse at var(--jic-fade-x, 50%) 50%,

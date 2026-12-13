@@ -428,3 +428,74 @@
     padding: 16px;
   }
 }
+
+/* My JIC hubs use the same opaque reading and selected surfaces in both modes. */
+.portal-hubs {
+  margin-block: 1rem 1.5rem;
+}
+.portal-hubs > h2,
+.portal-hub-panel h3 {
+  color: var(--jic-text);
+  font-size: var(--jic-section-title-size);
+  font-weight: 680;
+  margin-block: 0 0.6rem;
+}
+.portal-hubs-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.portal-hubs-nav a,
+.portal-hub-destinations a {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.55rem 0.8rem;
+  color: var(--jic-text);
+  background: var(--jic-surface);
+  border: 1px solid var(--jic-border);
+  border-radius: var(--jic-radius-control);
+  text-decoration: none;
+}
+.portal-hubs-nav a[aria-current='page'] {
+  background: var(--jic-bg-secondary);
+  border-color: var(--jic-gold);
+  font-weight: 700;
+}
+.portal-hub-panel {
+  margin-top: 1rem;
+  padding: var(--jic-space-card);
+  border: 1px solid var(--jic-border);
+  border-radius: var(--jic-radius-card);
+  background: var(--jic-bg-secondary);
+}
+.portal-hub-panel p {
+  margin: 0;
+  color: var(--jic-text-secondary);
+}
+.portal-hub-destinations {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+.portal-hub-destinations a {
+  justify-content: space-between;
+  height: 100%;
+}
+.portal-hub-destinations strong,
+.portal-hub-destinations small {
+  display: block;
+}
+.portal-hub-destinations small {
+  color: var(--jic-text-secondary);
+  margin-top: 0.125rem;
+}
+.portal-hub-destinations svg,
+.portal-hubs-nav svg {
+  flex-shrink: 0;
+  color: var(--jic-gold);
+}

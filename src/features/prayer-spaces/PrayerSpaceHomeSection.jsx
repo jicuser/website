@@ -1,10 +1,16 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Box, Heart, Users } from 'lucide-react';
+import { ArrowRight, Box, Heart, Users } from 'lucide-react';
 import { useContent } from '@/context/ContentContext';
 import { isPageVisible } from '@/lib/pageVisibility';
 import { PRAYER_SPACE_CONFIG_KEY, readPrayerSpaceConfig } from './model';
 import usePrayerSpaceCampaign from './usePrayerSpaceCampaign';
+import {
+  createPrayerLayout,
+  createProjection,
+  prayerHallFootprint,
+  rectanglePoints,
+} from './layout';
 import './prayer-space-home.css';
 
 const money = (pence) =>
@@ -15,9 +21,113 @@ const money = (pence) =>
     maximumFractionDigits: 2,
   }).format(pence / 100);
 
+// Build the thumbnail from the same geometry as the interactive hall. It does
+// not fetch donations or expose sponsor data, and requires no viewer scripts.
+function HallWirePreview({ layout }) {
+  const project = createProjection(layout, {
+    yaw: -24,
+    pitch: 42,
+    viewportWidth: 560,
+    viewportHeight: 320,
+    zoom: 1.15,
+  });
+  const xy = (point) =>
+    project(point)
+      .slice(0, 2)
+      .map((value) => value.toFixed(1))
+      .join(' ');
+  const path = (points, closed = false) => `M${points.map(xy).join(' L')}${closed ? ' Z' : ''}`;
+  const floor = prayerHallFootprint(layout);
+  const roof = prayerHallFootprint(layout, layout.height);
+  const pointOnWall = (wall, distance, y) =>
+    wall === 'left'
+      ? [0, y, distance]
+      : wall === 'right'
+        ? [layout.width, y, distance]
+        : [distance, y, wall === 'front' ? 0 : layout.depth];
+  const example = layout.slots[Math.floor(layout.slots.length / 2)];
+  return (
+    <svg
+      className="jic-home-hall-wire"
+      viewBox="0 0 560 320"
+      role="img"
+      aria-label="Proposed prayer hall wire map"
+      focusable="false"
+    >
+      <path d={path(floor, true)} className="jic-hall-wire-floor" data-layout-footprint />
+      <path
+        d={layout.slots.map((space) => path(rectanglePoints(space, 0.02), true)).join(' ')}
+        className="jic-hall-wire-spaces"
+      />
+      <path d={path(roof, true)} className="jic-hall-wire-roof" />
+      <path
+        d={floor.map((corner, index) => path([corner, roof[index]])).join(' ')}
+        className="jic-hall-wire-roof"
+      />
+      {layout.windows.map((window) => {
+        const top = window.sill + window.height;
+        const end = window.offset + window.width;
+        return (
+          <path
+            key={window.id}
+            className="jic-hall-wire-window"
+            d={path(
+              [
+                pointOnWall(window.wall, window.offset, window.sill),
+                pointOnWall(window.wall, window.offset, top),
+                pointOnWall(window.wall, end, top),
+                pointOnWall(window.wall, end, window.sill),
+              ],
+              true,
+            )}
+          />
+        );
+      })}
+      {layout.doors.map((door) => (
+        <path
+          key={door.id}
+          data-layout-door={door.id}
+          className="jic-hall-wire-door"
+          d={path([
+            pointOnWall(door.wall, door.offset, 0),
+            pointOnWall(door.wall, door.offset, door.height),
+            pointOnWall(door.wall, door.offset + door.width, door.height),
+            pointOnWall(door.wall, door.offset + door.width, 0),
+          ])}
+        />
+      ))}
+      {layout.pillars.map((pillar) => (
+        <path
+          key={pillar.id}
+          data-layout-pillar={pillar.id}
+          className="jic-hall-wire-pillar"
+          d={
+            path(rectanglePoints(pillar, 0.02), true) +
+            ' ' +
+            path(rectanglePoints(pillar, layout.height), true) +
+            ' ' +
+            rectanglePoints(pillar)
+              .map(([x, , z]) =>
+                path([
+                  [x, 0, z],
+                  [x, layout.height, z],
+                ]),
+              )
+              .join(' ')
+          }
+        />
+      ))}
+      {example && (
+        <path className="jic-hall-wire-example" d={path(rectanglePoints(example, 0.04), true)} />
+      )}
+    </svg>
+  );
+}
+
 function PrayerSpaceFeature({ config, showDonate, showFundraise }) {
   const { getContent } = useContent();
   const { campaign, loading, error } = usePrayerSpaceCampaign(config);
+  const layout = useMemo(() => createPrayerLayout(config.layout), [config.layout]);
   const raised = campaign?.raised_pence;
   const target = campaign?.target_pence;
   const hasProgress =
@@ -33,22 +143,9 @@ function PrayerSpaceFeature({ config, showDonate, showFundraise }) {
 
   return (
     <section className="jic-prayer-space-home" aria-labelledby="prayer-space-home-title">
-      <figure className="jic-prayer-space-home-visual">
-        <Link to="/fund-a-prayer-space" aria-label="Explore the proposed JIC prayer hall">
-          <img
-            src={config.page.heroImage}
-            alt={config.page.heroAlt}
-            width="1774"
-            height="887"
-            loading="lazy"
-            decoding="async"
-          />
-        </Link>
-        {config.page.heroCaption && <figcaption>{config.page.heroCaption}</figcaption>}
-      </figure>
       <div className="jic-prayer-space-home-body">
         <div className="jic-prayer-space-home-copy">
-          <p className="jic-prayer-space-home-eyebrow">Our masjid · a shared future</p>
+          <p className="jic-prayer-space-home-eyebrow">The prayer hall appeal</p>
           <h2 id="prayer-space-home-title">{config.page.title}</h2>
           {config.page.intro && <p>{config.page.intro}</p>}
           <p className="jic-prayer-space-home-note">
@@ -83,6 +180,7 @@ function PrayerSpaceFeature({ config, showDonate, showFundraise }) {
           )}
           <Link className="jic-prayer-space-home-primary" to="/fund-a-prayer-space">
             <Box size={20} aria-hidden="true" /> Explore prayer spaces
+            <ArrowRight size={17} aria-hidden="true" />
           </Link>
           <div className="jic-prayer-space-home-secondary">
             {showDonate && (
@@ -97,6 +195,34 @@ function PrayerSpaceFeature({ config, showDonate, showFundraise }) {
             )}
           </div>
         </div>
+      </div>
+      <div className="jic-prayer-space-home-visual">
+        <figure className="jic-home-hall-figure">
+          <Link to="/fund-a-prayer-space" aria-label="Explore the proposed JIC prayer hall">
+            <HallWirePreview layout={layout} />
+          </Link>
+          <figcaption>
+            {layout.measured
+              ? 'Saved hall measurements'
+              : 'Concept layout · measurements to be confirmed'}
+          </figcaption>
+        </figure>
+        {config.page.heroImage && (
+          <details className="jic-home-hall-concept">
+            <summary>See the design image</summary>
+            <figure>
+              <img
+                src={config.page.heroImage}
+                alt={config.page.heroAlt}
+                width="1774"
+                height="887"
+                loading="lazy"
+                decoding="async"
+              />
+              {config.page.heroCaption && <figcaption>{config.page.heroCaption}</figcaption>}
+            </figure>
+          </details>
+        )}
       </div>
     </section>
   );

@@ -52,6 +52,18 @@ export const ACCOUNT_SECTIONS = [
       { key: 'work.updates', label: 'Updates and notifications' },
     ],
   },
+  {
+    id: 'hubs',
+    label: 'Role hubs',
+    description:
+      'Show an eligible role hub. This does not give the account new tools or permissions.',
+    features: [
+      { key: 'hubs.staff', label: 'Staff Hub' },
+      { key: 'hubs.volunteer', label: 'Volunteer Hub' },
+      { key: 'hubs.committee', label: 'Committee Hub' },
+      { key: 'hubs.madrasah', label: 'Madrasah Hub' },
+    ],
+  },
 ];
 
 export const ACCOUNT_FEATURE_KEYS = ACCOUNT_SECTIONS.flatMap((section) => [

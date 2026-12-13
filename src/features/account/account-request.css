@@ -37,7 +37,6 @@
 }
 .account-request-form .workspace-field,
 .account-request-form input,
-.account-request-form select,
 .account-request-form textarea {
   font-size: 1rem;
 }
@@ -80,25 +79,6 @@
   outline: 3px solid hsl(var(--ring));
   outline-offset: 3px;
   border-radius: 8px;
-}
-.account-request-options legend {
-  font-size: 0.875rem;
-  margin: 8px 0;
-}
-.account-request-features {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.account-request-features .workspace-check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 8px;
-  font-size: 0.875rem;
-  border-radius: 8px;
-  background: hsl(var(--card) / 0.45);
 }
 .account-request-form .workspace-check input {
   width: 20px;
@@ -189,8 +169,7 @@
   font-size: 1rem;
 }
 @media (max-width: 540px) {
-  .account-request-fields,
-  .account-request-features {
+  .account-request-fields {
     grid-template-columns: 1fr;
   }
   .account-request-steps li {

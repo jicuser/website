@@ -28,6 +28,7 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
   const [pending, setPending] = useState({});
   const [requests, setRequests] = useState([]);
   const [requestDrafts, setRequestDrafts] = useState({});
+  const [approvedAccount, setApprovedAccount] = useState(null);
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState('');
   const [tab, setTab] = useState(() =>
@@ -158,6 +159,7 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
   const approveRequest = async (request, delivery = 'manual_link') => {
     const draft = requestDrafts[request.id] || { permissions: [], staff_kinds: [] };
     return run(`approve-${request.id}`, async () => {
+      setApprovedAccount(null);
       let result;
       try {
         result = await invoke({
@@ -199,6 +201,14 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
           requestScope,
         ),
       ]);
+      // A legacy backend might omit the account ID. Never resolve it by display name.
+      const verifiedRecipient =
+        typeof result.recipient?.email === 'string' &&
+        result.recipient.email.trim().toLowerCase() === request.email.trim().toLowerCase();
+      setApprovedAccount({
+        id: verifiedRecipient && typeof result.account_id === 'string' ? result.account_id : null,
+        hasManualSetup: result.created === true && result.delivery === 'manual_link',
+      });
       return result;
     });
   };
@@ -254,12 +264,27 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
   const working = Boolean(busy) || rosterState.busy || experienceState.busy;
   const dirty = rosterState.dirty || experienceState.dirty || Object.keys(pending).length > 0;
   const navigationBlocked = working || dirty;
+  const approvedPerson = approvedAccount
+    ? rows.find(
+        (row) =>
+          row.id === approvedAccount.id && row.id !== user?.id && canManageAccount(profile, row),
+      )
+    : null;
   const pendingLabel = `Pending requests${loading || (requestError && requestScope === 'pending') || pendingRequestsTotal == null ? '' : ` (${pendingRequestsTotal})`}`;
   const openWorkspace = (next) => {
     if (navigationBlocked) return;
     setSelectedId('');
+    setApprovedAccount(null);
     setTab(next);
     setNotice(null);
+  };
+  const openApprovedAccount = () => {
+    if (navigationBlocked) return;
+    openWorkspace('accounts');
+    setQuery('');
+    setGroup('all');
+    setAccountFilter('all');
+    if (approvedPerson) setSelectedId(approvedPerson.id);
   };
   const closePerson = () => {
     if (navigationBlocked) return;
@@ -327,6 +352,23 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
         >
           {notice.text}
         </p>
+      )}
+      {tab === 'requests' && approvedAccount && (
+        <div className="account-approval-next">
+          <p>
+            {approvedAccount.hasManualSetup
+              ? 'Choose the account type and portal sections before sharing the setup link. Needs setup can provide a new link if necessary.'
+              : 'Open the account to review its type, portal sections and family links.'}
+          </p>
+          <button
+            className="admin-button"
+            type="button"
+            disabled={navigationBlocked}
+            onClick={openApprovedAccount}
+          >
+            {approvedPerson ? 'Set account type and portal sections' : 'Open Accounts'}
+          </button>
+        </div>
       )}
       {tab === 'accounts' && !selectedRow && (
         <section className="account-directory" aria-label="Account directory">

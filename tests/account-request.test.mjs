@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   accountRequestPayload,
+  genericAccountRequestPayload,
   accountRequestPage,
 } from '../supabase/functions/_shared/account-request.mjs';
 
@@ -39,6 +40,20 @@ test('public account requests carry needs but never authority or an account iden
   });
   assert.deepEqual(staff.requested_features, ['staff', 'learning']);
   assert.equal(staff.permissions, undefined);
+});
+
+test('the website submits a generic request regardless of role-shaped input', () => {
+  const body = genericAccountRequestPayload({
+    ...basic,
+    requested_role: 'treasurer',
+    requested_features: ['finance', 'staff'],
+    permissions: ['users'],
+    is_owner: true,
+  });
+  assert.equal(body.requested_role, 'member');
+  assert.deepEqual(body.requested_features, []);
+  assert.equal(body.permissions, undefined);
+  assert.equal(body.is_owner, undefined);
 });
 
 test('requests reject invalid types, missing consent, unrecognised roles and permission-shaped features', () => {

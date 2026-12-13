@@ -27,6 +27,12 @@ import {
 
 const EMPTY_ACCESS = { permissions: [], staff_kinds: [] };
 
+function approvalStatus(setup) {
+  if (!setup) return 'Awaiting review';
+  if (setup.canResume) return 'Approval paused';
+  return setup.processingUntil ? 'Finishing approval' : 'Check approval status';
+}
+
 export default function AccountRequests({
   requests,
   drafts,
@@ -84,7 +90,17 @@ export default function AccountRequests({
     ([, label]) => label,
   );
   const requestedFeatures = accountRequestFeatures(selected?.requested_features);
-  const processingUntil = setup?.processingUntil ?? linkState?.processingUntil;
+  // Update list badges too, even when nobody has opened a request yet.
+  const nextExpiry = Math.min(
+    ...requests
+      .map(
+        (request) =>
+          (needsSetup ? accountRequestLinkState : accountRequestSetup)(request, now)
+            ?.processingUntil,
+      )
+      .filter((until) => Number.isFinite(until) && until > now),
+  );
+  const processingUntil = Number.isFinite(nextExpiry) ? nextExpiry : null;
 
   useEffect(() => {
     mounted.current = true;
@@ -295,9 +311,7 @@ export default function AccountRequests({
                       <small>
                         {needsSetup
                           ? 'Awaiting first sign-in'
-                          : request.status === 'approving'
-                            ? 'Finishing account setup'
-                            : accountRequestRole(request.requested_role)}{' '}
+                          : approvalStatus(accountRequestSetup(request, now))}{' '}
                         · {accountRequestDate(request.created_at)}
                       </small>
                     </span>
@@ -358,11 +372,7 @@ export default function AccountRequests({
                   All requests
                 </button>
                 <span className="account-request-state">
-                  {needsSetup
-                    ? 'Awaiting first sign-in'
-                    : setup
-                      ? 'Finishing account setup'
-                      : 'Awaiting your decision'}
+                  {needsSetup ? 'Awaiting first sign-in' : approvalStatus(setup)}
                 </span>
               </header>
               <h4 id="account-request-review-title" ref={heading} tabIndex={-1}>
@@ -370,10 +380,12 @@ export default function AccountRequests({
               </h4>
               <p className="account-request-email">{selected.email}</p>
               <dl className="account-request-facts">
-                <div>
-                  <dt>Requested account</dt>
-                  <dd>{accountRequestRole(selected.requested_role)}</dd>
-                </div>
+                {selected.requested_role && selected.requested_role !== 'member' && (
+                  <div>
+                    <dt>Previous request note</dt>
+                    <dd>{accountRequestRole(selected.requested_role)} (not approved access)</dd>
+                  </div>
+                )}
                 <div>
                   <dt>Received</dt>
                   <dd>{accountRequestDate(selected.created_at)}</dd>
@@ -382,14 +394,18 @@ export default function AccountRequests({
                   <div>
                     <dt>Account</dt>
                     <dd>
-                      {selected.account_exists ? 'Already has an account' : 'New account request'}
+                      {selected.account_exists
+                        ? setup
+                          ? 'An account matches this email'
+                          : 'Already has an account'
+                        : 'New account request'}
                     </dd>
                   </div>
                 )}
               </dl>
               {requestedFeatures.length > 0 && (
                 <div className="account-request-purpose">
-                  <h5>They would like to use</h5>
+                  <h5>Requested previously (not approved access)</h5>
                   <ul>
                     {requestedFeatures.map((feature) => (
                       <li key={feature}>{feature}</li>
@@ -443,13 +459,18 @@ export default function AccountRequests({
               ) : (
                 <details className="account-request-access" key={selected.id}>
                   <summary>
-                    Choose roles & staff tools{' '}
+                    Choose roles and staff permissions{' '}
                     <span>
                       {value.permissions.length
                         ? `${value.permissions.length} selected`
                         : 'Optional'}
                     </span>
                   </summary>
+                  <p>
+                    A site owner can set the account type (member, student, parent or guardian,
+                    volunteer) in Account details after approval. Portal sections are managed on the
+                    approved account.
+                  </p>
                   <AccessChecklist
                     actor={actor}
                     value={value}
@@ -505,8 +526,10 @@ export default function AccountRequests({
                     : 'Setup is being checked or is no longer available. Refresh before trying again.'
                   : setup
                     ? setup.canResume
-                      ? 'This request is approved, but setup is not complete. Resume using the approved access. The account will be checked before continuing.'
-                      : 'This request is approved and account setup is in progress. Refresh to see the latest status. You can resume if this attempt does not finish.'
+                      ? 'Approval paused before it finished. Resume using the access already selected. The server checks for a matching account before continuing.'
+                      : setup.processingUntil
+                        ? 'Approval is in progress. Check the latest status before doing anything else.'
+                        : 'The current approval status could not be confirmed. Check the latest status before continuing.'
                     : selected.account_exists === true
                       ? 'Approval adds the selected permissions to this existing account. Use Access & permissions to remove existing access.'
                       : delivery === 'manual_link'

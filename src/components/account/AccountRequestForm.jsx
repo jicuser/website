@@ -3,12 +3,7 @@ import { Link } from 'react-router-dom';
 import { Check, KeyRound, ShieldCheck, UserPlus } from 'lucide-react';
 import HumanCheck from '@/components/HumanCheck';
 import { supabase } from '@/lib/supabaseClient';
-import { FAJR_CLUB_NAME } from '@/features/fajr-club/model';
-import {
-  ACCOUNT_REQUEST_ROLES,
-  ACCOUNT_REQUEST_FEATURES,
-  accountRequestPayload,
-} from '../../../supabase/functions/_shared/account-request.mjs';
+import { genericAccountRequestPayload } from '../../../supabase/functions/_shared/account-request.mjs';
 import '@/features/account/account-request.css';
 
 export default function AccountRequestForm({
@@ -22,8 +17,6 @@ export default function AccountRequestForm({
   const [form, setForm] = useState({
     display_name: initialName,
     email: initialEmail,
-    requested_role: 'member',
-    requested_features: [],
     message: '',
     website: '',
     consent: false,
@@ -32,20 +25,13 @@ export default function AccountRequestForm({
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
   const change = (name, value) => setForm((current) => ({ ...current, [name]: value }));
-  const toggleFeature = (value) =>
-    setForm((current) => ({
-      ...current,
-      requested_features: current.requested_features.includes(value)
-        ? current.requested_features.filter((item) => item !== value)
-        : [...current.requested_features, value],
-    }));
   async function submit(event) {
     event.preventDefault();
     if (submitting.current || disabled) return;
     setError('');
     let body;
     try {
-      body = { ...accountRequestPayload(form), security: protection.current.proof() };
+      body = { ...genericAccountRequestPayload(form), security: protection.current.proof() };
     } catch (failure) {
       setError(failure.message);
       return;
@@ -150,45 +136,10 @@ export default function AccountRequestForm({
           Each member needs a separate sign-in email, which a parent or guardian can manage for a
           child. Using an existing account’s email will not create another account.
         </p>
-        <label className="workspace-field">
-          <span>How are you connected to JIC?</span>
-          <select
-            name="requested_role"
-            required
-            aria-describedby="member-request-type-guidance"
-            value={form.requested_role}
-            onChange={(event) => change('requested_role', event.target.value)}
-          >
-            {ACCOUNT_REQUEST_ROLES.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p id="member-request-type-guidance" className="workspace-meta">
-          Choose Community member for {FAJR_CLUB_NAME} and personal plans, for adults or children. A
-          madrasah place is not required.
-        </p>
         <details className="account-request-options">
           <summary>
-            Tell us what you need <span>Optional</span>
+            Add a note <span>Optional</span>
           </summary>
-          <fieldset>
-            <legend>Which parts would you like to use?</legend>
-            <div className="account-request-features">
-              {ACCOUNT_REQUEST_FEATURES.map(([value, label]) => (
-                <label className="workspace-check" key={value}>
-                  <input
-                    type="checkbox"
-                    checked={form.requested_features.includes(value)}
-                    onChange={() => toggleFeature(value)}
-                  />
-                  <span>{label}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
           <label className="workspace-field">
             <span>
               Anything else? <small>(optional)</small>
@@ -230,8 +181,8 @@ export default function AccountRequestForm({
       </fieldset>
       <p className="workspace-meta account-request-boundary">
         <ShieldCheck size={16} aria-hidden="true" />
-        The team creates accounts and approves access. Sending this form does not sign you in or
-        enable any tools.
+        The JIC team decides which sections you can use. Sending a request does not create an
+        account or sign you in.
       </p>
     </form>
   );

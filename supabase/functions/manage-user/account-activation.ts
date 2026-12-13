@@ -271,6 +271,7 @@ export async function approveAccountRequest(
   const created = request.request_owned && request.setup_eligible;
   return {
     ok: true,
+    account_id: request.target_id,
     created,
     delivery: request.delivery,
     recipient: { name: request.display_name, email: request.email },

@@ -538,7 +538,7 @@ html[data-theme='light'] .jic-home-route :is(.jic-rail-heading h2, .jic-upcoming
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .jic-home-shortcuts {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin-top: 16px;
 }
@@ -1008,4 +1008,57 @@ html[data-theme='dark'] .jic-home-route {
 }
 html[data-theme] .jic-home-route .jic-site-footer {
   background: radial-gradient(ellipse at 50% 50%, var(--jic-home-reading) 20%, transparent 80%);
+}
+
+
+/* Homepage materials: the mosque image and teal next-prayer band give the page its hierarchy. */
+.jic-home-location {
+  margin: 0 0 3px;
+  color: var(--jic-text-secondary);
+  font-size: clamp(0.75rem, 2.5vw, 0.875rem);
+  font-weight: 650;
+}
+html[data-theme] .jic-premium-home .jic-hero .jic-home-welcome {
+  font-family: var(--jic-display-font);
+}
+html[data-theme] .jic-home-route .jic-home-shortcuts .jic-home-destination[data-home-shortcut] {
+  color: var(--jic-text);
+  background: var(--jic-surface);
+  border-color: var(--jic-border);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-theme] .jic-home-route .jic-home-shortcuts .jic-home-destination[data-home-shortcut='account'] {
+  background: var(--jic-bg-secondary);
+}
+.jic-home-shortcuts .jic-home-destination:focus-visible {
+  outline: 2px solid var(--jic-gold);
+  outline-offset: 2px;
+}
+.jic-home-shortcuts .jic-home-destination-icon {
+  color: var(--jic-teal);
+}
+@media (min-width: 768px) {
+  html[data-theme]:not([data-installed-navigation='true']) .jic-home-route .jic-page-backdrop {
+    position: absolute;
+    inset: 0 0 auto;
+    height: clamp(580px, 80vh, 760px);
+    --jic-city-focus: 52% 41%;
+    background: var(--jic-bg);
+  }
+  html[data-theme]:not([data-installed-navigation='true']) .jic-home-route .jic-page-backdrop::after {
+    background:
+      linear-gradient(180deg, transparent 45%, var(--jic-bg)),
+      linear-gradient(
+        100deg,
+        color-mix(in srgb, var(--jic-bg) 92%, transparent) 16%,
+        color-mix(in srgb, var(--jic-bg) 65%, transparent)
+      );
+  }
+}
+@media (min-width: 1080px) {
+  .jic-home-shortcuts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }

@@ -65,6 +65,14 @@ export function accountRequestPayload(input) {
   };
 }
 
+/**
+ * The existing intake contract requires a neutral role value. It never classifies the person.
+ * @param {Record<string, unknown>} input
+ */
+export function genericAccountRequestPayload(input) {
+  return accountRequestPayload({ ...input, requested_role: 'member', requested_features: [] });
+}
+
 /** @param {{offset?: number, limit?: number}} [input] */
 export function accountRequestPage(input = {}) {
   const offset = input.offset ?? 0;

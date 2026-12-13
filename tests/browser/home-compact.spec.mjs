@@ -98,17 +98,18 @@ for (const width of [320, 390]) {
       );
       await page.goto('/');
       const shortcuts = page.getByRole('navigation', { name: 'Services and learning' });
-      await expect(shortcuts.getByRole('link')).toHaveCount(3);
+      await expect(shortcuts.getByRole('link')).toHaveCount(4);
       await expect(shortcuts.locator('strong')).toHaveText([
-        'Live radio',
-        'Rijāl ul-Fajr',
+        'Community Hub',
         'My JIC',
+        'Rijāl ul-Fajr',
+        'Live radio',
       ]);
       expect(
         await shortcuts
           .locator('a')
           .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href'))),
-      ).toEqual(['/radio', '/fajr-club', '/portal']);
+      ).toEqual(['/services', '/portal', '/fajr-club', '/radio']);
       expect(
         await shortcuts.locator('a').evaluateAll((nodes) =>
           nodes.every((node) => {
@@ -124,11 +125,48 @@ for (const width of [320, 390]) {
           }),
         ),
       ).toBe(true);
+      const bounds = await shortcuts.getByRole('link').evaluateAll((links) =>
+        links.map((link) => {
+          const { x, y, width } = link.getBoundingClientRect();
+          return { x, y, width };
+        }),
+      );
+      expect(bounds[0].y).toBe(bounds[1].y);
+      expect(bounds[2].y).toBe(bounds[3].y);
+      expect(bounds[0].y).toBeLessThan(bounds[2].y);
+      expect(bounds[0].width).toBeCloseTo(bounds[1].width, 0);
       const card = page.getByRole('complementary', { name: 'Daily prayer timetable' });
       await expect(card.getByRole('heading', { name: 'Today’s Salah', exact: true })).toBeVisible();
       const next = card.getByRole('region', { name: 'Next prayer', exact: true });
       await expect(next).toContainText('Dhuhr');
       await expect(next.locator('.prayer-clock')).toHaveText('1:45 PM');
+      expect(
+        await next.evaluate((band) => {
+          const luminance = (color) =>
+            color
+              .match(/\d+(?:\.\d+)?/g)
+              .slice(0, 3)
+              .reduce((sum, channel, i) => {
+                const strength = Number(channel) / 255;
+                const linear =
+                  strength <= 0.04045 ? strength / 12.92 : ((strength + 0.055) / 1.055) ** 2.4;
+                return sum + linear * [0.2126, 0.7152, 0.0722][i];
+              }, 0);
+          const style = getComputedStyle(band);
+          if (style.backgroundColor === 'rgba(0, 0, 0, 0)') return 0;
+          return Math.min(
+            ...[band, ...band.querySelectorAll('.jic-card-eyebrow, strong > span, small')].map(
+              (node) => {
+                const [dark, light] = [
+                  luminance(style.backgroundColor),
+                  luminance(getComputedStyle(node).color),
+                ].sort((a, b) => a - b);
+                return (light + 0.05) / (dark + 0.05);
+              },
+            ),
+          );
+        }),
+      ).toBeGreaterThanOrEqual(4.5);
       const mainActions = page.getByRole('navigation', { name: 'Main actions' });
       expect((await next.boundingBox()).y).toBeLessThan((await mainActions.boundingBox()).y);
       for (const [name] of primaryActions) {

@@ -12,7 +12,7 @@ for (const width of [390, 1280]) {
     await page.goto('/');
     const shortcuts = page.getByRole('navigation', { name: 'Services and learning' });
     await expect(shortcuts).toBeVisible();
-    await expect(shortcuts.getByRole('link')).toHaveCount(3);
+    await expect(shortcuts.getByRole('link')).toHaveCount(4);
     const community = page.getByRole('navigation', { name: 'More from JIC' });
     await expect(community.getByRole('link')).toHaveCount(3);
     await expect(community.locator('.jic-home-destination')).toHaveCount(0);
@@ -50,12 +50,12 @@ for (const width of [390, 1280]) {
     }
     if (width > 1000) {
       const cards = await shortcuts.locator('.jic-home-destination').evaluateAll((nodes) =>
-        nodes.slice(0, 3).map((node) => ({
+        nodes.map((node) => ({
           height: node.getBoundingClientRect().height,
           action: node.querySelector('strong').getBoundingClientRect().bottom,
         })),
       );
-      expect(cards).toHaveLength(3);
+      expect(cards).toHaveLength(4);
       expect(
         Math.max(...cards.map((card) => card.height)) -
           Math.min(...cards.map((card) => card.height)),

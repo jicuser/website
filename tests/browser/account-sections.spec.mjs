@@ -762,3 +762,49 @@ for (const failure of ['network', 'malformed']) {
     expect(evidence.errors).toEqual([]);
   });
 }
+
+test('My JIC switches between overlapping role hubs without inventing access', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  const actor = account(6, 'Mixed roles fixture', {
+    staff_kinds: ['volunteer', 'teacher', 'treasurer'],
+  });
+  const state = await openFixture(page, { actor, canTeach: true, destination: '/portal' });
+  const hubs = page.getByRole('navigation', { name: 'Your hubs', exact: true });
+  await expect(hubs.getByRole('link')).toHaveText([
+    'Member Hub',
+    'Staff Hub',
+    'Volunteer Hub',
+    'Committee Hub',
+    'Madrasah Hub',
+  ]);
+  await hubs.getByRole('link', { name: 'Staff Hub' }).click();
+  await expect(page.getByRole('link', { name: /My classes & teaching/ })).toBeVisible();
+  await hubs.getByRole('link', { name: 'Volunteer Hub' }).click();
+  await expect(page.getByRole('link', { name: /Volunteer opportunities/ })).toBeVisible();
+  await hubs.getByRole('link', { name: 'Committee Hub' }).click();
+  await expect(page.getByRole('heading', { name: 'Committee Hub', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Finance/, exact: false })).toHaveCount(0);
+  await expect(page.getByText('Treasurer', { exact: true })).toBeVisible();
+  await hubs.getByRole('link', { name: 'Madrasah Hub' }).click();
+  await expect(page.getByRole('link', { name: /Madrasah information/ })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+    true,
+  );
+  expect(state.writes).toEqual([]);
+});
+
+test('an admin-hidden hub cannot be opened by a saved URL', async ({ page }) => {
+  const actor = account(6, 'Hidden hub fixture', {
+    staff_kinds: ['volunteer', 'secretary'],
+  });
+  await openFixture(page, {
+    actor,
+    memberFeatures: { 'hubs.committee': false },
+    destination: '/portal?hub=committee',
+  });
+  const hubs = page.getByRole('navigation', { name: 'Your hubs', exact: true });
+  await expect(hubs.getByRole('link', { name: 'Volunteer Hub' })).toBeVisible();
+  await expect(hubs.getByRole('link', { name: 'Committee Hub' })).toHaveCount(0);
+  await expect(page.getByText('This hub is not available to your account.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Committee Hub', exact: true })).toHaveCount(0);
+});

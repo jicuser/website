@@ -114,7 +114,7 @@ test('home shortcuts fit small phones and the prayer card opens the timetable', 
 
   for (const width of [320, 390, 767]) {
     await page.setViewportSize({ width, height: 844 });
-    await expect(page.locator('.jic-home-shortcuts').getByRole('link')).toHaveCount(3);
+    await expect(page.locator('.jic-home-shortcuts').getByRole('link')).toHaveCount(4);
     await page.evaluate(() => window.scrollTo(0, 0));
     const servicePositions = await page.locator('.jic-home-shortcuts').evaluate((nav) => {
       const links = [...nav.querySelectorAll('a')];
@@ -127,7 +127,7 @@ test('home shortcuts fit small phones and the prayer card opens the timetable', 
         tapTargets: links.every((link) => link.getBoundingClientRect().height >= 44),
       };
     });
-    expect(servicePositions.firstLinks).toEqual(['/radio', '/fajr-club']);
+    expect(servicePositions.firstLinks).toEqual(['/services', '/portal']);
     expect(
       servicePositions.servicesAfterPrayer,
       'Today’s Salah leads directly into the service shortcuts',
@@ -222,19 +222,46 @@ test('Nikah through the Hub and Salah alert setup open the intended public pages
   );
 });
 
-test('Salawat stays readable until dismissed and is shown once per visit', async ({ page }) => {
+test('Salawat floats without a dialog and disappears after a few seconds, once per session', async ({
+  page,
+}) => {
   await page.clock.install();
   await setup(page, { welcome: true });
   const welcome = page.getByRole('complementary', { name: 'Salawat', exact: true });
-  await expect(welcome).toHaveCSS('position', 'relative');
-  await page.clock.fastForward(6000);
+  await expect(welcome).toHaveCSS('position', 'fixed');
+  await expect(welcome).toHaveCSS('pointer-events', 'none');
   await expect(welcome).toBeVisible();
-  await welcome.getByRole('button', { name: 'Dismiss salawat' }).click();
+  await page.clock.fastForward(5600);
   await expect(welcome).toHaveCount(0);
-  await expect(page.locator('#main-content')).toBeFocused();
   await page.reload();
   await expect(page.getByRole('navigation', { name: 'Main actions' })).toBeVisible();
   await expect(welcome).toHaveCount(0);
+});
+
+test('Salawat keeps a focused close button readable and supports Escape', async ({ page }) => {
+  await page.clock.install();
+  await setup(page, { welcome: true });
+  const welcome = page.getByRole('complementary', { name: 'Salawat', exact: true });
+  const close = welcome.getByRole('button', { name: 'Dismiss salawat' });
+  await close.focus();
+  await page.clock.fastForward(7000);
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(welcome).toHaveCount(0);
+  await expect(page.locator('#main-content')).toBeFocused();
+});
+
+test('tapping a blank area dismisses Salawat without changing the page or scroll', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await setup(page, { welcome: true });
+  const welcome = page.getByRole('complementary', { name: 'Salawat', exact: true });
+  await expect(welcome).toBeVisible();
+  await page.mouse.click(2, 150);
+  await expect(welcome).toHaveCount(0);
+  await expect(page).toHaveURL('/');
+  expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
 test('mobile footer stays uncovered and Home returns to the prayer card', async ({

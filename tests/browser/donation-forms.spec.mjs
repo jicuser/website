@@ -41,7 +41,10 @@ forms.set(campaignFormSlug, {
   schema: CAMPAIGN_FORM_SCHEMA,
 });
 
-async function fixture(page, { failFirst = false, campaignChanges = {}, missing = [] } = {}) {
+async function fixture(
+  page,
+  { failFirst = false, campaignChanges = {}, missing = [], fundingOverride } = {},
+) {
   const activeCampaign = { ...campaign, ...campaignChanges };
   const state = { writes: [], errors: [], reads: [] };
   await page.addInitScript(() => sessionStorage.setItem('jic-salawat-shown', '1'));
@@ -74,12 +77,14 @@ async function fixture(page, { failFirst = false, campaignChanges = {}, missing 
       const requested = request.postDataJSON()?.p_slug;
       data = !requested || requested === activeCampaign.slug ? [activeCampaign] : [];
     }
-    if (path.endsWith('/public_prayer_space_funding'))
+    if (path.endsWith('/public_prayer_space_funding')) {
       data = {
         campaign_id: campaign.id,
         catalog_ready: true,
         spaces: [{ space_id: 'B-006', target_pence: 100000, raised_pence: 35000, sponsors: [] }],
       };
+      if (fundingOverride) data = await fundingOverride(data);
+    }
     if (path.endsWith('/get_public_form')) {
       const { p_slug } = request.postDataJSON();
       state.reads.push(p_slug);
@@ -246,6 +251,57 @@ test('a selected prayer space is carried as editable context without reserving o
   await expect(form.locator('[name="space_id"]')).toHaveValue('B-007');
   expect(state.writes).toEqual([]);
   expect(state.errors).toEqual([]);
+});
+
+test('a funding refresh does not drop the reviewed space while someone uses their bank app', async ({
+  page,
+}) => {
+  test.setTimeout(45000);
+  let startRefresh;
+  let finishRefresh;
+  const refreshStarted = new Promise((resolve) => {
+    startRefresh = resolve;
+  });
+  const released = new Promise((resolve) => {
+    finishRefresh = resolve;
+  });
+  let delayRefresh = false;
+  const state = await fixture(page, {
+    fundingOverride: async (data) => {
+      if (!delayRefresh) return data;
+      startRefresh();
+      await released;
+      return { ...data, spaces: [] };
+    },
+  });
+  try {
+    await page.goto('/fund-a-prayer-space?space=B-006#whole-space');
+    const panel = page.getByRole('complementary', { name: 'Selected prayer space', exact: true });
+    await expect(panel.getByRole('button', { name: /Remaining amount/ })).toBeVisible();
+    await panel.getByLabel('Or choose your amount').fill('125.50');
+    await panel.getByRole('button', { name: 'Support this appeal', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Your contribution', exact: true });
+    const enquiry = dialog.getByRole('link', { name: 'Send a prayer-space enquiry', exact: true });
+    await expect(dialog).toContainText('Your selected space: B-006.');
+    delayRefresh = true;
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await refreshStarted;
+    await expect(dialog).toContainText('Your selected space: B-006.');
+    await expect(dialog).toContainText('JIC-FIXTURE');
+    await expect(enquiry).toHaveAttribute(
+      'href',
+      '/forms/prayer-space-support?amount=125.5&space=B-006',
+    );
+    finishRefresh();
+    await expect(dialog).toContainText('Matching to this space cannot be confirmed right now.');
+    await expect(enquiry).toHaveAttribute(
+      'href',
+      '/forms/prayer-space-support?amount=125.5&space=B-006',
+    );
+    expect(state.writes).toEqual([]);
+  } finally {
+    finishRefresh();
+  }
 });
 
 test('each building area points to its own support form', async ({ page }) => {

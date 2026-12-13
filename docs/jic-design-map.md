@@ -82,3 +82,11 @@ Keep account role labels, functional permissions, family links, and paid members
 1. Map first. Apply the shared rhythm to the homepage, prayer-space teaser and account entrance. Retain existing links and verified phone journeys.
 2. Build hub home screens with useful authorised destinations instead of introducing parallel account systems. Exercise mixed roles, direct URLs, disabled accounts, permissions and the no-data state.
 3. Move the same visual language page by page through service, learning, giving, Admin and display templates. Check signed-out, family, teacher, volunteer, committee and admin examples, and compare phone screenshots before merging. A GitHub merge is not evidence of Hostinger rollout.
+
+### First implementation branch
+
+- Home keeps prayer tasks, brings back Community Hub beside My JIC, and previews the current hall model without starting the interactive 3D engine on the homepage. The Salawat is non-modal, shown once per session and normally dismisses after 5.5 seconds; tapping elsewhere preserves that tap.
+- Public intake uses the existing request endpoint, one generic request, and no role or permission question. Admin review labels staff roles separately from tools. Member/student/guardian classifications remain with the existing authorised People editor. An interrupted approval can be resumed using its original reviewed access.
+- My JIC routes to role hub panels with the existing profile labels and capability checks. Staff with designated teaching access open existing assigned-class tools; volunteers only see available work tools, and committee members see only already authorised tools. No new minutes, rotas, staff grants, pupils or memberships are created.
+- For configurable hub visibility, [the additive migration](../supabase/migrations/20261213124000_account_hub_visibility.sql) must run before the new Admin switches appear. Until then, the existing editor works normally. Deploy the matching `manage-user` function separately if enabling the exact-account shortcut after approval; an older backend still falls back to opening Accounts. A website build alone does neither step.
+- The giving review carries the selected number as a preference while verified funding refreshes and clearly says when matching cannot be confirmed. It never reserves a space, takes payment, or changes bank instructions.

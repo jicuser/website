@@ -6,6 +6,7 @@ import ts from 'typescript';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as model from '../src/features/prayer-spaces/model.js';
+import * as layout from '../src/features/prayer-spaces/layout.js';
 
 const require = createRequire(import.meta.url);
 const compiled = ts.transpileModule(
@@ -37,6 +38,7 @@ function renderFeature(config = {}, campaign = null, hidden = []) {
     },
     '@/lib/pageVisibility': { isPageVisible: (_get, path) => !hidden.includes(path) },
     './model': model,
+    './layout': layout,
     './usePrayerSpaceCampaign': {
       __esModule: true,
       default: () => ({ campaign, loading: false, error: '' }),
@@ -75,7 +77,10 @@ test('homepage feature uses saved public copy and image and respects its publish
   assert.match(html, /A shared prayer hall/);
   assert.match(html, /Help our community\./);
   assert.match(html, /src="\/images\/approved-hall.webp"/);
-  assert.doesNotMatch(html, /Design concept based|Final dimensions|£24,350|<progress|<figcaption/);
+  assert.doesNotMatch(
+    html,
+    /Design concept based|Final dimensions|£24,350|<progress|Proposed prayer hall design/,
+  );
   assert.equal(renderFeature({ ...config, homeEnabled: false }), '');
   assert.equal(renderFeature(config, null, ['/fund-a-prayer-space']), '');
 });
@@ -102,4 +107,21 @@ test('a hidden fundraiser creation route removes only its CTA, keeping visible r
   assert.match(html, /£1,234\.56/);
   assert.match(html, /Donate to JIC/);
   assert.doesNotMatch(renderFeature({}, null, ['/donate']), /Donate to JIC/);
+});
+
+test('home wire map shares the saved hall footprint and architectural features without overstating accuracy', () => {
+  const html = renderFeature({
+    layout: {
+      frontRightChamferWidth: 2,
+      frontRightChamferDepth: 1,
+      pillars: [{ id: 'P-home', x: 4, z: 4, width: 0.4, depth: 0.4 }],
+      doors: [{ id: 'D-home', wall: 'front', offset: 2, width: 1.6, height: 2.1 }],
+    },
+  });
+  assert.match(html, /role="img" aria-label="Proposed prayer hall wire map"/);
+  assert.match(html, /data-layout-pillar="P-home"/);
+  assert.match(html, /data-layout-door="D-home"/);
+  assert.match(html, /data-layout-footprint="true"/);
+  assert.match(html, /Concept layout · measurements to be confirmed/);
+  assert.match(html, /href="\/fund-a-prayer-space"[^>]*>.*Explore prayer spaces/);
 });

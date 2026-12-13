@@ -78,6 +78,31 @@ test('account sections use sparse restrictions and parent switches override enab
   assert.equal(validAccountFeatures({ personal: false, 'personal.quran': true }), true);
 });
 
+test('admin saved hub visibility is additive and leaves grants unchanged', async (t) => {
+  const { db, as, rpc } = await database();
+  t.after(() => db.close());
+  await db.exec(await migration('20261213124000_account_hub_visibility.sql'));
+  const read = await as(id(1), () => rpc('get_account_access', [id(10)]));
+  assert.equal(read.hub_visibility_supported, true);
+  await as(id(1), () =>
+    rpc('save_account_access', [id(10), '{"hubs.committee":false}', read.version]),
+  );
+  const stored = await as(id(10), () => rpc('get_my_account_access', []));
+  assert.deepEqual(stored.features, { 'hubs.committee': false });
+  const profile = await db.query('select staff_kinds, permissions from profiles where id=$1', [
+    id(10),
+  ]);
+  assert.deepEqual(profile.rows, [{ staff_kinds: ['treasurer'], permissions: ['finance'] }]);
+  await assert.rejects(
+    as(id(8), () => rpc('save_account_access', [id(10), '{"hubs.staff":true}', stored.version])),
+    /permission/,
+  );
+  await assert.rejects(
+    as(id(1), () => rpc('save_account_access', [id(10), '{"hubs.owner":true}', stored.version])),
+    /recognised/,
+  );
+});
+
 test('account section RPCs and linked accounts enforce delegated permissions and private data ownership', async (t) => {
   const { db, as, rpc } = await database();
   t.after(() => db.close());
