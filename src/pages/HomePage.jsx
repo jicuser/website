@@ -30,6 +30,7 @@ import { cn } from '@/lib/utils';
 
 import useInstalledApp from '@/hooks/useInstalledApp';
 import DailyReminder from '@/components/shell/DailyReminder';
+import SpiritualOverlays from '@/components/shell/SpiritualOverlays';
 import '@/styles/bookmark-home.css';
 
 const HomeRamadan = lazy(() => import('@/features/ramadan/HomeRamadan'));
@@ -222,6 +223,7 @@ export default function HomePage() {
         </div>
       </section>
 
+      <SpiritualOverlays />
       {!installed && <DailyReminder />}
 
       <div className="jic-home-content">

@@ -20,7 +20,6 @@ import ProgrammePosters from '@/components/ProgrammePosters';
 import PublishedPageLinks from '@/features/content/PublishedPageLinks';
 import { PublishedPagesProvider } from '@/context/PublishedPagesContext';
 import { ProgrammeJourneyProvider } from '@/context/ProgrammeJourneyContext';
-import SpiritualOverlays from '@/components/shell/SpiritualOverlays';
 import Footer from '@/components/shell/Footer';
 import { ScrollToTop } from '@/components/shell/ScrollToTop';
 import { useAuth } from '@/context/AuthContext';
@@ -138,7 +137,6 @@ function PublicLayout() {
           </section>
         )}
       </main>
-      {!preview && isHome && <SpiritualOverlays />}
       {visible && !preview && !editMode && isHome && (readingPath || learningPath) && (
         <ReadLearnNotice readTo={readingPath} learnTo={learningPath} />
       )}

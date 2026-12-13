@@ -222,38 +222,20 @@ test('Nikah through the Hub and Salah alert setup open the intended public pages
   );
 });
 
-test('salawat closes automatically and stays dismissed for the visit', async ({ page }) => {
+test('Salawat stays readable until dismissed and is shown once per visit', async ({ page }) => {
   await page.clock.install();
   await setup(page, { welcome: true });
   const welcome = page.getByRole('complementary', { name: 'Salawat', exact: true });
-  await expect(welcome).toBeVisible();
-  await expect(welcome).toHaveCSS('position', 'fixed');
-  const offset = await welcome.evaluate((node) => {
-    const r = node.getBoundingClientRect();
-    return {
-      x: Math.abs(r.x + r.width / 2 - document.documentElement.clientWidth / 2),
-      y: Math.abs(r.y + r.height / 2 - innerHeight / 2),
-    };
-  });
-  expect(offset.x).toBeLessThanOrEqual(1);
-  expect(offset.y).toBeLessThanOrEqual(1);
+  await expect(welcome).toHaveCSS('position', 'relative');
   await page.clock.fastForward(6000);
+  await expect(welcome).toBeVisible();
+  await welcome.getByRole('button', { name: 'Dismiss salawat' }).click();
   await expect(welcome).toHaveCount(0);
+  await expect(page.locator('#main-content')).toBeFocused();
   await page.reload();
+  await expect(page.getByRole('navigation', { name: 'Main actions' })).toBeVisible();
   await expect(welcome).toHaveCount(0);
 });
-
-for (const method of ['cross', 'outside', 'escape']) {
-  test(`salawat can be dismissed with ${method}`, async ({ page }) => {
-    await setup(page, { welcome: true });
-    const welcome = page.getByRole('complementary', { name: 'Salawat', exact: true });
-    await expect(welcome).toBeVisible();
-    if (method === 'cross') await welcome.getByRole('button', { name: 'Dismiss salawat' }).click();
-    if (method === 'outside') await page.mouse.click(5, 5);
-    if (method === 'escape') await page.keyboard.press('Escape');
-    await expect(welcome).toHaveCount(0);
-  });
-}
 
 test('mobile footer stays uncovered and Home returns to the prayer card', async ({
   page,
