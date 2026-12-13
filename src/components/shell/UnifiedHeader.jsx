@@ -66,6 +66,7 @@ export default function UnifiedHeader() {
   const isHome = pathname === '/';
   const isCommunityHub = pathname === '/services';
   const isArabicPlayground = pathname === '/learning/arabic';
+  const isFajrInvitation = pathname === '/fajr-club/invite';
   const isSalah = isSalahRoute(pathname);
   const taskRoute = prefersQuietPrayerDock(pathname);
   const { todaysTimes, jummahTimes, currentDate } = usePublicPrayerTimes();
@@ -126,7 +127,8 @@ export default function UnifiedHeader() {
   const selected = navigation?.current?.path;
   const breadcrumbs = navigationBreadcrumbs(navigation);
   // The playground has its own compact tool controls and a visible section link.
-  const hasSectionPicker = subtabs.length > 0 && !isCommunityHub && !isArabicPlayground;
+  const hasSectionPicker =
+    subtabs.length > 0 && !isCommunityHub && !isArabicPlayground && !isFajrInvitation;
   const streamUrl = import.meta.env.VITE_RADIO_STREAM_URL || SITE.radio?.streamUrl || '';
   const availability = useRadioAvailability(streamUrl);
   const status = radioError
@@ -173,7 +175,7 @@ export default function UnifiedHeader() {
     if (prayer) observer.observe(prayer);
     if (banner) observer.observe(banner);
     return () => observer.disconnect();
-  }, [isHome, isCommunityHub, isSalah, isArabicPlayground, installed]);
+  }, [isHome, isCommunityHub, isSalah, isArabicPlayground, isFajrInvitation, installed]);
   useEffect(() => {
     const nav = subnavRef.current;
     if (!nav) return undefined;
@@ -273,7 +275,7 @@ export default function UnifiedHeader() {
         )}
       >
         {installed && isHome && <AppBrandHeader home />}
-        {!isSalah && (
+        {!isSalah && !isFajrInvitation && (
           <MobileInfoBanner
             ref={mobileBannerRef}
             collapsed={prayerDockHidden}
@@ -309,7 +311,7 @@ export default function UnifiedHeader() {
               }}
             />
           </div>
-          {!isCommunityHub && !isSalah && !isArabicPlayground && breadcrumbs.length > 0 && (
+          {!isCommunityHub && !isSalah && !isArabicPlayground && !isFajrInvitation && breadcrumbs.length > 0 && (
             <nav
               className={cn('jic-section-location', hasSectionPicker && 'has-section-picker')}
               aria-label="Current section"
@@ -425,7 +427,7 @@ export default function UnifiedHeader() {
               ))}
             </nav>
           )}
-          {taskRoute && !isCommunityHub && !isSalah && !isArabicPlayground && (
+          {taskRoute && !isCommunityHub && !isSalah && !isArabicPlayground && !isFajrInvitation && (
             <button
               type="button"
               className="jic-task-prayer-toggle"
@@ -438,7 +440,7 @@ export default function UnifiedHeader() {
           )}
         </div>
       </header>
-      {!installed && !isHome && !isCommunityHub && !isSalah && !isArabicPlayground && (
+      {!installed && !isHome && !isCommunityHub && !isSalah && !isArabicPlayground && !isFajrInvitation && (
         <div className="jic-mobile-dock">
           <div
             id="jic-prayer-dock"

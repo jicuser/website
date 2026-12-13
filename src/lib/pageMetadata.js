@@ -82,7 +82,7 @@ const descriptions = {
   '/fajr-club':
     'Join us for Fajr. Collect attendance badges for grand prizes at the end of Ramadan. School-holiday mornings at Jamatia Islamic Centre, Birmingham.',
   '/fajr-club/invite':
-    'Rijāl ul-Fajr · Men of Fajr. Join us for Fajr and breakfast for the children at Jamatia Islamic Centre. View club mornings and attendance badges.',
+    'Join us for Fajr and children’s breakfast at Jamatia Islamic Centre. See the dates, prayer time and what families need to know.',
   '/donate':
     'Find ways to donate and support the worship, learning and community work of Jamatia Islamic Centre.',
   '/get-involved':
@@ -157,6 +157,9 @@ export function pageMetadata(pathname, overrides = {}) {
         : DEFAULT_DESCRIPTION),
     url: `${SITE_ORIGIN}${path === '/' ? '/' : path}`,
     image,
+    ...(image === FAJR_INVITATION_IMAGE
+      ? { imageType: 'image/png', imageWidth: 1200, imageHeight: 630 }
+      : {}),
     imageAlt:
       image === FAJR_INVITATION_IMAGE
         ? 'Rijāl ul-Fajr invitation: Men of Fajr at Jamatia Islamic Centre'

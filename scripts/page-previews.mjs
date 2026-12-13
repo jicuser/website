@@ -39,6 +39,13 @@ export function pageHead(path, overrides = {}) {
       'og:description': meta.description,
       ...(canonical ? { 'og:url': meta.url } : {}),
       'og:image': meta.image,
+      ...(meta.imageType
+        ? {
+            'og:image:type': meta.imageType,
+            'og:image:width': meta.imageWidth,
+            'og:image:height': meta.imageHeight,
+          }
+        : {}),
       'og:image:alt': meta.imageAlt,
     }).map(([key, value]) => tag('property', key, value)),
     ...Object.entries({

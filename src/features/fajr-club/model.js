@@ -5,6 +5,7 @@ export const FAJR_CLUB_CONFIG_KEY = 'fajr_club_page';
 export const FAJR_PROGRESS_KEY = 'jic.fajr-club.progress.v1';
 export const FAJR_PROGRESS_SCHEMA_VERSION = 1;
 export const FAJR_CLUB_PATH = '/fajr-club';
+export const FAJR_CLUB_INVITE_PATH = `${FAJR_CLUB_PATH}/invite`;
 
 export const DEFAULT_FAJR_CLUB = {
   title: FAJR_CLUB_NAME,
@@ -176,10 +177,11 @@ export function londonFajrDate(now = new Date()) {
   return `${get('year')}-${get('month')}-${get('day')}`;
 }
 
-export function fajrDateLabel(value) {
+export function fajrDateLabel(value, { weekday } = {}) {
   if (!validFajrDate(value)) return '';
   return new Intl.DateTimeFormat('en-GB', {
     timeZone: 'UTC',
+    weekday,
     day: 'numeric',
     month: 'short',
     year: 'numeric',

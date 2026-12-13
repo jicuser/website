@@ -23,6 +23,7 @@ import { PageAtmosphere } from '@/components/HeroAtmosphere';
 import {
   FAJR_BADGES,
   FAJR_CLUB_CONFIG_KEY,
+  FAJR_CLUB_INVITE_PATH,
   FAJR_CLUB_NAME,
   FAJR_CLUB_PATH,
   FAJR_LESSONS,
@@ -34,7 +35,7 @@ import {
 } from './model';
 import { BadgeArt, DawnArt, downloadFajrBadge, shareFajrBadge } from './FajrArt';
 import FajrAttendance from './FajrAttendance';
-import FajrInvitation from './FajrInvitation';
+import FajrInvitation, { FAJR_POSTER_ALT, FAJR_POSTER_PATH } from './FajrInvitation';
 import './fajr-club.css';
 
 export function FajrJourney({ controller }) {
@@ -392,6 +393,112 @@ export function FajrBadges({ controller }) {
   );
 }
 
+function PublicFajrInvitation({ config, event, prayers, registrationUrl }) {
+  const [showShare, setShowShare] = useState(false);
+  const firstDate = event?.startDate;
+  const lastDate = event?.endDate;
+  const isDateRange = Boolean(lastDate && lastDate !== firstDate);
+  // Use the published row for the event date, never today's Jama’ah or the prayer start.
+  const eventPrayer = firstDate && !isDateRange
+    ? prayers.monthlyPrayerTimes?.find((row) => row.d_date === firstDate)
+    : null;
+  const jamaah = displayTime(eventPrayer?.fajr_jamah);
+  const joinLabel = event?.registrationUrl
+    ? event.registrationLabel
+    : event
+      ? 'Joining enquiry'
+      : 'Register interest';
+  return (
+    <div className="fajr-club-page">
+      <section className="fajr-public-invite" aria-labelledby="fajr-invite-heading">
+        <div className="fajr-invite-essentials">
+          <p className="fajr-eyebrow">School-holiday Fajr mornings</p>
+          <h1 id="fajr-invite-heading">{config.title}</h1>
+          <p className="fajr-invite-venue">
+            <MapPin size={18} aria-hidden="true" />
+            {event?.venue || 'Jamatia Islamic Centre · Sparkhill'}
+          </p>
+          <dl className="fajr-invite-facts">
+            <div>
+              <dt>{isDateRange ? 'Club date window' : 'Club morning'}</dt>
+              <dd>
+                {firstDate ? (
+                  <>
+                    <time dateTime={firstDate}>
+                      {fajrDateLabel(firstDate, { weekday: isDateRange ? undefined : 'long' })}
+                    </time>
+                    {isDateRange && (
+                      <>
+                        {' to '}
+                        <time dateTime={lastDate}>{fajrDateLabel(lastDate)}</time>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  'Dates to be confirmed'
+                )}
+              </dd>
+            </div>
+            {event && (
+              <div>
+                <dt>Fajr Jama’ah</dt>
+                <dd>
+                  {jamaah !== '—' ? (
+                    jamaah
+                  ) : (
+                    <Link to="/prayer-times/monthly">Check Fajr times for your date</Link>
+                  )}
+                </dd>
+              </div>
+            )}
+          </dl>
+          <ul className="fajr-invite-family">
+            <li>{config.familyNote}</li>
+            <li>{event ? config.breakfastText : 'Children’s breakfast on club mornings.'}</li>
+          </ul>
+          <div className="fajr-invite-page-actions">
+            <a
+              className="fajr-button fajr-button-gold"
+              href={registrationUrl}
+              {...(registrationUrl.startsWith('https:')
+                ? { target: '_blank', rel: 'noopener noreferrer' }
+                : {})}
+            >
+              {joinLabel}
+              <ArrowRight size={17} aria-hidden="true" />
+            </a>
+            <button
+              className="fajr-button fajr-button-ghost"
+              type="button"
+              onClick={() => setShowShare(true)}
+            >
+              <Share2 size={17} aria-hidden="true" />
+              Share invitation
+            </button>
+          </div>
+          {event && (
+            <div className="fajr-invite-published">
+              <h2>{event.title}</h2>
+              <p>{event.details}</p>
+            </div>
+          )}
+          <Link className="fajr-invite-club-link" to={FAJR_CLUB_PATH}>
+            Full Fajr Club page <ArrowRight size={17} aria-hidden="true" />
+          </Link>
+        </div>
+        <img
+          className="fajr-invite-page-poster"
+          src={FAJR_POSTER_PATH}
+          alt={FAJR_POSTER_ALT}
+          width="1200"
+          height="630"
+        />
+      </section>
+      {showShare && <FajrInvitation onClose={() => setShowShare(false)} />}
+    </div>
+  );
+}
+
 export default function FajrClubPage() {
   const { getContent } = useContent();
   const { can } = useAuth();
@@ -403,9 +510,18 @@ export default function FajrClubPage() {
   const registrationUrl = event?.registrationUrl || '/forms/fajr-club-registration';
   const location = useLocation();
   const [showInvite, setShowInvite] = useState(
-    location.pathname.endsWith('/invite') ||
-      new URLSearchParams(location.search).get('invite') === '1',
+    new URLSearchParams(location.search).get('invite') === '1',
   );
+  if (location.pathname.replace(/\/+$/, '') === FAJR_CLUB_INVITE_PATH) {
+    return (
+      <PublicFajrInvitation
+        config={config}
+        event={event}
+        prayers={prayers}
+        registrationUrl={registrationUrl}
+      />
+    );
+  }
   return (
     <div className="fajr-club-page">
       <section className="fajr-hero jic-atmosphere-host" aria-labelledby="fajr-title">

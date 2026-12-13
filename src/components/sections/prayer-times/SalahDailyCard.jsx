@@ -39,6 +39,12 @@ export default function SalahDailyCard({
         No published timetable for this day.
       </p>
     );
+  const fridaySessions = [1, 2]
+    .map((number) => ({
+      number,
+      time: row[`jummah_${number}_jamah`] || (isToday ? jummahTimes[number - 1]?.prayer : null),
+    }))
+    .filter(({ time }) => compactTime(time) !== '—');
   return (
     <section className="salah-daily-card" aria-label={`${salahDateLabel(date)} prayer times`}>
       {summary && isToday && state?.available && (
@@ -156,22 +162,27 @@ export default function SalahDailyCard({
         </tbody>
       </table>
       {columns.some((prayer) => prayer.friday) && (
-        <section className="salah-jummah" id="jummah-times" aria-label="Jummah prayer times">
+        <section
+          className="salah-jummah"
+          id="jummah-times"
+          tabIndex={-1}
+          aria-label="Jummah prayer times"
+        >
           <h2>Jummah</h2>
-          <dl>
-            {[1, 2].map((number) => {
-              const time =
-                row[`jummah_${number}_jamah`] || (isToday ? jummahTimes[number - 1]?.prayer : null);
-              return (
+          {fridaySessions.length ? (
+            <dl>
+              {fridaySessions.map(({ number, time }) => (
                 <div key={number} data-upcoming={target?.name === `Jummah ${number}` || undefined}>
                   <dt>{number === 1 ? '1st' : '2nd'} Jamaat</dt>
                   <dd>
                     <PrayerClock value={time} />
                   </dd>
                 </div>
-              );
-            })}
-          </dl>
+              ))}
+            </dl>
+          ) : (
+            <p>Jummah times have not been published.</p>
+          )}
           <details>
             <summary>Khutbah &amp; visiting</summary>
             {resolveJummah(row)

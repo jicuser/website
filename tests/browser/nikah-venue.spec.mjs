@@ -157,8 +157,11 @@ test('one booking flow preserves drafts between choices and submits combined Nik
   await expect(form.getByLabel('Your name')).toHaveValue('Example visitor');
   await form.getByRole('button', { name: 'Review answers', exact: true }).click();
   await expect(form.getByText('Booking: Nikah & hall')).toBeVisible();
+  await expect(form.locator('.public-form-context time')).toHaveText('20 March 2027');
   await form.getByRole('button', { name: 'Send enquiry', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Thank you', exact: true })).toBeVisible();
+  await expect(page.locator('.public-form-receipt-details time')).toHaveText('20 March 2027');
+  await expect(page.getByText('This does not confirm a booking or date.')).toBeVisible();
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0].slug).toBe('nikah-enquiry');
   expect(state.writes[0].version).toBe(7);

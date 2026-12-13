@@ -9,6 +9,13 @@ import { formAction, visibleAnswers, visibleFields } from '@/lib/customForms';
 import { programmeForForm, programmeSlugFromSearch } from '@/lib/programmeJourney';
 import { serviceEnquiry, hallFormPrefill } from '@/lib/serviceEnquiries';
 import { donationFormPrefill } from '@/lib/donationEnquiries';
+import {
+  bookingDate,
+  donationPurpose,
+  donationReceiptDetails,
+  unchangedReceiptContext,
+} from '@/lib/publicFormJourney';
+import { fullDate } from '@/lib/bookingCalendar';
 import { pageTopic } from '@/lib/pageTopics';
 import JicTopicIcon from '@/components/icons/JicTopicIcon';
 import { checked } from '@/components/workspace/shared';
@@ -87,7 +94,9 @@ function PublicForm({
   }));
   const [uploads, setUploads] = useState({});
   const [busy, setBusy] = useState(false);
-  const [receipt, setReceipt] = useState('');
+  const [receipt, setReceipt] = useState(null);
+  const submittedContext = useRef(undefined);
+  const receiptHeading = useRef(null);
   const attempt = useRef(crypto.randomUUID());
   const protection = useRef(null);
   const mounted = useRef(true);
@@ -99,6 +108,11 @@ function PublicForm({
       ? bookingType
       : undefined;
   const questions = bookingQuestions(form?.schema.fields || [], booking);
+  const preferredDate = bookingDate(slug, questions.fields, answers);
+  const givingPurpose = donationPurpose(service, form?.title);
+  useEffect(() => {
+    if (receipt) receiptHeading.current?.focus();
+  }, [receipt]);
   useEffect(() => {
     if (
       slug !== 'class-interest' ||
@@ -275,7 +289,9 @@ function PublicForm({
           <p role="status">Loading questions…</p>
         ) : receipt ? (
           <div className="workspace-card">
-            {embedded ? <h2>Thank you</h2> : <h1>Thank you</h1>}
+            <FormHeading ref={receiptHeading} tabIndex={-1}>
+              Thank you
+            </FormHeading>
             <p>
               {service
                 ? 'Your enquiry has been received. The team will contact you.'
@@ -284,8 +300,30 @@ function PublicForm({
             {['nikah-enquiry', 'hall-booking', 'funeral-enquiry'].includes(slug) && (
               <p>This does not confirm a booking or date.</p>
             )}
+            {receipt.context?.length > 0 && (
+              <dl className="public-form-receipt-details">
+                {receipt.context.map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>
+                      {label === 'Preferred date' ? (
+                        <time dateTime={value}>{fullDate(value)}</time>
+                      ) : (
+                        value
+                      )}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {receipt.context === null && (
+              <p>
+                Use your reference to check the details with the team if you changed them while
+                retrying.
+              </p>
+            )}
             {service?.receiptNote && <p>{service.receiptNote}</p>}
-            <p className="workspace-meta">Reference: {receipt}</p>
+            <p className="workspace-meta">Reference: {receipt.id}</p>
             {auth.user ? (
               <Link className="workspace-button" to="/contact">
                 Contact the centre
@@ -294,8 +332,10 @@ function PublicForm({
               <p>Keep this reference for your records.</p>
             )}
             <p>
-              <Link to={programme?.to || '/'}>
-                {programme ? `Back to ${programme.title}` : 'Back to the website'}
+              <Link to={programme?.to || service?.page || '/'}>
+                {programme || service
+                  ? `Back to ${programme?.title || service.pageName}`
+                  : 'Back to the website'}
               </Link>
             </p>
           </div>
@@ -343,9 +383,21 @@ function PublicForm({
                 const selectedUploads = Object.entries(uploads)
                   .filter(([key, item]) => item?.id && payload[key] === item.id)
                   .map(([, item]) => ({ id: item.id, upload_token: item.upload_token }));
+                const security = protection.current.proof();
+                const date = bookingDate(slug, questions.fields, booking ? answers : payload);
+                const context = givingPurpose
+                  ? donationReceiptDetails(slug, givingPurpose, payload)
+                  : [
+                      ...(programme ? [['Programme', programme.title]] : []),
+                      ...(date ? [['Preferred date', date]] : []),
+                    ];
+                submittedContext.current = unchangedReceiptContext(
+                  submittedContext.current,
+                  context,
+                );
                 const result = await formAction(supabase, {
                   action: 'submit',
-                  security: protection.current.proof(),
+                  security,
                   slug,
                   version: form.version,
                   answers: payload,
@@ -354,7 +406,7 @@ function PublicForm({
                 });
                 if (!result?.ok || !result.id)
                   throw new Error('Your response could not be confirmed. Please try again.');
-                setReceipt(result.id);
+                setReceipt({ id: result.id, context: submittedContext.current });
                 setAnswers({});
                 setUploads({});
               } catch (failure) {
@@ -373,6 +425,20 @@ function PublicForm({
                 <FormHeading>{titleOverride || form.title}</FormHeading>
               </header>
             )}
+            {programme ? (
+              <p className="public-form-context">
+                <strong>Programme:</strong> {programme.title}
+              </p>
+            ) : preferredDate ? (
+              <p className="public-form-context">
+                <strong>Preferred date:</strong>{' '}
+                <time dateTime={preferredDate}>{fullDate(preferredDate)}</time>
+              </p>
+            ) : givingPurpose ? (
+              <p className="public-form-context">
+                <strong>For:</strong> {givingPurpose}
+              </p>
+            ) : null}
             {!embedded && form.description && <p>{form.description}</p>}
             <p className="workspace-meta">
               <Link to="/privacy">How we use your information</Link>

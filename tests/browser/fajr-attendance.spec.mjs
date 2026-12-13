@@ -175,12 +175,12 @@ test('the personal pass uses a local QR and native dialog keyboard controls', as
   expect(state.errors).toEqual([]);
 });
 
-test('the invitation URL opens the designed poster with a download and share action', async ({
-  page,
-}) => {
+test('the public invitation opens the designed poster dialog on request', async ({ page }) => {
   const state = await attendanceFixture(page, { signedIn: false });
   await page.goto('/fajr-club/invite');
   const dialog = page.getByRole('dialog');
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole('button', { name: 'Share invitation', exact: true }).click();
   const poster = dialog.getByRole('img', {
     name: 'Rijāl ul-Fajr. Men of Fajr. Join us for Fajr at Jamatia Islamic Centre.',
     exact: true,

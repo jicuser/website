@@ -25,6 +25,9 @@ export default function PageMetadata(overrides) {
         <meta property="og:description" content={meta.description} />
         <meta property="og:url" content={meta.url} />
         <meta property="og:image" content={meta.image} />
+        {meta.imageType && <meta property="og:image:type" content={meta.imageType} />}
+        {meta.imageWidth && <meta property="og:image:width" content={meta.imageWidth} />}
+        {meta.imageHeight && <meta property="og:image:height" content={meta.imageHeight} />}
         <meta property="og:image:alt" content={meta.imageAlt} />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={meta.title} />

@@ -359,7 +359,7 @@ test('Prayer Times shows already loaded times without another loading flash', as
     ).toContainText('5:15 AM');
     await page.screenshot({ path: testInfo.outputPath('prayer-times.png') });
     const views = page.getByRole('navigation', { name: 'Salah timetable views' });
-    await expect(views.getByRole('link')).toHaveText(['Today', 'Month']);
+    await expect(views.getByRole('link')).toHaveText(['Today', 'Month', 'Friday times']);
     await expect(views.getByRole('link', { name: 'Today', exact: true })).toHaveAttribute(
       'aria-current',
       'page',
@@ -500,5 +500,39 @@ for (const theme of ['light', 'dark']) {
       .locator('.jic-daily-reminder')
       .evaluate((node) => Number.parseFloat(getComputedStyle(node).transitionDuration));
     expect(duration).toBeLessThanOrEqual(0.001);
+  });
+}
+
+for (const published of [false, true]) {
+  test(`Friday prayer times are directly reachable on a small phone (${published ? 'published' : 'unpublished'})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.clock.setFixedTime(new Date('2026-12-18T10:00:00Z'));
+    await page.route('**/preview-api/**', (route) => {
+      const rows =
+        published && new URL(route.request().url()).pathname.endsWith('/prayer_times')
+          ? [
+              {
+                d_date: '2026-12-18',
+                fajr_begins: '06:00',
+                sunrise: '07:58',
+                jummah_1_jamah: '13:15',
+              },
+            ]
+          : [];
+      return route.fulfill({ json: rows });
+    });
+    await page.goto('/prayer-times');
+    const friday = page.getByRole('link', { name: 'Friday times', exact: true });
+    await expect(friday).toBeInViewport({ ratio: 1 });
+    expect((await friday.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await friday.click();
+    await expect(page).toHaveURL('/prayer-times#jummah-times');
+    const times = page.getByRole('region', { name: 'Jummah prayer times' });
+    await expect(times).toContainText(
+      published ? '1:15 PM' : 'Jummah times have not been published.',
+    );
+    await expect(times).toBeFocused();
   });
 }
