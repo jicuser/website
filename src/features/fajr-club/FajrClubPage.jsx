@@ -454,7 +454,7 @@ function PublicFajrInvitation({ config, event, prayers, registrationUrl }) {
           </dl>
           <ul className="fajr-invite-family">
             <li>{config.familyNote}</li>
-            <li>Breakfast is for children after Fajr.</li>
+            <li>{event ? config.breakfastText : 'Children’s breakfast on club mornings.'}</li>
           </ul>
           <div className="fajr-invite-page-actions">
             <a

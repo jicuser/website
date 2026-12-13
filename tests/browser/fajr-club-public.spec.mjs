@@ -179,12 +179,14 @@ test('an unsafe breakfast support link falls back to the breakfast enquiry', asy
 test('an invitation opens with the exact published Fajr date, time and family guidance on a phone', async ({
   page,
 }) => {
+  const breakfastNote = 'Children’s breakfast follows the prayer.';
   await page.setViewportSize({ width: 320, height: 568 });
   await page.clock.setFixedTime(new Date('2026-12-10T05:00:00Z'));
   const state = await sitewideFixture(page, {
     content: {
       fajr_club_page: JSON.stringify({
         familyNote: 'A parent or guardian stays with each child. Enter at the side door.',
+        breakfastText: breakfastNote,
         event: { ...confirmedMorning, endDate: '' },
       }),
     },
@@ -203,7 +205,7 @@ test('an invitation opens with the exact published Fajr date, time and family gu
     'Sunday, 20 Dec 2026',
     '7:15 AM',
     'A parent or guardian stays with each child. Enter at the side door.',
-    'Breakfast is for children after Fajr.',
+    breakfastNote,
   ]) {
     await expect(invite.getByText(text, { exact: true })).toBeInViewport({ ratio: 0.98 });
   }
@@ -213,6 +215,8 @@ test('an invitation opens with the exact published Fajr date, time and family gu
     confirmedMorning.registrationUrl,
   );
   await expect(invite.getByRole('link', { name: /sign in|create an account/i })).toHaveCount(0);
+  await page.goto('/fajr-club');
+  await expect(page.getByText(breakfastNote, { exact: true })).toBeVisible();
   expect(state.errors).toEqual([]);
   expect(state.writes).toEqual([]);
 });
@@ -242,6 +246,7 @@ test('the invitation never presents an expired date or personal-link query as th
     ratio: 0.98,
   });
   await expect(invite).not.toContainText(/20 Dec 2026|23 Dec 2026|7:15 AM/);
+  await expect(invite.getByText('Children’s breakfast on club mornings.', { exact: true })).toBeVisible();
   await expect(invite.getByRole('link', { name: 'Register interest' })).toHaveAttribute(
     'href',
     '/forms/fajr-club-registration',
