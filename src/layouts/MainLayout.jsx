@@ -20,7 +20,6 @@ import ProgrammePosters from '@/components/ProgrammePosters';
 import PublishedPageLinks from '@/features/content/PublishedPageLinks';
 import { PublishedPagesProvider } from '@/context/PublishedPagesContext';
 import { ProgrammeJourneyProvider } from '@/context/ProgrammeJourneyContext';
-import DailyReminder from '@/components/shell/DailyReminder';
 import SpiritualOverlays from '@/components/shell/SpiritualOverlays';
 import Footer from '@/components/shell/Footer';
 import { ScrollToTop } from '@/components/shell/ScrollToTop';
@@ -73,7 +72,6 @@ function PublicLayout() {
     return () => delete document.documentElement.dataset.salahWorkspace;
   }, [isSalah]);
   const isAbout = ABOUT_PATHS.includes(pathname);
-  const showReminder = isHome;
   const isDiscovery = ['/search', '/social-media', '/education/programmes', '/events'].includes(
     pathname,
   );
@@ -101,7 +99,6 @@ function PublicLayout() {
       >
         {installed && !isHome && <AppBrandHeader />}
         {visible && <EidAnnouncement />}
-        {showReminder && !installed && <DailyReminder />}
         {visible ? (
           <div>
             <Suspense
