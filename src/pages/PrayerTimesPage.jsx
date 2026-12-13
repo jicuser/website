@@ -25,7 +25,12 @@ function JummahStrip({ sessions = [], date }) {
     .map((session, index) => ({ session, index }))
     .filter(({ session }) => compactTime(session.prayer) !== '—');
   return (
-    <section className="salah-jummah" id="jummah-times" aria-label="Jummah prayer times">
+    <section
+      className="salah-jummah"
+      id="jummah-times"
+      tabIndex={-1}
+      aria-label="Jummah prayer times"
+    >
       <h2>Jummah{date && <small> · {salahDateLabel(date)}</small>}</h2>
       {published.length ? (
         <dl>
@@ -97,9 +102,11 @@ export default function PrayerTimesPage({ initialTab = 'today' }) {
   useEffect(() => {
     if (isLoadingPrayerTimes || !hash || (hash === '#phone-wallpaper' && (!monthView || !fullOpen)))
       return undefined;
-    const frame = window.requestAnimationFrame(() =>
-      document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' }),
-    );
+    const frame = window.requestAnimationFrame(() => {
+      const target = document.getElementById(hash.slice(1));
+      target?.scrollIntoView({ block: 'start' });
+      if (hash === '#jummah-times') target?.focus({ preventScroll: true });
+    });
     return () => window.cancelAnimationFrame(frame);
   }, [hash, monthView, fullOpen, isLoadingPrayerTimes]);
 
