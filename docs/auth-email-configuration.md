@@ -1,5 +1,7 @@
 # Account creation and setup
 
+> **Current JIC operation:** Outgoing account email is not configured. Keep `VITE_ENABLE_ACCOUNT_EMAIL` off. Staff approve a new account and share a one-time setup link privately with the verified person. Existing users who select **Forgot password?** are directed to the JIC office; a new-account link is not an existing-account reset link.
+
 ## Request-only account creation
 
 Visitors choose **Request account** at `/portal` (also `/portal?mode=create`), or
@@ -15,8 +17,7 @@ save the approved access. Existing accounts receive only the additional approved
 access; existing permissions are preserved. Receipt of a request is not proof of
 email ownership, approval or invitation delivery.
 
-For a new account, the admin can choose a **one-time setup link** or an **email
-invitation**. The setup link uses Supabase's native invitation verification and
+For a new account, the admin chooses **One-time setup link**. The setup link uses Supabase's native invitation verification and
 does not require SMTP. It appears privately to the authorised admin only after
 the approval completes. The recipient opens it, chooses **Accept invitation**, and
 sets their own password. Opening or previewing the page does not use the invitation.
@@ -36,11 +37,9 @@ it is single-use and expires according to hosted Auth settings. An email
 invitation still needs a configured sender. A successful API response is not
 proof that an email reached an inbox.
 
-Existing members keep password and email-link sign-in. Email-link sign-in always
-sets `shouldCreateUser: false`. The profile trigger still accepts only the ID and
+Existing members use password sign-in. If JIC configures email later, optional email-link sign-in always sets `shouldCreateUser: false`. The profile trigger still accepts only the ID and
 display name; it does not trust staff roles, owner status or permissions in metadata.
-The legacy direct-invitation action is refused even for owners. Recovery and setup
-emails for existing accounts remain available.
+The legacy direct-invitation action is refused even for owners. Recovery and setup email actions stay hidden while account email is off.
 
 ### Interrupted approval
 
@@ -57,8 +56,7 @@ create that association.
 The **Needs setup** queue allows a new link to be issued after a lost response.
 This is restricted to accounts created for that request that are still
 unconfirmed and have never signed in. An unrelated existing account never gets
-a bearer sign-in, invitation or recovery link through request approval. Existing
-members use the normal password recovery flow. Setup-link issuance rechecks the
+a bearer sign-in, invitation or recovery link through request approval. Existing members should contact the office for account help while email is unavailable. Setup-link issuance rechecks the
 current reviewer's permissions and the target's status before returning a link.
 No raw link or Auth token is stored to support retries.
 
@@ -145,7 +143,9 @@ Back up the existing hosted subjects and HTML privately before applying changes.
 Keep every action link as `{{ .ConfirmationURL }}`. This verifies the token before
 redirecting. Do not replace it with the website URL or expose raw tokens in copy.
 
-## Hosted configuration to finish
+## Hosted configuration to verify
+
+Check the Site URL, exact redirects and signup policy for the manual flow. The provider, hosted templates and delivery steps below apply **only if JIC later decides to enable outgoing account email**; they are not required to issue a private setup link.
 
 1. In Authentication URL Configuration, confirm Site URL `https://jicmasjid.org`
    and the exact allowed redirect URLs below. The website normalises its `www` alias to
