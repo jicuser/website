@@ -8,12 +8,18 @@ import { NavigationProvider } from '@/context/NavigationContext';
 import { standaloneSections } from '@/content/sectionRoutes';
 import { PAGE_ALIASES } from '@/content/pageAliases';
 import { ABOUT_PATHS } from '@/content/aboutSections';
-import MainLayout from '@/layouts/MainLayout';
 import CanonicalPageRedirect from '@/components/shell/CanonicalPageRedirect';
 import RouteScrollReset from '@/components/shell/RouteScrollReset';
-import HomePage from '@/pages/HomePage';
-import WebsiteLandingPage, { PrayerSpaceRoute } from '@/features/prayer-spaces/PrayerSpaceLanding';
 import PageTitle from '@/components/shell/PageTitle';
+// Account, TV and admin entries do not need the public shell or homepage.
+const MainLayout = lazy(() => import('@/layouts/MainLayout'));
+const HomePage = lazy(() => import('@/pages/HomePage'));
+const WebsiteLandingPage = lazy(() => import('@/features/prayer-spaces/PrayerSpaceLanding'));
+const PrayerSpaceRoute = lazy(() =>
+  import('@/features/prayer-spaces/PrayerSpaceLanding').then((module) => ({
+    default: module.PrayerSpaceRoute,
+  })),
+);
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 const RamadanPage = lazy(() => import('@/features/ramadan/RamadanPage'));
 const FajrClubPage = lazy(() => import('@/features/fajr-club/FajrClubPage'));
