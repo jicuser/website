@@ -171,12 +171,13 @@ test('donation review retries without losing answers and confirms only the enqui
   page,
 }) => {
   const state = await fixture(page, { failFirst: true });
-  await page.goto('/forms/donation-enquiry?amount=20&frequency=once');
+  await page.goto('/forms/donation-enquiry?amount=20&frequency=once&payment_status=received');
   const form = await allQuestions(page);
   await form.locator('[name="name"]').fill('Example donor');
   await form.locator('[name="phone"]').fill('07700 900123');
   await form.locator('[name="intention"]').selectOption('I have made a bank transfer');
   await form.locator('[name="purpose"]').fill('General support for JIC');
+  await form.locator('[name="amount"]').fill('45.50');
   await form.locator('[name="transferred_on"]').fill('2026-12-11');
   await form.locator('[name="transfer_reference"]').fill('REPORTED-TRANSFER');
   await form.getByRole('button', { name: 'Review answers', exact: true }).click();
@@ -189,6 +190,10 @@ test('donation review retries without losing answers and confirms only the enqui
   await form.getByRole('button', { name: 'Send enquiry', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Thank you', exact: true })).toBeVisible();
   await expect(page.getByText(`Reference: ${receipt}`, { exact: true })).toBeVisible();
+  const summary = page.locator('.public-form-receipt-details');
+  await expect(summary).toContainText('ForGeneral support for JIC');
+  await expect(summary).toContainText('Reported amount£45.50');
+  await expect(summary).toContainText('Payment statusTransfer reported, receipt not confirmed');
   await expect(page.locator('.public-custom-form')).toContainText('No payment has been taken.');
   await expect(page.locator('.public-custom-form')).toContainText(
     'check any reported transfer before recording it as received',
@@ -204,7 +209,7 @@ test('donation review retries without losing answers and confirms only the enqui
       phone: '07700 900123',
       intention: 'I have made a bank transfer',
       purpose: 'General support for JIC',
-      amount: '20',
+      amount: '45.50',
       frequency: 'One off',
       transferred_on: '2026-12-11',
       transfer_reference: 'REPORTED-TRANSFER',

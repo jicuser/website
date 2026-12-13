@@ -386,6 +386,28 @@
 .public-custom-form .workspace-wrap {
   max-width: 760px;
 }
+.public-custom-form .public-form-context {
+  margin: 0;
+  padding: 10px 12px;
+  border-inline-start: 3px solid var(--jic-gold);
+  background: color-mix(in srgb, var(--jic-surface) 94%, var(--jic-gold));
+  overflow-wrap: anywhere;
+}
+.public-form-receipt-details {
+  margin: 12px 0;
+}
+.public-form-receipt-details > div {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--jic-border);
+}
+.public-form-receipt-details dt {
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.public-form-receipt-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 .custom-forms-admin {
   min-height: auto;
   padding: 0;

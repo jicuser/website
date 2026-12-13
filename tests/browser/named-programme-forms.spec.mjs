@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { PROGRAMME_FORM_DEFINITIONS } from '../helpers/programmeFormDefinitions.mjs';
+import { SERVICE_FORM_DEFINITIONS } from '../helpers/serviceFormDefinitions.mjs';
 import { isFieldVisible } from '../../supabase/functions/custom-forms/validation.mjs';
 
 const id = (number) => `50000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
@@ -36,6 +37,14 @@ function dataSet() {
     published: form.page_slug !== hiddenPage,
     updated_at: timestamp,
   }));
+  forms.push({
+    ...SERVICE_FORM_DEFINITIONS.find((definition) => definition.slug === 'class-interest'),
+    id: id(190),
+    version: 1,
+    published_version: 1,
+    enabled: true,
+    updated_at: timestamp,
+  });
   return { forms, pages };
 }
 
@@ -210,6 +219,7 @@ for (const definition of PROGRAMME_FORM_DEFINITIONS.filter(
       page.getByRole('heading', { level: 1, name: definition.title, exact: true }),
     ).toBeVisible();
     const form = page.locator('.smart-form');
+    await expect(form.locator('.public-form-context')).toHaveText(`Programme: ${programme.title}`);
     await form.getByRole('button', { name: 'Show all questions', exact: true }).click();
     await expect(form.locator('[name="course_interest"]')).toHaveCount(0);
     await expect(
@@ -302,6 +312,31 @@ test('closed forms, hidden Adhan and explicit no-registration pages do not expos
   await expect(page.locator('.smart-form')).toHaveCount(0);
   expect(state.submissions).toEqual([]);
   expect(state.errors).toEqual([]);
+});
+
+test('a published class preselects its own subject in the shared enquiry', async ({ page }) => {
+  const slug = 'fundamentals-of-arabic';
+  const state = await fixture(page, {
+    pageOverrides: {
+      [slug]: {
+        registration: 'none',
+        form_id: id(190),
+        form: { id: id(190), slug: 'class-interest', open: true },
+      },
+    },
+  });
+  const programme = state.pages.find((entry) => entry.slug === slug);
+  await page.goto(`/pages/${slug}`);
+  await page.getByRole('link', { name: 'Ask about this programme', exact: true }).click();
+  const form = page.locator('.smart-form');
+  await expect(form.locator('.public-form-context')).toHaveText(`Programme: ${programme.title}`);
+  await form.getByRole('button', { name: 'Show all questions', exact: true }).click();
+  await expect(form.locator('[name="course_interest"]')).toHaveValue(programme.title);
+  expect(state.submissions).toEqual([]);
+  await page.goto('/forms/class-interest?programme=seekers-gateway');
+  await expect(form.locator('.public-form-context')).toHaveCount(0);
+  await form.getByRole('button', { name: 'Show all questions', exact: true }).click();
+  await expect(form.locator('[name="course_interest"]')).toHaveValue('');
 });
 
 test('a mismatched programme query cannot relabel another programme’s form or inject a subject answer', async ({

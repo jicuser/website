@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { useContent } from '@/context/ContentContext';
 import { isPageVisible } from '@/lib/pageVisibility';
 import { fullDate, seasonDays } from '@/lib/bookingCalendar';
+import { unchangedReceiptContext } from '@/lib/publicFormJourney';
 import { money, toPence } from '@/features/operations/model';
 import SponsorshipMonth from './SponsorshipMonth';
 import SponsorshipKey from './SponsorshipKey';
@@ -36,7 +37,8 @@ export default function RamadanPage({ kind = null }) {
   const [values, setValues] = useState({ name: '', contact: '', amount: '', showName: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [receipt, setReceipt] = useState('');
+  const [receipt, setReceipt] = useState(null);
+  const submittedContext = useRef(undefined);
   const protection = useRef(null);
   const requestKey = useRef(crypto.randomUUID());
   const heading = useRef(null);
@@ -45,7 +47,8 @@ export default function RamadanPage({ kind = null }) {
     setSelected([]);
     setRange({});
     setStep('dates');
-    setReceipt('');
+    setReceipt(null);
+    submittedContext.current = undefined;
     setError('');
     requestKey.current = crypto.randomUUID();
     setValues((current) => ({ ...current, amount: target ? String(target / 100) : '' }));
@@ -91,16 +94,22 @@ export default function RamadanPage({ kind = null }) {
     setBusy(true);
     try {
       const email = values.contact.includes('@') ? values.contact.trim() : '';
+      const security = protection.current.proof();
+      const amountPerDay = values.amount ? toPence(values.amount) : 0;
+      submittedContext.current = unchangedReceiptContext(submittedContext.current, {
+        dates: selected,
+        total: amountPerDay * selected.length,
+      });
       const result = await supabase.functions.invoke('ramadan-request', {
         body: {
-          security: protection.current.proof(),
+          security,
           season_id: season.id,
           kind,
           dates: selected,
           sponsor_name: values.name.trim(),
           phone: email ? '' : values.contact.trim(),
           email,
-          amount_pence: values.amount ? toPence(values.amount) : 0,
+          amount_pence: amountPerDay,
           show_name: values.showName,
           consent: true,
           request_key: requestKey.current,
@@ -115,7 +124,7 @@ export default function RamadanPage({ kind = null }) {
       }
       if (!result.data?.reference)
         throw new Error('The receipt could not be confirmed. Please try again.');
-      setReceipt(result.data.reference);
+      setReceipt({ reference: result.data.reference, context: submittedContext.current });
       state.refresh();
     } catch (failure) {
       setError(failure.message);
@@ -180,13 +189,54 @@ export default function RamadanPage({ kind = null }) {
             <CheckCircle2 size={30} aria-hidden="true" />
             <h2>Booking request received</h2>
             <p>The team will contact you to confirm your sponsorship and arrange payment.</p>
+            <dl className="ramadan-public-review">
+              <div>
+                <dt>For</dt>
+                <dd>{{ iftar: 'Iftar', suhoor: 'Suhoor', daily: 'Ramadan daily giving' }[kind]}</dd>
+              </div>
+              {receipt.context && (
+                <>
+                  <div>
+                    <dt>Selected dates</dt>
+                    <dd>
+                      <ul>
+                        {receipt.context.dates.map((date) => (
+                          <li key={date}>
+                            <time dateTime={date}>{fullDate(date)}</time>
+                          </li>
+                        ))}
+                      </ul>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Total pledged</dt>
+                    <dd>
+                      {receipt.context.total
+                        ? money(receipt.context.total)
+                        : 'To be agreed with JIC'}
+                    </dd>
+                  </div>
+                </>
+              )}
+              <div>
+                <dt>Payment status</dt>
+                <dd>No payment was taken by this form</dd>
+              </div>
+            </dl>
+            {!receipt.context && (
+              <p>
+                Use your reference to check the details with the team if you changed them while
+                retrying.
+              </p>
+            )}
             <p className="ramadan-public-reference">
-              Your reference <strong>{receipt}</strong>
+              Your reference <strong>{receipt.reference}</strong>
             </p>
             <button
               className="booking-button"
               onClick={() => {
-                setReceipt('');
+                setReceipt(null);
+                submittedContext.current = undefined;
                 setSelected([]);
                 setStep('dates');
                 setError('');

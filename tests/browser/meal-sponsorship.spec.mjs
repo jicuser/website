@@ -84,6 +84,7 @@ test('a Suhoor meal request selects days independently from Iftar and blocks res
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByLabel('Your name', { exact: false }).fill('Suhoor sponsor');
   await page.getByLabel('Phone or email', { exact: false }).fill('sponsor@example.test');
+  await page.getByLabel('Amount per day', { exact: false }).fill('15.50');
   await expect(page.getByLabel('Show my name on the sponsorship board')).not.toBeChecked();
   await page.getByRole('button', { name: 'Review request', exact: true }).click();
   await expect(page.locator('.ramadan-public-selection')).toContainText('9 February 2027');
@@ -98,6 +99,11 @@ test('a Suhoor meal request selects days independently from Iftar and blocks res
   expect(writes[0].dates).toEqual(['2027-02-09']);
   expect(writes[0].show_name).toBe(false);
   await expect(page.locator('.ramadan-public-reference')).toContainText('RAM-SUHOOR-TEST');
+  const summary = page.locator('.ramadan-public-receipt .ramadan-public-review');
+  await expect(summary).toContainText('ForSuhoor');
+  await expect(summary).toContainText('9 February 2027');
+  await expect(summary).toContainText('Total pledged£15.50');
+  await expect(summary).toContainText('Payment statusNo payment was taken by this form');
   expect(errors).toEqual([]);
 });
 test('the homepage day-card option links to the enabled meal booking pages', async ({ page }) => {
