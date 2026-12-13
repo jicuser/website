@@ -114,7 +114,7 @@ test('home shortcuts fit small phones and the prayer card opens the timetable', 
 
   for (const width of [320, 390, 767]) {
     await page.setViewportSize({ width, height: 844 });
-    await expect(page.locator('.jic-home-shortcuts').getByRole('link')).toHaveCount(6);
+    await expect(page.locator('.jic-home-shortcuts').getByRole('link')).toHaveCount(3);
     await page.evaluate(() => window.scrollTo(0, 0));
     const servicePositions = await page.locator('.jic-home-shortcuts').evaluate((nav) => {
       const links = [...nav.querySelectorAll('a')];
@@ -127,7 +127,7 @@ test('home shortcuts fit small phones and the prayer card opens the timetable', 
         tapTargets: links.every((link) => link.getBoundingClientRect().height >= 44),
       };
     });
-    expect(servicePositions.firstLinks).toEqual(['/radio', '/donate']);
+    expect(servicePositions.firstLinks).toEqual(['/radio', '/fajr-club']);
     expect(
       servicePositions.servicesAfterPrayer,
       'Today’s Salah leads directly into the service shortcuts',
@@ -150,8 +150,8 @@ test('home shortcuts fit small phones and the prayer card opens the timetable', 
       await page.screenshot({ path: testInfo.outputPath('homepage-grouped-mobile.png') });
   }
   await page
-    .locator('.jic-home-shortcuts')
-    .getByRole('link', { name: 'Community Hub', exact: true })
+    .getByRole('navigation', { name: 'Main actions' })
+    .getByRole('link', { name: 'Book a service', exact: true })
     .click();
   await expect(page).toHaveURL('/services');
   await page.locator('.community-hub-card[href="/funerals"]').click();
@@ -179,7 +179,9 @@ test('desktop timetable keeps both time rows and the next prayer together', asyn
       dock.getByRole('region', { name: 'Next prayer', exact: true }).locator('.prayer-clock'),
     ).toHaveText(['1:05 PM', '1:30 PM']);
     const sizes = await dock.evaluate((node) => ({
-      height: node.getBoundingClientRect().height,
+      height:
+        node.getBoundingClientRect().height -
+        node.querySelector('.jic-home-primary').getBoundingClientRect().height,
       overflow: document.documentElement.scrollWidth > innerWidth + 1,
       linksFit: [...node.querySelectorAll('.jic-card-links > a')].every(
         (link) => link.scrollWidth <= link.clientWidth + 1,
@@ -198,8 +200,8 @@ test('Nikah through the Hub and Salah alert setup open the intended public pages
 }) => {
   await setup(page);
   await page
-    .locator('.jic-home-shortcuts')
-    .getByRole('link', { name: 'Community Hub', exact: true })
+    .getByRole('navigation', { name: 'Main actions' })
+    .getByRole('link', { name: 'Book a service', exact: true })
     .click();
   await expect(page).toHaveURL('/services');
   await page.getByRole('searchbox', { name: 'Search services' }).fill('Nikah');

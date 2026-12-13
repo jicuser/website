@@ -178,6 +178,44 @@ html[data-theme] .jic-public-route .jic-home-prayer.jic-prayer-card {
 .jic-prayer-card .jic-card-countdown > small {
   color: var(--prayer-gold);
 }
+.jic-prayer-card .jic-home-primary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px;
+  border-block: 1px solid var(--prayer-line);
+}
+.jic-prayer-card .jic-home-primary a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 5px 6px;
+  border: 1px solid var(--prayer-line);
+  border-radius: 9px;
+  background: var(--prayer-solid);
+  color: var(--prayer-ink);
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+.jic-prayer-card .jic-home-primary a:hover {
+  background: var(--prayer-next-wash);
+}
+.jic-prayer-card .jic-home-primary a:focus-visible {
+  outline-offset: -3px;
+}
+.jic-prayer-card .jic-home-primary svg {
+  flex: 0 0 auto;
+  color: var(--prayer-next);
+}
+.jic-prayer-card .jic-home-primary span {
+  overflow-wrap: anywhere;
+}
 .jic-prayer-card .jic-card-table-scroll {
   overflow-x: auto;
   overscroll-behavior-inline: contain;
@@ -280,8 +318,8 @@ html[data-theme] .jic-public-route .jic-home-prayer.jic-prayer-card {
 }
 .jic-prayer-card .jic-card-links[data-has-jummah] {
   grid-template-columns:
-    minmax(min-content, .9fr) minmax(min-content, 1.12fr)
-    minmax(min-content, 1.55fr) minmax(min-content, .8fr);
+    minmax(min-content, 0.9fr) minmax(min-content, 1.12fr)
+    minmax(min-content, 1.55fr) minmax(min-content, 0.8fr);
 }
 .jic-prayer-card .jic-card-links > a:not(.jic-card-friday) {
   display: flex;

@@ -3,6 +3,8 @@ import React, { lazy, Suspense, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   BookOpen,
+  CalendarDays,
+  ClipboardList,
   Play,
   Radio,
   Users,
@@ -131,11 +133,14 @@ export default function HomePage() {
   const liveUrl = safeWebUrl(livestream?.stream_url) || SITE.socials.youtube;
   const embedUrl = useMemo(() => youtubeEmbedUrl(livestream?.stream_url), [livestream]);
   const hasLiveStream = Boolean(livestream?.enabled && safeWebUrl(livestream.stream_url));
+  const primaryActions = [
+    { title: 'Prayer times', to: '/prayer-times', icon: CalendarDays },
+    { title: 'Book a service', to: '/services', icon: ClipboardList },
+    { title: 'Classes', to: '/education', icon: BookOpen },
+    { title: 'Donate', to: '/donate', icon: Heart },
+  ].filter(({ to }) => isPageVisible(getContent, to));
   const shortcuts = [
     { key: 'radio', title: 'Live radio', to: '/radio', icon: Radio },
-    { key: 'donate', title: 'Donate', to: '/donate', icon: Heart },
-    { key: 'learning', title: 'Learning', to: '/education', icon: BookOpen },
-    { key: 'community', title: 'Community Hub', to: '/services', icon: Users },
     {
       key: 'fajr',
       title: 'Rijāl ul-Fajr',
@@ -183,7 +188,18 @@ export default function HomePage() {
               <h1 className="jic-home-welcome">Jamatia Islamic Centre</h1>
             </header>
           )}
-          <HomePrayerCard compact={installed} />
+          <HomePrayerCard compact={installed}>
+            {primaryActions.length > 0 && (
+              <nav className="jic-home-primary" aria-label="Main actions">
+                {primaryActions.map(({ title, to, icon: Icon }) => (
+                  <Link key={to} to={to}>
+                    <Icon size={16} aria-hidden="true" />
+                    <span>{title}</span>
+                  </Link>
+                ))}
+              </nav>
+            )}
+          </HomePrayerCard>
           {!installed && (
             <nav className="jic-home-shortcuts" aria-label="Services and learning">
               {shortcuts.map(({ key, ...card }) => (

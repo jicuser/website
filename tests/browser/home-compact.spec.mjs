@@ -9,12 +9,61 @@ async function openHome(page, width) {
   await page.goto('/');
 }
 
+const primaryActions = [
+  ['Prayer times', '/prayer-times'],
+  ['Book a service', '/services'],
+  ['Classes', '/education'],
+  ['Donate', '/donate'],
+];
+
+for (const [width, height] of [
+  [320, 568],
+  [390, 844],
+]) {
+  for (const installed of [false, true]) {
+    test(`main home actions are visible without scrolling at ${width}×${height} (${installed ? 'installed' : 'web'})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.addInitScript((standalone) => {
+        sessionStorage.setItem('jic-salawat-shown', '1');
+        if (standalone) Object.defineProperty(navigator, 'standalone', { get: () => true });
+      }, installed);
+      await page.route('**/preview-api/**', (route) =>
+        route.fulfill({ contentType: 'application/json', body: '[]' }),
+      );
+      await page.goto('/');
+      if (installed) await expect(page.locator('.jic-app-home')).toBeVisible();
+      const quick = page.getByRole('navigation', { name: 'Main actions' });
+      await expect(quick.getByRole('link')).toHaveCount(4);
+      for (const [name, target] of primaryActions) {
+        const link = quick.getByRole('link', { name, exact: true });
+        await expect(link).toHaveAttribute('href', target);
+        await expect(link).toBeInViewport({ ratio: 1 });
+        expect(
+          await link.evaluate((el) => {
+            const { x, y, width, height } = el.getBoundingClientRect();
+            return (
+              scrollY === 0 &&
+              [8, width / 2, width - 8].every((dx) =>
+                [8, height / 2, height - 8].every((dy) =>
+                  el.contains(document.elementFromPoint(x + dx, y + dy)),
+                ),
+              )
+            );
+          }),
+        ).toBe(true);
+      }
+    });
+  }
+}
+
 for (const width of [320, 390]) {
   for (const theme of ['light', 'dark']) {
     test(`compact home shortcuts and published Jummah times fit at ${width}px in ${theme}`, async ({
       page,
     }, testInfo) => {
-      await page.setViewportSize({ width, height: 844 });
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
       await page.clock.install({ time: new Date('2026-10-15T12:10:00Z') });
       await page.addInitScript((value) => {
         localStorage.setItem('jic-theme', value);
@@ -49,12 +98,9 @@ for (const width of [320, 390]) {
       );
       await page.goto('/');
       const shortcuts = page.getByRole('navigation', { name: 'Services and learning' });
-      await expect(shortcuts.getByRole('link')).toHaveCount(6);
+      await expect(shortcuts.getByRole('link')).toHaveCount(3);
       await expect(shortcuts.locator('strong')).toHaveText([
         'Live radio',
-        'Donate',
-        'Learning',
-        'Community Hub',
         'Rijāl ul-Fajr',
         'My JIC',
       ]);
@@ -62,7 +108,7 @@ for (const width of [320, 390]) {
         await shortcuts
           .locator('a')
           .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href'))),
-      ).toEqual(['/radio', '/donate', '/education', '/services', '/fajr-club', '/portal']);
+      ).toEqual(['/radio', '/fajr-club', '/portal']);
       expect(
         await shortcuts.locator('a').evaluateAll((nodes) =>
           nodes.every((node) => {
@@ -83,6 +129,13 @@ for (const width of [320, 390]) {
       const next = card.getByRole('region', { name: 'Next prayer', exact: true });
       await expect(next).toContainText('Dhuhr');
       await expect(next.locator('.prayer-clock')).toHaveText('1:45 PM');
+      const mainActions = page.getByRole('navigation', { name: 'Main actions' });
+      expect((await next.boundingBox()).y).toBeLessThan((await mainActions.boundingBox()).y);
+      for (const [name] of primaryActions) {
+        await expect(mainActions.getByRole('link', { name, exact: true })).toBeInViewport({
+          ratio: 1,
+        });
+      }
       const friday = card.getByRole('navigation', { name: 'Prayer links' }).getByRole('link', {
         name: /Jummah Jamaat/,
       });
@@ -103,7 +156,9 @@ for (const width of [320, 390]) {
           contentWidth: link.scrollWidth,
         }));
         return {
-          height: node.getBoundingClientRect().height,
+          height:
+            node.getBoundingClientRect().height -
+            node.querySelector('.jic-home-primary').getBoundingClientRect().height,
           links,
           fits: links.every((link) => link.contentWidth <= link.width + 1),
           pageFits: document.documentElement.scrollWidth <= innerWidth + 1,
@@ -224,6 +279,11 @@ test('a compact announcement opens its complete text at a readable size', async 
     }),
   );
   await page.goto('/');
+  const mainActions = page.getByRole('navigation', { name: 'Main actions' });
+  await expect(mainActions.getByRole('link')).toHaveCount(4);
+  for (const [name] of primaryActions) {
+    await expect(mainActions.getByRole('link', { name, exact: true })).toBeInViewport({ ratio: 1 });
+  }
   const button = page.getByRole('button', { name: 'View Community meeting notice' });
   await expect(button).toBeVisible();
   await button.click();

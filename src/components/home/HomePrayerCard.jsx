@@ -43,7 +43,7 @@ const islamicLabel = (iso) => {
   }
 };
 
-export default function HomePrayerCard({ compact = false }) {
+export default function HomePrayerCard({ compact = false, children }) {
   const {
     monthlyPrayerTimes,
     todaysTimes,
@@ -264,6 +264,8 @@ export default function HomePrayerCard({ compact = false }) {
               : 'No published timetable for today.'}
         </p>
       )}
+
+      {children}
 
       {row ? (
         <div
