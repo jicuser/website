@@ -2346,3 +2346,12 @@ html[data-theme] .jic-public-route .ps-page input::placeholder {
     padding: 10px;
   }
 }
+
+.ps-intro-actions .ps-give-without-space {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: 10px;
+  text-align: center;
+}

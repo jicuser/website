@@ -239,12 +239,14 @@ test('Salah device privacy, ownership, timing and delivery leases', async (t) =>
       assert.equal(records[2].jummah_1_jamah, '12:50:00');
       const events = (
         await db.query(
-          "select prayer,event_at::text from private.salah_reminder_events('2099-01-02') where kind='jamaah'",
+          `select prayer, to_char(event_at at time zone 'Europe/London', 'HH24:MI') as london_time
+           from private.salah_reminder_events('2099-01-02') where kind='jamaah' order by event_at`,
         )
       ).rows;
-      assert.equal(events.length, 2);
-      assert.match(events[0].event_at, /12:45/);
-      assert.match(events[1].event_at, /13:45/);
+      assert.deepEqual(
+        events.map((event) => event.london_time),
+        ['12:45', '13:45'],
+      );
       await assert.rejects(
         call('save_jummah_settings', [old, old], 'authenticated'),
         /changed in another editor/,

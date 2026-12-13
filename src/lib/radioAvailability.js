@@ -1,5 +1,8 @@
 /** A connected Icecast server may be playing a holding track rather than a broadcast. */
-export function broadcastAvailability(data) {
+const normalizeMount = (path) => path.replace(/\/+$/, '') || '/';
+
+export function broadcastAvailability(data, playbackMount) {
+  const target = playbackMount ? normalizeMount(playbackMount) : null;
   if (!data?.icestats || typeof data.icestats !== 'object') return 'unknown';
   const source = data.icestats.source;
   if (!source) return 'offline';
@@ -8,10 +11,11 @@ export function broadcastAvailability(data) {
     if (!item || typeof item !== 'object') return false;
     let mount;
     try {
-      mount = new URL(item.listenurl).pathname;
+      mount = normalizeMount(new URL(item.listenurl).pathname);
     } catch {
       return false;
     }
+    if (target && mount !== target) return false;
     if (/\/(autodj|fallback|offline)\/?$/i.test(mount)) return false;
     if (/\b(not[\s_-]*live|off[\s_-]*air|offline|no[\s_-]*broadcast)\b/i.test(item.title || ''))
       return false;
@@ -30,7 +34,8 @@ export function broadcastAvailability(data) {
 }
 
 export async function checkRadioBroadcast(streamUrl, signal) {
-  const url = new URL('/status-json.xsl', streamUrl);
+  const playback = new URL(streamUrl);
+  const url = new URL('/status-json.xsl', playback);
   if (url.protocol !== 'https:') return 'unknown';
   const response = await fetch(url, {
     signal,
@@ -39,5 +44,5 @@ export async function checkRadioBroadcast(streamUrl, signal) {
     redirect: 'error',
   });
   if (!response.ok) return 'unknown';
-  return broadcastAvailability(await response.json());
+  return broadcastAvailability(await response.json(), playback.pathname);
 }

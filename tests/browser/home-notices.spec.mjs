@@ -53,3 +53,33 @@ test('a live notice uses its saved placement and a dismissed notification stays 
     0,
   );
 });
+
+test('an announced notice disappears at expiry without reloading the page', async ({ page }) => {
+  const now = new Date('2026-12-13T08:00:00Z');
+  await page.clock.install({ time: new Date(now.getTime() - 1000) });
+  await page.clock.pauseAt(now);
+  await page.addInitScript(() => sessionStorage.setItem('jic-salawat-shown', '1'));
+  const announcement = {
+    id: 'finite-notice',
+    title: 'Office closing update',
+    body: 'Fixture notice.',
+    published: true,
+    starts_at: '2026-12-13T07:00:00Z',
+    expires_at: '2026-12-13T09:00:02+01:00',
+    display_settings: { placement: 'before-events', notification: false },
+  };
+
+  await page.route('**/preview-api/**', (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/announcements')) {
+      expect(url.searchParams.get('or')).toContain('expires_at.is.null,expires_at.gt.');
+      return route.fulfill({ json: [announcement] });
+    }
+    return route.fulfill({ json: [] });
+  });
+  await page.goto('/');
+  const notice = page.locator('.jic-announcement').filter({ hasText: announcement.title });
+  await expect(notice).toBeVisible();
+  await page.clock.runFor(2100);
+  await expect(notice).toHaveCount(0);
+});

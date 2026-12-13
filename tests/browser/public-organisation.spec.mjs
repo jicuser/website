@@ -133,9 +133,7 @@ test('portal access is in the menu, Read & Learn keeps reading links, and volunt
   await expect(page.getByRole('heading', { name: 'Read & learn', exact: true })).toBeVisible();
   await expect(page.locator('.worship-compact-resources a[href="/worship/quran"]')).toBeVisible();
   await page.goto('/get-involved/volunteer#enquire');
-  await expect(
-    page.getByRole('heading', { name: 'Volunteer', exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Volunteer', exact: true })).toBeVisible();
   const form = page.locator('.smart-form');
   await form.getByRole('button', { name: 'Show all questions', exact: true }).click();
   await form.locator('[name="name"]').fill('Example volunteer');
@@ -285,7 +283,7 @@ test('iPhone alerts show the Home Screen prerequisite without an unusable Enable
   expect(writes).toEqual([]);
 });
 
-test('certificates are found through the portal rather than offered as a service', async ({
+test('search offers certificate help without forcing login when issuing is disabled', async ({
   page,
 }) => {
   await prepare(page);
@@ -294,8 +292,8 @@ test('certificates are found through the portal rather than offered as a service
   await page.goto('/search');
   await page.getByRole('searchbox').fill('certificates');
   const results = page.locator('.jic-search-results');
-  await expect(results.locator('a[href="/services/certificates"]')).toHaveCount(0);
-  await results.getByRole('link', { name: /My certificates/ }).click();
-  await expect(page).toHaveURL('/portal?next=%2Faccount%2Fcertificates');
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expect(results.getByRole('link', { name: /My certificates/ })).toHaveCount(0);
+  await results.getByRole('link', { name: /Certificate help/ }).click();
+  await expect(page).toHaveURL('/services/certificates');
+  await expect(page.getByRole('heading', { name: 'JIC certificates' })).toBeVisible();
 });

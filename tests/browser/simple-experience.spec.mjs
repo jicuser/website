@@ -72,7 +72,7 @@ async function fixture(page, { radio = false } = {}) {
         icestats: {
           source: online
             ? {
-                listenurl: 'https://jicmosque.radioca.st/live',
+                listenurl: 'https://jicmosque.radioca.st/stream',
                 server_type: 'audio/mpeg',
                 audio_info: 'bitrate=128',
                 listeners: 0,
