@@ -114,7 +114,7 @@ test('home shortcuts fit small phones and the prayer card opens the timetable', 
 
   for (const width of [320, 390, 767]) {
     await page.setViewportSize({ width, height: 844 });
-    await expect(page.locator('.jic-home-shortcuts').getByRole('link')).toHaveCount(6);
+    await expect(page.locator('.jic-home-shortcuts').getByRole('link')).toHaveCount(3);
     await page.evaluate(() => window.scrollTo(0, 0));
     const servicePositions = await page.locator('.jic-home-shortcuts').evaluate((nav) => {
       const links = [...nav.querySelectorAll('a')];
@@ -127,7 +127,7 @@ test('home shortcuts fit small phones and the prayer card opens the timetable', 
         tapTargets: links.every((link) => link.getBoundingClientRect().height >= 44),
       };
     });
-    expect(servicePositions.firstLinks).toEqual(['/radio', '/donate']);
+    expect(servicePositions.firstLinks).toEqual(['/radio', '/fajr-club']);
     expect(
       servicePositions.servicesAfterPrayer,
       'Today’s Salah leads directly into the service shortcuts',
@@ -150,8 +150,8 @@ test('home shortcuts fit small phones and the prayer card opens the timetable', 
       await page.screenshot({ path: testInfo.outputPath('homepage-grouped-mobile.png') });
   }
   await page
-    .locator('.jic-home-shortcuts')
-    .getByRole('link', { name: 'Community Hub', exact: true })
+    .getByRole('navigation', { name: 'Main actions' })
+    .getByRole('link', { name: 'Book a service', exact: true })
     .click();
   await expect(page).toHaveURL('/services');
   await page.locator('.community-hub-card[href="/funerals"]').click();
@@ -179,7 +179,9 @@ test('desktop timetable keeps both time rows and the next prayer together', asyn
       dock.getByRole('region', { name: 'Next prayer', exact: true }).locator('.prayer-clock'),
     ).toHaveText(['1:05 PM', '1:30 PM']);
     const sizes = await dock.evaluate((node) => ({
-      height: node.getBoundingClientRect().height,
+      height:
+        node.getBoundingClientRect().height -
+        node.querySelector('.jic-home-primary').getBoundingClientRect().height,
       overflow: document.documentElement.scrollWidth > innerWidth + 1,
       linksFit: [...node.querySelectorAll('.jic-card-links > a')].every(
         (link) => link.scrollWidth <= link.clientWidth + 1,
@@ -198,8 +200,8 @@ test('Nikah through the Hub and Salah alert setup open the intended public pages
 }) => {
   await setup(page);
   await page
-    .locator('.jic-home-shortcuts')
-    .getByRole('link', { name: 'Community Hub', exact: true })
+    .getByRole('navigation', { name: 'Main actions' })
+    .getByRole('link', { name: 'Book a service', exact: true })
     .click();
   await expect(page).toHaveURL('/services');
   await page.getByRole('searchbox', { name: 'Search services' }).fill('Nikah');
@@ -220,38 +222,20 @@ test('Nikah through the Hub and Salah alert setup open the intended public pages
   );
 });
 
-test('salawat closes automatically and stays dismissed for the visit', async ({ page }) => {
+test('Salawat stays readable until dismissed and is shown once per visit', async ({ page }) => {
   await page.clock.install();
   await setup(page, { welcome: true });
   const welcome = page.getByRole('complementary', { name: 'Salawat', exact: true });
-  await expect(welcome).toBeVisible();
-  await expect(welcome).toHaveCSS('position', 'fixed');
-  const offset = await welcome.evaluate((node) => {
-    const r = node.getBoundingClientRect();
-    return {
-      x: Math.abs(r.x + r.width / 2 - document.documentElement.clientWidth / 2),
-      y: Math.abs(r.y + r.height / 2 - innerHeight / 2),
-    };
-  });
-  expect(offset.x).toBeLessThanOrEqual(1);
-  expect(offset.y).toBeLessThanOrEqual(1);
+  await expect(welcome).toHaveCSS('position', 'relative');
   await page.clock.fastForward(6000);
+  await expect(welcome).toBeVisible();
+  await welcome.getByRole('button', { name: 'Dismiss salawat' }).click();
   await expect(welcome).toHaveCount(0);
+  await expect(page.locator('#main-content')).toBeFocused();
   await page.reload();
+  await expect(page.getByRole('navigation', { name: 'Main actions' })).toBeVisible();
   await expect(welcome).toHaveCount(0);
 });
-
-for (const method of ['cross', 'outside', 'escape']) {
-  test(`salawat can be dismissed with ${method}`, async ({ page }) => {
-    await setup(page, { welcome: true });
-    const welcome = page.getByRole('complementary', { name: 'Salawat', exact: true });
-    await expect(welcome).toBeVisible();
-    if (method === 'cross') await welcome.getByRole('button', { name: 'Dismiss salawat' }).click();
-    if (method === 'outside') await page.mouse.click(5, 5);
-    if (method === 'escape') await page.keyboard.press('Escape');
-    await expect(welcome).toHaveCount(0);
-  });
-}
 
 test('mobile footer stays uncovered and Home returns to the prayer card', async ({
   page,
@@ -416,8 +400,13 @@ test('the daily reminder follows home scrolling and yields to the Salah workspac
   await setup(page);
   const reminder = page.locator('.jic-daily-reminder');
   await expect(reminder).toHaveCSS('opacity', '1');
-  const originalHeight = await reminder.evaluate((node) => node.getBoundingClientRect().height);
-  expect(originalHeight).toBeLessThan(76);
+  const initial = await reminder.evaluate((node) => {
+    const rect = node.getBoundingClientRect();
+    const actions = document.querySelector('.jic-home-primary').getBoundingClientRect();
+    return { height: rect.height, pageTop: rect.top + scrollY, actionsBottom: actions.bottom };
+  });
+  expect(initial.height).toBeLessThan(76);
+  expect(initial.pageTop).toBeGreaterThan(initial.actionsBottom);
   await page.mouse.wheel(0, 750);
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
   await expect(page.locator('html')).toHaveAttribute('data-prayer-dock-hidden', 'true');
@@ -427,9 +416,8 @@ test('the daily reminder follows home scrolling and yields to the Salah workspac
   await expect(page.locator('html')).not.toHaveAttribute('data-prayer-dock-hidden', 'true');
   await expect(reminder).toHaveCSS('visibility', 'visible');
   await expect(reminder).toHaveCSS('opacity', '1');
-  const reminderTop = await reminder.evaluate((node) => node.getBoundingClientRect().top);
-  expect(reminderTop).toBeGreaterThanOrEqual(0);
-  expect(reminderTop).toBeLessThan(100);
+  const pageTop = await reminder.evaluate((node) => node.getBoundingClientRect().top + scrollY);
+  expect(pageTop).toBeCloseTo(initial.pageTop, 0);
   await page
     .getByRole('banner')
     .getByRole('button', { name: 'Open navigation menu', exact: true })

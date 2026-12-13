@@ -12,7 +12,7 @@ for (const width of [390, 1280]) {
     await page.goto('/');
     const shortcuts = page.getByRole('navigation', { name: 'Services and learning' });
     await expect(shortcuts).toBeVisible();
-    await expect(shortcuts.getByRole('link')).toHaveCount(6);
+    await expect(shortcuts.getByRole('link')).toHaveCount(3);
     const community = page.getByRole('navigation', { name: 'More from JIC' });
     await expect(community.getByRole('link')).toHaveCount(3);
     await expect(community.locator('.jic-home-destination')).toHaveCount(0);

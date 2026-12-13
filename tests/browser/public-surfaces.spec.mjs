@@ -279,16 +279,23 @@ for (const width of [667, 1024]) {
   });
 }
 
-test('dismissing Salawat over a service link stays on home', async ({ page }) => {
-  await fixture(page);
+test('a first visit can use the home links without dismissing the Salawat', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const state = await fixture(page);
   await page.goto('/');
-  const overlay = page.getByRole('dialog', { name: 'Salawat welcome' });
-  await expect(overlay).toBeVisible();
-  const link = page.locator('.jic-home-shortcuts a').first();
-  const bounds = await link.boundingBox();
-  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
-  await expect(overlay).toHaveCount(0);
-  await expect(page).toHaveURL('/');
-  await link.click();
-  await expect(page).toHaveURL('/radio');
+  const greeting = page.getByRole('complementary', { name: 'Salawat', exact: true });
+  const actions = page.getByRole('navigation', { name: 'Main actions', exact: true });
+  await expect(greeting).toBeAttached();
+  expect(await page.getByRole('dialog', { name: 'Salawat welcome' }).count()).toBe(0);
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Skip to content', exact: true })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Dismiss salawat' })).not.toBeFocused();
+  for (const name of ['Prayer times', 'Book a service', 'Classes', 'Donate']) {
+    await expect(actions.getByRole('link', { name, exact: true })).toBeInViewport({ ratio: 1 });
+  }
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  expect(await greeting.count()).toBe(1);
+  await actions.getByRole('link', { name: 'Prayer times', exact: true }).click();
+  await expect(page).toHaveURL('/prayer-times');
+  expect(state.writes).toEqual([]);
 });
