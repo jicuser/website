@@ -798,9 +798,9 @@ html[data-theme='light'] .jic-home-route :is(.jic-rail-heading h2, .jic-upcoming
     padding-block: 24px;
   }
 }
-/* Keep full destination names readable on phones, with icons above the labels. */
+/* Share the readable phone grid with the installed app's daily dashboard. */
 @media (max-width: 479px) {
-  .jic-premium-home:not(.jic-app-home) .jic-home-shortcuts {
+  .jic-premium-home .jic-home-shortcuts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .jic-premium-home:not(.jic-app-home) .jic-home-shortcuts .jic-home-destination {

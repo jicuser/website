@@ -153,7 +153,11 @@ for (const [width, theme] of [
 test('saved draft survives refresh only for its selected screen and publishes once', async ({
   page,
 }) => {
-  const { writes, errors, states } = await openTvAdmin(page);
+  let acknowledgeSave;
+  const saveResponseGate = new Promise((resolve) => {
+    acknowledgeSave = resolve;
+  });
+  const { writes, errors, states } = await openTvAdmin(page, { saveResponseGate });
   const workspace = await openTvScreen(page);
   await workspace.getByRole('tab', { name: 'Settings', exact: true }).click();
   await workspace
@@ -166,7 +170,8 @@ test('saved draft survives refresh only for its selected screen and publishes on
     .click();
   await expect(workspace.getByText('Draft saved in this tab', { exact: true })).toBeVisible();
   const key = `jic-tv-display-draft:${TV_TEST_USER}:mens-main`;
-  expect(await page.evaluate((key) => Boolean(sessionStorage.getItem(key)), key)).toBe(true);
+  const savedDraft = await page.evaluate((key) => sessionStorage.getItem(key), key);
+  expect(savedDraft).not.toBeNull();
   expect(writes).toEqual([]);
   page.on('dialog', (dialog) => dialog.accept());
   await page.reload();
@@ -186,12 +191,25 @@ test('saved draft survives refresh only for its selected screen and publishes on
     .locator('.tv-workspace-publish')
     .getByRole('button', { name: 'Publish changes', exact: true })
     .click();
-  await expect.poll(() => writes.length).toBe(1);
+  try {
+    await expect.poll(() => writes.length).toBe(1);
+    await expect(workspace.getByText('Publishing changes…', { exact: true })).toBeVisible();
+    await expect(
+      workspace.getByRole('button', { name: 'Publishing…', exact: true }),
+    ).toBeDisabled();
+    // Keep the recoverable draft until the successful response reaches the browser.
+    expect(await page.evaluate((key) => sessionStorage.getItem(key), key)).toBe(savedDraft);
+    await expect(workspace.getByText('All changes published', { exact: true })).toHaveCount(0);
+  } finally {
+    acknowledgeSave();
+  }
+  await expect(workspace.getByText('All changes published', { exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate((key) => sessionStorage.getItem(key), key)).toBeNull();
+  expect(writes).toHaveLength(1);
   expect(writes[0].screenId).toBe('mens-main');
   expect(writes[0].expectedUpdatedAt).toBe(TV_TEST_REVISION);
   expect(states['mens-main'].settings.display_orientation).toBe('portrait');
   expect(states['ladies-upstairs'].settings.display_orientation).toBe('landscape');
-  expect(await page.evaluate((key) => sessionStorage.getItem(key), key)).toBeNull();
   expect(errors).toEqual([]);
 });
 

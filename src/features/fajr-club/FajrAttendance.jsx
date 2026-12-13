@@ -166,6 +166,16 @@ export default function FajrAttendance({ subject: suppliedSubject }) {
           <button type="button" className="fajr-text-button" onClick={reload} disabled={busy}>
             <RefreshCw size={16} /> Refresh
           </button>
+          {!suppliedSubject && subject !== 'self' && (
+            <button
+              type="button"
+              className="fajr-text-button"
+              onClick={() => setChosenSubject('self')}
+              disabled={busy}
+            >
+              My attendance
+            </button>
+          )}
         </div>
       )}
       {data && (

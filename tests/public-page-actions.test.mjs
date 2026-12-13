@@ -149,6 +149,14 @@ test('Fajr opens holiday dates and children’s breakfast details without an acc
   }
 });
 
+test('Fajr displays staff-authored family attendance guidance once in the family step', () => {
+  const familyNote = 'Parents stay with children and collect breakfast from the side hall.';
+  const page = fajr({ config: { familyNote } });
+  const steps = page.find((node) => node.props?.className === 'fajr-holiday-steps');
+  assert.ok(text(steps).includes(familyNote));
+  assert.equal(text(page[0]).split(familyNote).length - 1, 1);
+});
+
 test('Fajr account prompts wait for identity and journey links respect the page switch', () => {
   const busy = fajr({ loading: true });
   assert.equal(

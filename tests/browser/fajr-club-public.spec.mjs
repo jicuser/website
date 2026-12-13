@@ -96,6 +96,19 @@ for (const [layout, viewport] of [
   });
 }
 
+test('saved family attendance guidance appears once in the club morning steps', async ({
+  page,
+}) => {
+  const familyNote = 'Parents stay with children and collect breakfast from the side hall.';
+  const { club, state } = await openClub(page, { familyNote });
+  await expect(
+    club.getByRole('list', { name: 'A club morning' }).getByText(familyNote, { exact: true }),
+  ).toBeVisible();
+  await expect(club.getByText(familyNote, { exact: true })).toHaveCount(1);
+  expect(state.errors).toEqual([]);
+  expect(state.writes).toEqual([]);
+});
+
 test('expired holiday dates are replaced with a confirmation notice', async ({ page }) => {
   const { club, state } = await openClub(page, {
     event: {

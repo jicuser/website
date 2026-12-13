@@ -8,7 +8,7 @@ import {
 export const TV_TEST_USER = '10000000-0000-4000-8000-000000000001';
 export const TV_TEST_REVISION = '2026-10-23T10:00:00Z';
 
-export async function openTvAdmin(page, { theme = 'dark' } = {}) {
+export async function openTvAdmin(page, { theme = 'dark', saveResponseGate = null } = {}) {
   const writes = [];
   const errors = [];
   const actor = {
@@ -89,6 +89,8 @@ export async function openTvAdmin(page, { theme = 'dark' } = {}) {
         }
         state.settings = validateSettings(body.settings, body.screenId);
         state.updated_at = new Date(Date.parse(state.updated_at) + 60000).toISOString();
+        // A recorded server write does not mean the browser has received its acknowledgement.
+        if (saveResponseGate) await saveResponseGate;
       }
       data = { ...state, id: body.screenId };
     }
