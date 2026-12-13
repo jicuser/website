@@ -1,81 +1,63 @@
 # Jamatia Islamic Centre website
 
-The JIC website uses React and Vite. The public site, staff administration and mosque TV display share the same repository.
+One React/Vite project for the **public website**, **My JIC**, **staff Admin** and **masjid displays**. GitHub holds the source, Hostinger serves the built website, and Supabase provides accounts, data, storage and server functions. The native Flutter app has its own codebase and shares selected [backend contracts](docs/flutter-shared-backend.md).
 
-## Edit in GitHub
+## Start here
 
-1. Open **Code → Codespaces → Create codespace on the selected branch**.
-2. Wait for the dependencies to install.
-3. Run `npm run dev` in the terminal.
-4. Open **Ports → 3000 → Open in Browser** to see your changes.
+| I want to…                                                     | Go to                                                                                                   |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Edit prayer times, posters, events, notices or published pages | Use the website’s `/admin` area with the relevant permission. See the [editing guide](docs/editing.md). |
+| Check enquiries, forms or account setup                        | [Forms and staff access](docs/forms-and-staff.md) · [account journey](docs/jic-account-journey.md)      |
+| Find a page, feature, function or folder in the repo           | [Code and architecture map](CODEBASE_MAP.md)                                                            |
+| Set up a TV, screen or presentation                            | [TV display guide](docs/tv-display.md)                                                                  |
+| Build, release or roll back the website                        | [Website release guide](docs/WEBSITE-RELEASE.md) · [backend compatibility notes](docs/MERGE-STATUS.md)  |
 
-The repository includes a Node 24 development container, formatting on save and editor tasks. A Codespace is created only when you choose to start one on GitHub.
+## What’s in the website
 
-For a small text-only code change, press `.` while viewing the repository to open GitHub's browser editor. Use Codespaces when you need to run the website.
+- **Public:** prayer times, Jummah, radio, events, worship, bookings and enquiries, classes and Madrassah, the Arabic playground, Fajr Club, Ramadan, giving and Fund a Prayer Space. `/home` always opens the regular homepage; the root `/` can show the appeal if it is configured as the landing page.
+- **My JIC** (`/portal`): password sign-in, account requests, personal plans and eligible family, learning, forms and finance features. An active account and the right permissions still matter.
+- **Staff Admin** (`/admin`): accounts and access, content and posters, forms and bookings, prayer times and displays, events, fundraising and finance. Directory labels and dashboard visibility do not grant permissions.
+- **Screens and mobile:** `/tv179` and screen-specific displays, the Ramadan board, the installed browser app and optional reminders. A feature in source does not prove its production setup or availability.
 
-## Where to edit
-
-| Change                          | File or area                                                                |
-| ------------------------------- | --------------------------------------------------------------------------- |
-| Logo, menu and header           | `src/components/shell/UnifiedHeader.jsx`                                    |
-| Six prayer columns              | `src/components/shell/PrayerTimeBar.jsx`                                    |
-| Header spacing and mobile sizes | `src/styles/header.css`                                                     |
-| Section tabs                    | `src/content/nav.js`, `src/styles/subnav.css`                               |
-| Colours and transparency        | `src/styles/theme.css`, `src/styles/liquid-glass.css`                       |
-| Homepage content and layout     | `src/pages/HomePage.jsx`, `src/styles/home.css`                             |
-| Address, phone and radio link   | `src/content/site.js`                                                       |
-| Photos                          | `src/content/images.js`                                                     |
-| Staff pages                     | `src/pages/admin/`, `src/components/admin/`, `src/styles/admin.css`         |
-| Mosque TV                       | `src/pages/TvDisplayPage.jsx`, `src/styles/tv.css`                          |
-| Four TV settings and sharing    | `src/components/admin/TvScreenEditor.jsx`, `supabase/functions/tv-control/` |
-
-Use the website's `/admin` area for content it manages. A saved CMS value takes priority over its code fallback. Use GitHub for changes to structure, styling and behaviour.
+Use Admin for day-to-day content. Use a GitHub branch for layout and behaviour changes. Published CMS content can override code defaults; editing a default does not necessarily change a published page.
 
 ## Run locally
 
-Use Node 24, as specified in `.nvmrc`.
+Use the Node version in [`.nvmrc`](.nvmrc) (Node 24). Copy the example once, then set the **development or staging** Supabase URL and public browser key in `.env.local`.
 
-```bash
+```sh
 npm ci
+cp .env.example .env.local
 npm run dev
 ```
 
-Copy `.env.example` to `.env.local` and fill in the browser configuration when connecting to your chosen data environment. Without it, the site can show its fallback content; database-backed features require a configured connection. Never commit `.env.local` or put a service-role key in a `VITE_*` variable.
+Open **http://localhost:3000**. In GitHub Codespaces, run the same dev command and open forwarded port **3000**; the development container already runs `npm ci`. Missing Supabase URL/key prevents normal startup. The public fallback content is for unavailable or unpublished records when the client is configured, not a substitute for configuration.
 
-## If something is down
+Never commit `.env.local` or put service credentials in a `VITE_*` variable. Frontend settings are public and baked into the build. Keep account email, broad workspace and other staged flags off unless that specific service has been reviewed and enabled. JIC’s current account workflow does not rely on outgoing email.
 
-- **Supabase is down:** the public site shows its fallback content from `src/content/`. To build without it, run `JIC_PUBLIC_PREVIEWS=off npm run build`. Page previews for Google and social links are skipped for that build only.
-- **The live site is broken after a deploy:** redeploy the previous commit. Follow the rollback steps in [the website release guide](docs/WEBSITE-RELEASE.md).
-- **You need to change code without this team:** start with this README, then [the code map](CODEBASE_MAP.md). Run `npm run validate` before every push.
+## Check changes before release
 
-## Check and save
+For a configured development project, run `npm run validate`. It runs ESLint, TypeScript, the Node test suite and the production build. For a local, **non-deployable** validation build without a backend connection, use the same placeholders as CI:
 
-```bash
-npm run format
-npm run validate
+```sh
+VITE_SUPABASE_URL=https://ci-validation.supabase.co \
+VITE_SUPABASE_ANON_KEY=sb_publishable_ci_validation_only \
+JIC_PUBLIC_PREVIEWS=off npm run validate
 ```
 
-`validate` checks JavaScript, runs the tests and builds `dist/`. Check the preview before committing. A push to the branch connected to Hostinger can trigger deployment; editing a local file alone does not update the public website.
+Browser tests use local fixtures rather than live member records. Install browsers once, then choose the suite relevant to your change:
 
-For the mobile reminder and Prayer Times navigation checks, run `npx playwright install chromium`
-once, then `npm run test:browser`. These use local fixture data, including a paused network
-response, and do not connect to the live database.
+```sh
+npx playwright install chromium webkit
+npm run test:browser
+npx playwright test --config playwright.mobile.config.mjs
+npx playwright test --config playwright.forms.config.mjs
+```
 
-- [Website experience and page ownership](docs/website-experience.md)
-- [Google and social previews](docs/public-page-previews.md)
-- [Editing guide](docs/editing.md)
-- [Code map](CODEBASE_MAP.md)
-- [Style ownership](src/styles/README.md)
-- [Deployment](DEPLOYMENT.md)
-- [Prayer-space appeal and layout study](docs/prayer-space-appeal.md)
-- [TV setup](docs/tv-display.md)
-- [Earlier handovers](docs/history/README.md)
-- [Code review, November 2026](docs/review-2026-11.md)
+The main suite checks Chromium, the mobile configuration checks selected pages in WebKit, and the forms configuration uses test-only workspace/certificate flags. To check formatting, use `npm run format:check`; `npm run format` rewrites files.
 
-## Staff and scenes
+## Publish to Hostinger
 
-- [Simple staff and TV guide](docs/tv-display.md)
-- [Shared backend contract for Flutter](docs/flutter-shared-backend.md)
-- [Optional broadcasting relay](services/media-relay/README.md)
+Build and publish the contents of `dist/`, including the supplied `.htaccess` for route refreshes. GitHub’s [Prepare website release workflow](.github/workflows/website-release.yml) builds an artifact; it does **not** deploy it. Confirm the existing Hostinger setup and record the commit actually served. Do not take a merge, a green build or a static Git copy as proof of a live release.
 
-Scene editing, device inputs and broadcasting live in `src/features/displays/`. Permission checkboxes live in `src/features/access/`; shared validation is in `supabase/functions/_shared/`. Historical migrations are retained so deployments remain reproducible; obsolete role and fixed-panel runtime code has been removed. Programme posters are managed in Admin → Posters and shared through the existing page content backend.
+Follow the [release and rollback guide](docs/WEBSITE-RELEASE.md). Check [backend compatibility](docs/MERGE-STATUS.md) before applying migrations or enabling flags; older workspace instructions are not a rollout plan for the current database.

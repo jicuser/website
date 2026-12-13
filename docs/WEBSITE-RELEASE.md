@@ -11,9 +11,9 @@ This guide prepares a release; no hosting account, domain, live database or emai
 1. Record the currently deployed website commit and retain its complete `dist` files for rollback. Check the live Supabase migration history and backup before applying changes.
 2. If enabling the workspace, apply the six missing shared workspace migrations in their reviewed order, then deploy the matching functions/configuration. Existing migrations, including the already-applied team-group migration, must not be rerun. Use [the backend release guide](BACKEND-RELEASE.md) for the exact pending list and the verified migration gap. An ordinary website release with the workspace disabled does not need those new migrations, push, email or AI workers.
 3. Check active owner, assigned teacher, student, guardian and unrelated-account access using representative test accounts. Verify private uploads, one form response, a reply, an assigned action and a fee record in the intended test environment.
-4. Confirm the production website origin and Supabase email return settings below.
+4. Confirm the production website origin and the approved one-time setup link return settings below.
 5. Build this reviewed frontend with the correct public project settings. Enable the workspace only when steps 2–3 have passed.
-6. Publish the resulting static files on the existing Hostinger website. Refresh the direct URLs below and test a real invitation/recovery with its intended recipient.
+6. Publish the resulting static files on the existing Hostinger website. Record the successful Hostinger deployment for the build commit, refresh the direct URLs below, and follow the account checks using a test account on staging.
 
 The repository includes a **Prepare website release** GitHub Actions workflow. It builds and uploads an artifact; it does not deploy, connect a hosting account, merge a branch or send an invitation.
 
@@ -72,13 +72,15 @@ Use the **actual live HTTPS website origin** consistently. For a release on `htt
 
 The live website uses `jicmasjid.org` and its `www` alias. The `manage-user` fallback and browser account returns use the canonical apex origin above. Check any existing `JIC_SITE_URL` override before changing it. Preserve approved mobile deep links and add only intentional production redirect paths; avoid broad production wildcards. [Supabase redirect guidance](https://supabase.com/docs/guides/auth/redirect-urls).
 
-Use an approved production email provider for members, staff, students or guardians outside the Supabase project team. Supabase's default sender restricts recipients and is unsuitable for ordinary community accounts. This authentication email setup is separate from the optional form reply email worker. Public signup is enabled for basic member accounts; keep email confirmation enabled and approve family/staff access separately. The account setup screen sends staff to Admin and members to the portal. Forgotten-password requests display the same confirmation for any supplied address. The [account email configuration](auth-email-configuration.md) records current checks, prepared templates and hosted settings that still need verification. [Supabase SMTP guidance](https://supabase.com/docs/guides/auth/auth-smtp).
+Outgoing account email is not configured for JIC. Keep email as the sign-in ID and use password sign-in. Under **Admin → Accounts → Requests**, approve the request and choose **One-time setup link**. Share that link privately with the verified recipient so they set their own password. **Forgot password?** directs existing users to the JIC office. A new-account setup link is not a password-reset link.
+
+JIC requires admin approval for new accounts. Verify the hosted signup setting separately; merging or deploying the website does not change it. Any future email rollout needs an approved sender and a successful staging delivery check before showing email options. See [account email configuration](auth-email-configuration.md).
 
 ## Verify the published site
 
 Direct-load and refresh `/`, `/prayer-times/monthly`, `/education/week`, `/forms/<published-slug>`, `/portal`, `/talks`, `/admin/login`, `/admin/setup`, `/account/recovery` and `/tv179`. An expired setup link should show its recovery message. Check phone width, prayer times, donation destination, radio playback and existing paired TV behaviour.
 
-With the workspace disabled, `/portal`, public custom forms and `/talks` show availability messages without querying their new tables. Existing contact/Madrassah/I'tikaf forms still use their existing endpoint. With it enabled, verify owner and member sign-in, private file access, response/reply/task handling, course permissions and recovery email completion. Tests that mock Supabase do not demonstrate real SMTP delivery or live account setup.
+With the workspace disabled, `/portal`, public custom forms and `/talks` show availability messages without querying their new tables. Existing contact/Madrassah/I'tikaf forms still use their existing endpoint. With it enabled, verify owner and member sign-in, private file access, response/reply/task handling, course permissions and the office guidance on password recovery. Confirm the new-account setup link on staging; only test email delivery if it has been configured in that test project. Tests that mock Supabase do not demonstrate real SMTP delivery or live account setup.
 
 If frontend checks fail, restore the previous static release. To withdraw only the new workspace, rebuild with `VITE_ENABLE_WORKSPACE=false` and publish that build. Retain the additive database changes and data; do not delete tables or reverse migrations as a frontend rollback.
 

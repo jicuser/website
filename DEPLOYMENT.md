@@ -1,11 +1,11 @@
 # JIC production deployment
 
-For the current app/workspace rollout, use [the website release steps](docs/WEBSITE-RELEASE.md). They cover the exact build flag, prepared Hostinger artifact, account recovery and rollback. The sections below retain the existing installation history.
+For the current app/workspace rollout, use [the website release steps](docs/WEBSITE-RELEASE.md). They cover the build flags, Hostinger artifact, manual account setup and rollback. This repository is not proof of what Hostinger currently serves. The later sections are historical component references, not a checklist to replay.
 
 ## 1. Supabase database/security
 
 1. Back up the existing Supabase database.
-2. For a fresh installation, run `supabase/production_schema.sql`, then apply every migration in filename order. For an existing installation, apply only missing migrations. Complete the migrations before creating the first owner.
+2. For an existing installation, reconcile the hosted ledger with the exact, reviewed migrations for this release. Never run `supabase/production_schema.sql` or replay historical workspace migrations against production. For a fresh environment, rehearse the intended baseline in a separate test project before adopting it. Read [integration status](docs/MERGE-STATUS.md) before choosing a backend rollout.
 3. Create or identify the trusted owner in Supabase Authentication.
 4. Promote that account once:
    ```sql
@@ -13,7 +13,7 @@ For the current app/workspace rollout, use [the website release steps](docs/WEBS
    set is_owner=true
    where id=(select id from auth.users where email='YOUR_ADMIN_EMAIL');
    ```
-5. In Supabase Auth settings, keep public email/password sign-up disabled.
+5. The intended policy is admin-approved creation. Check the hosted public signup setting separately. A web deploy does not change it.
 6. Deploy the secure user-management function:
    `supabase functions deploy manage-user`
 
@@ -31,7 +31,7 @@ The anon key is designed for browser use; Row Level Security is what protects da
 
 ## 3. GitHub -> Hostinger
 
-Hostinger's static Advanced → Git integration copies files; it does not by itself establish a Vite build pipeline. This source repository ignores `dist`. Use the existing Node/Vite deployment configuration or upload the prepared static artifact as described in the current release guide.
+A GitHub merge alone does not prove a production deploy. Check the currently served commit and the existing deployment route in hPanel. Hostinger's static Advanced → Git integration copies files; it does not by itself establish a Vite build pipeline. This source repository ignores `dist`. Use the existing Node/Vite deployment configuration or upload the prepared static artifact as described in the current release guide.
 
 Recommended production branch: `main`.
 
@@ -53,12 +53,8 @@ Team categories require `supabase/migrations/20260913114724_team_member_groups.s
 - `/admin` redirects public users away.
 - Admin login works only for an active profile with explicitly granted permissions or owner status.
 - Only owners and staff with the users permission can open Staff & access.
-- Create a draft event: it must not show publicly.
-- Publish it: it must show publicly when its date is today/future.
-- Edit a prayer row and confirm public timetable changes.
-- Enable a YouTube livestream and confirm player appears.
-- Upload an image and confirm it is served from `site-images`.
-- Check audit log records the change.
+- In a separate staging project, check draft/publish, prayer edits, streams, uploads and their audit entries using only test data.
+- On the live site, verify the actual published timetable, a direct route refresh, and that the served build matches the approved release. Do not create production test submissions or publish sample content.
 
 ## 5. Daily operation
 
@@ -72,15 +68,15 @@ The function uses Supabase's built-in server environment variables; no new brows
 
 ## Website forms and staff access
 
-Apply `supabase/migrations/20260912010000_website_forms.sql` once, then deploy `supabase functions deploy submit-form` before this frontend. Messages and registrations go to Admin → Forms inbox. No mail provider or extra browser environment variables are required; email notifications are not enabled. See [Forms and staff access](docs/forms-and-staff.md) for editing permissions and operation.
+The current first-party forms use the unified builder and the `custom-forms` Edge handler, with `submit-form` retained for compatibility. Verify the applicable migrations and handlers using [the forms API notes](docs/forms-api.md#unified-built-in-form-release). Staff use **Admin → Forms → Live → Open form → Responses**. A submission does not automatically email the staff team.
 
-## Staff email return address
+## Account setup without outgoing email
 
-Before sending staff invitations, configure the production Site URL and exact `/admin/setup` redirect in Supabase Authentication → URL Configuration. Deploy `manage-user` with its `site-url.mjs` dependency. See [invitation setup](docs/forms-and-staff.md#invitation-and-password-setup-links). The website includes the password-setup page; administrators can send a replacement setup email from Staff & access.
+Verify the production Site URL and exact `/admin/setup` redirect against [account setup](docs/auth-email-configuration.md). Authorised staff approve new accounts and privately share an approved one-time setup link with the verified person. Forgotten-password help directs existing users to the office for now. Do not ask staff to use an email feature that JIC has not configured.
 
 ## Scene editor and explicit permissions
 
-The migrations `20260912021743_explicit_staff_permissions.sql` and `20260912021802_tv_scenes_and_independent_inputs.sql` are applied to the connected project. Deploy matching `manage-user` (including `_shared/access.js`) and `tv-control` (including `_shared/access.js`, `_shared/tv.js`, `_shared/tv-scenes.js`) before the frontend. Do not deploy an older role-based frontend against this schema. New databases should apply all migrations in order before creating the first owner.
+The migrations `20260912021743_explicit_staff_permissions.sql` and `20260912021802_tv_scenes_and_independent_inputs.sql` are applied to the connected project. Deploy matching `manage-user` (including `_shared/access.js`) and `tv-control` (including `_shared/access.js`, `_shared/tv.js`, `_shared/tv-scenes.js`) before the frontend. Do not deploy an older role-based frontend against this schema. Follow the separately reviewed baseline for any new database.
 
 Keep Node 24 for installs/builds. The router and Vite versions are pinned with the lockfile. Optional `VITE_MEDIA_RELAY_URL` enables the external broadcasting controls only after a separate HTTPS media relay is deployed. See [relay deployment](services/media-relay/README.md) and [Flutter contracts](docs/flutter-shared-backend.md).
 
@@ -90,4 +86,4 @@ The connected Supabase project's security advisor still reports leaked-password 
 
 Apply `supabase/migrations/20260912083609_tv_browser_setup.sql` before the matching `tv-control` function and frontend. It adds private browser setup and saved-layout acknowledgements. Existing approved TVs keep working; new TVs enter their six-digit code in Admin. See [TV operation](docs/tv-display.md). Normal and Class / Teach are the only modes; an empty or expired class resolves to Normal.
 
-The team-group migration is already present in the connected JIC database under version20260913114724. Its repository filename was aligned after comparing the stored SQL byte-for-byte (apart from the trailing newline); do not run the same ALTER again. The six community workspace migrations are separate and remain pending.
+The team-group migration is already present in the connected JIC database under version `20260913114724`. Its repository filename was aligned after comparing the stored SQL byte-for-byte (apart from the trailing newline); do not run the same ALTER again. The six community workspace migrations are separate and remain pending.

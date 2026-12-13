@@ -13,7 +13,7 @@ Contact Us, Madrassah and I’tikaf use the same versioned question builder. The
 | I’tikaf registrations | I’tikaf submissions   |
 | Owner                 | All submissions       |
 
-**Admin → Staff & access** uses separate staff-label and editing-permission checkboxes. No permission is selected automatically. Labels never grant access. Account enable/disable switches save immediately; permission changes use Save. Delegated managers can only grant permissions they hold and cannot change an owner or their own access. Invitations are sent only when you press **Send invitation**. See [the staff and TV guide](tv-display.md).
+**Admin → Staff & access** uses separate staff-label and editing-permission checkboxes. No permission is selected automatically. Labels never grant access. Account enable/disable switches save immediately; permission changes use Save. Delegated managers can only grant permissions they hold and cannot change an owner or their own access. See [account setup below](#invitation-and-password-setup-links) before approving a new account.
 
 ## Code and setup
 
@@ -28,25 +28,14 @@ Contact Us, Madrassah and I’tikaf use the same versioned question builder. The
 
 For the unified builder release, deploy the backwards-compatible `custom-forms` Edge function, apply `20261023193349_unified_form_workflow.sql`, then publish the website. See [the API release notes](forms-api.md#unified-built-in-form-release). Public endpoints validate and rate-limit anonymous submissions; both legacy anon and publishable client keys are supported. Visitors cannot read or write the table directly. The service-role key stays in Supabase. There is no SQL constructed from form fields. Basic rate limits reduce repeated submissions; they are not a complete bot-prevention service.
 
-The old optional spreadsheet submission path was removed. New submissions go to this inbox. No existing external spreadsheet records are imported or deleted. Saving a form does **not** send an email notification; staff should check the inbox. Submissions remain until an authorised database administrator removes them under the centre’s retention process.
+The old optional spreadsheet submission path was removed. New submissions go to this inbox. No existing external spreadsheet records are imported or deleted. A public submission does **not** send an email notification. Staff should check **Admin → Forms → Live → Open form → Responses**. Agree who checks each queue and who covers holidays. Submissions remain until an authorised database administrator removes them under the centre’s retention process.
 
 The companion workspace adds shared actions, portal replies, exports and optional app alerts after its backend is activated. Use [the release guide](WEBSITE-RELEASE.md), [current form contracts](forms-api.md) and [optional reply email setup](EMAIL.md). Public contact forms remain available while the workspace flag is disabled.
 
-Use a separate test project for end-to-end form submissions and email invitations. Production permission checks can use a transaction that is rolled back; do not leave test registrations or real medical details in logs.
+Run form receipt checks in a separate test project, never production. Send one clearly labelled synthetic Contact submission and one Madrassah submission. Confirm each appears once in the correct Admin response queue, record the receipt time or reference, and remove the test records under the test project's cleanup process. Do not use a real child's details. Production permission checks can use a transaction that is rolled back; do not leave test registrations or real medical details in logs.
 
 ## Invitation and password setup links
 
-Staff email links return to `/admin/setup`, where the recipient chooses their own password. **Send setup email** on an enabled account sends a fresh password-setup link; use it when an invitation expired or went to the old deployment. Passwords are never shown to administrators.
+JIC does not send account email. Open **Admin → Accounts → Requests**, approve the new-account request and choose **One-time setup link**. Share it privately with the verified recipient. The recipient sets their own password; staff never need to know it. If a new-account link expires, check the account's setup status in Admin before issuing a replacement.
 
-Use the actual live website origin in Supabase **Authentication → URL Configuration** and the `JIC_SITE_URL` Edge secret. The original temporary-host configuration was:
-
-- **Site URL:** `https://lawngreen-kangaroo-881113.hostingersite.com`
-- **Redirect URLs:** add the exact `https://lawngreen-kangaroo-881113.hostingersite.com/admin/setup`
-
-For the production domain, replace that origin consistently as described in [the current release guide](WEBSITE-RELEASE.md#invitations-and-forgotten-passwords). Keep other redirects only if they are still intentionally used. An invite destination must be on this allowlist; otherwise Supabase can fall back to Site URL. `manage-user` specifies the setup destination explicitly for invitations and setup emails. Never accept an invitation destination from a browser request.
-
-Members and staff can request a reset at `/account/recovery`; both email paths finish at `/admin/setup`. Custom SMTP is required for normal production recipients outside the Supabase project team. This is separate from the optional form reply email worker.
-
-Already-sent email links cannot be rewritten. Finish the URL configuration, then send a fresh setup email from the existing staff account. Opening that email and choosing a password must be done by its recipient.
-
-References: [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls) and [updating a password](https://supabase.com/docs/reference/javascript/auth-updateuser).
+Existing users who select **Forgot password?** are directed to the JIC office. Do not reuse new-account setup links for recovery or promise a reset email. Follow the [release guide](WEBSITE-RELEASE.md#invitations-and-forgotten-passwords) to verify the live origin and redirect configuration.
