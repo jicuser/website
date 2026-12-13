@@ -336,6 +336,11 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
                 <a className="ps-button ps-button-gold" href="#explore-spaces">
                   <Box size={20} /> Choose a prayer space
                 </a>
+                {giving.canGive && (
+                  <Link className="ps-text-link ps-give-without-space" to={giving.href}>
+                    {publicCampaign ? 'Give to the hall' : 'Donate to JIC'}
+                  </Link>
+                )}
               </div>
               <nav className="ps-page-nav" aria-label="Prayer space page">
                 <a href="#whole-space">Your contribution</a>
