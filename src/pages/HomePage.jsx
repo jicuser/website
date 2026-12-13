@@ -222,6 +222,8 @@ export default function HomePage() {
         </div>
       </section>
 
+      {!installed && <DailyReminder />}
+
       <div className="jic-home-content">
         {renderNotices('before-events')}
 
