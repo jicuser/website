@@ -21,18 +21,24 @@ import { Skeleton } from '@/components/ui/skeleton';
 import '@/styles/salah-workspace.css';
 
 function JummahStrip({ sessions = [], date }) {
+  const published = sessions
+    .map((session, index) => ({ session, index }))
+    .filter(({ session }) => compactTime(session.prayer) !== '—');
   return (
     <section className="salah-jummah" id="jummah-times" aria-label="Jummah prayer times">
       <h2>Jummah{date && <small> · {salahDateLabel(date)}</small>}</h2>
-      <dl>
-        {sessions.map((session, index) => (
-          <div key={session.name || index}>
-            <dt>{index === 0 ? '1st' : index === 1 ? '2nd' : `${index + 1}th`} Jamaat</dt>
-            <dd>{displayTime(session.prayer)}</dd>
-          </div>
-        ))}
-      </dl>
-      {!sessions.length && <p>Jummah times have not been published.</p>}
+      {published.length ? (
+        <dl>
+          {published.map(({ session, index }) => (
+            <div key={session.name || index}>
+              <dt>{index === 0 ? '1st' : index === 1 ? '2nd' : `${index + 1}th`} Jamaat</dt>
+              <dd>{displayTime(session.prayer)}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p>Jummah times have not been published.</p>
+      )}
       <details>
         <summary>Khutbah &amp; visiting</summary>
         {sessions
@@ -70,6 +76,7 @@ export default function PrayerTimesPage({ initialTab = 'today' }) {
   const [fullOpen, setFullOpen] = useState(hash === '#phone-wallpaper');
   const selected = selectedSalahDate(dates, chosenDate, today);
   const monthView = initialTab === 'daily';
+  const fridayView = !monthView && hash === '#jummah-times';
   const row = selectedPrayerRow(
     monthlyPrayerTimes,
     todaysTimes,
@@ -118,11 +125,20 @@ export default function PrayerTimesPage({ initialTab = 'today' }) {
         </Link>
       </header>
       <nav className="salah-view-tabs" aria-label="Salah timetable views">
-        <Link to={`/prayer-times${search}`} aria-current={!monthView ? 'page' : undefined}>
+        <Link
+          to={`/prayer-times${search}`}
+          aria-current={!monthView && !fridayView ? 'page' : undefined}
+        >
           Today
         </Link>
         <Link to={`/prayer-times/monthly${search}`} aria-current={monthView ? 'page' : undefined}>
           Month
+        </Link>
+        <Link
+          to={`/prayer-times${search}#jummah-times`}
+          aria-current={fridayView ? 'location' : undefined}
+        >
+          Friday times
         </Link>
       </nav>
       {isLoadingPrayerTimes ? (
@@ -194,7 +210,7 @@ export default function PrayerTimesPage({ initialTab = 'today' }) {
             jummahTimes={jummahTimes}
           />
           <aside className="salah-support" aria-label="Friday times and timetable tools">
-            {!isFriday(today) && <JummahStrip sessions={jummahTimes} date={jummahDate} />}
+            {(!isFriday(today) || !row) && <JummahStrip sessions={jummahTimes} date={jummahDate} />}
             <Link
               className="salah-download-link"
               to={`/prayer-times/monthly${search}#phone-wallpaper`}

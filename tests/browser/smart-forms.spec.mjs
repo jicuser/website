@@ -88,6 +88,11 @@ for (const [theme, width] of [
     await page.getByLabel('I confirm these details').check();
     await page.getByRole('button', { name: 'Review answers', exact: true }).click();
     await expect(page.locator('.smart-form-review')).toContainText('OLD-123');
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(page.getByLabel('I confirm these details')).toBeChecked();
+    await page.getByRole('button', { name: 'Review answers', exact: true }).click();
+    await expect(page.locator('.smart-form-review')).toContainText('OLD-123');
+    await expect(page.locator('.smart-form-review')).toContainText('visitor@example.org');
     await page
       .getByRole('button', { name: 'Edit What would you like to do?', exact: true })
       .click();

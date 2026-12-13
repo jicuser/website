@@ -359,7 +359,7 @@ test('Prayer Times shows already loaded times without another loading flash', as
     ).toContainText('5:15 AM');
     await page.screenshot({ path: testInfo.outputPath('prayer-times.png') });
     const views = page.getByRole('navigation', { name: 'Salah timetable views' });
-    await expect(views.getByRole('link')).toHaveText(['Today', 'Month']);
+    await expect(views.getByRole('link')).toHaveText(['Today', 'Month', 'Friday times']);
     await expect(views.getByRole('link', { name: 'Today', exact: true })).toHaveAttribute(
       'aria-current',
       'page',
@@ -502,3 +502,20 @@ for (const theme of ['light', 'dark']) {
     expect(duration).toBeLessThanOrEqual(0.001);
   });
 }
+
+test('Friday prayer times are directly reachable on a small phone even with no published data', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.clock.setFixedTime(new Date('2026-12-18T10:00:00Z'));
+  await page.route('**/preview-api/**', (route) => route.fulfill({ json: [] }));
+  await page.goto('/prayer-times');
+  const friday = page.getByRole('link', { name: 'Friday times', exact: true });
+  await expect(friday).toBeInViewport({ ratio: 1 });
+  expect((await friday.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await friday.click();
+  await expect(page).toHaveURL('/prayer-times#jummah-times');
+  await expect(page.getByRole('region', { name: 'Jummah prayer times' })).toContainText(
+    'Jummah times have not been published.',
+  );
+});

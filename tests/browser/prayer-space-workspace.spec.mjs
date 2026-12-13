@@ -298,3 +298,32 @@ test('the layout inspector edits the selected feature and the ten-pillar proposa
   expect(state.errors).toEqual([]);
   expect(state.writes).toEqual([]);
 });
+
+test('a small phone has labelled hall controls and a large Continue after choosing a space', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const state = await fixture(page);
+  await page.goto('/fund-a-prayer-space');
+  const dimensions = page.getByRole('button', { name: 'Show dimensions', exact: true });
+  await expect(dimensions.getByText('Dimensions', { exact: true })).toBeVisible();
+  expect((await dimensions.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  const dock = page.getByRole('group', { name: 'Selected prayer space shortcut' });
+  await page.getByRole('button', { name: 'Space list', exact: true }).click();
+  const space = page.locator('.ps-space-list').getByRole('button', { name: /^B-006/ });
+  await space.scrollIntoViewIfNeeded();
+  await expect(dock).toHaveCount(0);
+  await space.click();
+  const panel = page.getByRole('complementary', { name: 'Selected prayer space', exact: true });
+  await expect(panel).toBeFocused();
+  await panel.getByRole('link', { name: 'Return to the hall', exact: true }).click();
+  await expect(dock).toContainText('B-006');
+  const next = dock.getByRole('link', { name: 'Continue to contribution', exact: true });
+  await expect(next).toBeInViewport({ ratio: 1 });
+  expect((await next.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await next.click();
+  await expect(page).toHaveURL(/#prayer-contribution$/);
+  await expect(panel.locator('.jic-space-detail-id')).toHaveText('B-006');
+  expect(state.writes).toEqual([]);
+});

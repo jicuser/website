@@ -175,7 +175,8 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
   const selectionFrame = useRef(null);
   const showDock = useSelectionDock(exploreRef, selectorRef);
   const layout = useMemo(() => createPrayerLayout(config.layout), [config.layout]);
-  const selected = layout.slots.find((space) => space.id === selectedId) || layout.slots[0];
+  const chosenSpace = layout.slots.find((space) => space.id === selectedId);
+  const selected = chosenSpace || layout.slots[0];
   const rowNumbers = [...new Set(layout.slots.map((space) => space.row))];
   const showDonate = isPageVisible(getContent, '/donate');
   const showFundraise = isPageVisible(getContent, '/fundraise');
@@ -440,7 +441,7 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
                     aria-pressed={view === id}
                     onClick={() => setView(id)}
                   >
-                    <Icon size={17} />
+                    <Icon size={17} aria-hidden="true" />
                     {label}
                   </button>
                 ))}
@@ -452,7 +453,7 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
                 aria-pressed={showDimensions}
                 onClick={() => setShowDimensions((previous) => !previous)}
               >
-                <Ruler size={18} />
+                <Ruler size={18} aria-hidden="true" />
                 <span>Dimensions</span>
               </button>
             </div>
@@ -941,13 +942,22 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
           </section>
         </>
       )}
-      {active && showDock && selected && !review && !sharing && (
-        <div className="ps-mobile-selection" aria-label="Selected prayer space shortcut">
+      {active && showDock && chosenSpace && !review && !sharing && (
+        <div
+          className="ps-mobile-selection"
+          role="group"
+          aria-label="Selected prayer space shortcut"
+        >
           <div>
             <span>Prayer space</span>
             <strong>{selected.id}</strong>
           </div>
-          <a href="#whole-space">View space</a>
+          <a
+            href={giving.canGive ? '#prayer-contribution' : '#whole-space'}
+            aria-label={giving.canGive ? 'Continue to contribution' : undefined}
+          >
+            {giving.canGive ? 'Continue' : 'View space'}
+          </a>
         </div>
       )}
       {active && review !== null && giving.canGive && (
