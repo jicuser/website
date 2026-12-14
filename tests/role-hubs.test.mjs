@@ -151,3 +151,13 @@ test('owner account preview returns navigation labels only and honours unsaved v
   assert.deepEqual(previewAccountHubs(actor, target, { features: { hubs: false } }).map(({ id }) => id), ['member']);
   assert.deepEqual(previewAccountHubs({ id: 'delegate', is_active: true, permissions: ['users','tv'] }, target, { features: {} }), []);
 });
+
+test('only verified department scope exposes management and class QR shortcuts', () => {
+  const teacher = account({staff_kinds:['teacher'],can_teach:true});
+  const ops = {departments:['madrassah'],teacher_qr:true,student_qr:false};
+  const hubs=roleHubs(teacher,{learningEnabled:true,learningOperations:ops});
+  assert.equal(hubs.find(h=>h.id==='department-management').title,'Madrasah Management');
+  assert.ok(hubs.find(h=>h.id==='teacher').tools.some(t=>t.href==='/portal?tab=class-checkin'));
+  assert.ok(!roleHubs(teacher,{learningEnabled:true}).some(h=>h.id==='department-management'));
+  assert.ok(!roleHubs(account({can_teach:true,features:{'hubs.learning_management':false}}),{learningEnabled:true,learningOperations:ops}).some(h=>h.id==='department-management'));
+});

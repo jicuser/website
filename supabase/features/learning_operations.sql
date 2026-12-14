@@ -125,6 +125,7 @@ begin
   return coalesce((select jsonb_agg(to_jsonb(x) order by x.starts_at,x.id) from (
     select s.id,c.title as course,s.title,s.starts_at,private.class_qr_end(s.starts_at,s.ends_at) as ends_at,
       private.teaches(c.id) as teacher,
+      (private.account_feature_enabled('learning.attendance') and exists(select 1 from public.learning_enrolments e join public.learning_students st on st.id=e.student_id where e.course_id=c.id and e.active and st.user_id=auth.uid() and not st.archived)) as student,
       exists(select 1 from private.class_qr_codes q where q.session_id=s.id and q.expires_at>now()) as qr_open,
       (select a.status from public.learning_attendance a join public.learning_students st on st.id=a.student_id
         where a.session_id=s.id and st.user_id=auth.uid() and private.account_feature_enabled('learning.attendance') limit 1) as my_status
