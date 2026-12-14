@@ -62,7 +62,7 @@ export default function CommunityPortalPage() {
                 My JIC
               </Link>
             )}
-            {auth.isAdmin && <Link to="/admin">Staff home</Link>}
+            {auth.isAdmin && <Link to="/admin">Website Admin</Link>}
             <Link to="/admin/setup?mode=change">Change password</Link>
           </nav>
         )}

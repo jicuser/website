@@ -232,6 +232,7 @@ export function PickerButton({ label, value, onClick, colour = 'stem', expanded,
 }
 
 export function SpeakButton({ arabic }) {
+  const audioNoteId = useId();
   const [voice, setVoice] = useState(null);
   const [speaking, setSpeaking] = useState(false);
   const [message, setMessage] = useState('');
@@ -280,10 +281,14 @@ export function SpeakButton({ arabic }) {
         className="arabic-quiet"
         onClick={speak}
         aria-label="Listen to the Arabic with your device voice"
+        aria-describedby={audioNoteId}
       >
         <Volume2 size={17} aria-hidden="true" />
         {speaking ? 'Speaking…' : 'Listen'}
       </button>
+      <small className="arabic-audio-note" id={audioNoteId}>
+        Device audio may differ from the written pronunciation.
+      </small>
       {message && <p role="status">{message}</p>}
     </div>
   );

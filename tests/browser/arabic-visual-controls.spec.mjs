@@ -595,3 +595,25 @@ test('a tapped verb ending keeps its own vowel focus when the person also has a 
   await expectPhoneFit(page);
   expect(state.errors).toEqual([]);
 });
+
+test('a 320px visitor sees the written pronunciation is the guide even without a device voice', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window.speechSynthesis, 'getVoices', { value: () => [] });
+  });
+  const { canvas } = await openWordStudy(page, 320);
+  const listen = canvas.getByRole('button', {
+    name: 'Listen to the Arabic with your device voice',
+  });
+  await expect(listen).toHaveAccessibleDescription(
+    'Device audio may differ from the written pronunciation.',
+  );
+  await expect(
+    canvas.getByText('Device audio may differ from the written pronunciation.'),
+  ).toBeVisible();
+  await listen.click();
+  await expect(canvas.getByRole('status')).toContainText('No Arabic voice is available');
+  await expect(canvas.locator('.arabic-pronunciation')).toHaveText('hādhā');
+  await expectPhoneFit(page);
+});
