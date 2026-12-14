@@ -127,9 +127,16 @@ test('independent learning links and overlapping verified roles expose separate 
   assert.ok(!ids(roleHubs(account({ student_links: [{ kind: 'student' }], features: { 'hubs.madrasah': false } }), { learningEnabled: true })).includes('student'));
 });
 
-test('website hub exposes only specifically authorised editors', () => {
+test('website, prayer time and TV tools are separated by existing permissions', () => {
   const hubs = roleHubs(account({ permissions: ['tv'] }));
-  assert.deepEqual(hubs.find(({ id }) => id === 'website').tools.map(({ href }) => href), ['/admin?section=tv']);
+  assert.deepEqual(hubs.find(({ id }) => id === 'staff').tools.map(({ href }) => href), ['/admin?section=tv']);
+  assert.ok(!ids(hubs).includes('website'));
+  const prayer = roleHubs(account({ permissions: ['prayer_times'] }));
+  assert.deepEqual(prayer.find(({ id }) => id === 'staff').tools.map(({ href }) => href), ['/admin?section=prayer']);
+  assert.ok(!ids(prayer).includes('website'));
+  const website = roleHubs(account({ permissions: ['content', 'prayer_times', 'tv'] })).find(({ id }) => id === 'website');
+  assert.ok(website.tools.length > 0);
+  assert.ok(website.tools.every(({ href }) => !/section=(prayer|tv)$/.test(href)));
   assert.ok(!ids(roleHubs(account({ staff_kinds: ['office'] }))).includes('website'));
   assert.ok(!ids(roleHubs(account({ permissions: ['tv'], features: { 'hubs.staff': false } }))).includes('website'));
 });
@@ -138,7 +145,8 @@ test('owner account preview returns navigation labels only and honours unsaved v
   const actor = { id: 'owner', is_active: true, is_owner: true };
   const target = { id: 'member', is_active: true, permissions: ['tv'], staff_kinds: [] };
   const preview = previewAccountHubs(actor, target, { features: {} });
-  assert.ok(preview.some(({ id }) => id === 'website'));
+  assert.ok(preview.some(({ id, tools }) => id === 'staff' && tools.includes('TV displays')));
+  assert.ok(!preview.some(({ id }) => id === 'website'));
   assert.ok(!JSON.stringify(preview).includes('/admin'));
   assert.deepEqual(previewAccountHubs(actor, target, { features: { hubs: false } }).map(({ id }) => id), ['member']);
   assert.deepEqual(previewAccountHubs({ id: 'delegate', is_active: true, permissions: ['users','tv'] }, target, { features: {} }), []);

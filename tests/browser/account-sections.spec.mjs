@@ -723,7 +723,7 @@ test('missing admin section RPC shows the pending update without exposing mutabl
   await person.locator('.account-staff-tools > summary').click();
   await person
     .locator('.admin-permission-group > summary')
-    .filter({ hasText: 'Prayer & screens' })
+    .filter({ hasText: 'Prayer times' })
     .click();
   await expect(
     person.getByRole('checkbox', { name: 'Prayer timetable', exact: true }),

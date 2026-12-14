@@ -293,10 +293,11 @@ for (const width of [320, 1280]) {
     await expect(review.getByLabel('Office team', { exact: true })).not.toBeChecked();
     await review
       .locator('.admin-permission-group')
-      .filter({ hasText: 'Prayer & screens' })
+      .filter({ hasText: 'Prayer times' })
       .locator(':scope > summary')
       .click();
     await review.getByLabel('Prayer timetable', { exact: true }).check();
+    await review.locator('.admin-permission-group > summary').filter({ hasText: 'TV displays' }).click();
     await expect(
       review.getByLabel('TV scenes and device inputs', { exact: true }),
     ).not.toBeChecked();
@@ -360,7 +361,7 @@ test('a denied approval keeps the pending request visible and managers cannot ch
   await review.locator('.account-request-access > summary').click();
   await review
     .locator('.admin-permission-group')
-    .filter({ hasText: 'Prayer & screens' })
+    .filter({ hasText: 'Prayer times' })
     .locator(':scope > summary')
     .click();
   await expect(review.getByLabel('Prayer timetable', { exact: true })).toBeDisabled();
@@ -497,7 +498,7 @@ test('an interrupted approval reloads its locked setup state before offering a s
   await review.locator('.account-request-access > summary').click();
   await review
     .locator('.admin-permission-group')
-    .filter({ hasText: 'Prayer & screens' })
+    .filter({ hasText: 'Prayer times' })
     .locator(':scope > summary')
     .click();
   await review.getByLabel('Prayer timetable', { exact: true }).check();

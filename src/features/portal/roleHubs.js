@@ -66,6 +66,8 @@ export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = fal
             tool('Events', '/admin?section=events', 'Manage published events.'),
           admin(auth, 'content') &&
             tool('Website pages', '/admin?section=content', 'Edit and publish website pages.'),
+          admin(auth, 'prayer_times') && tool('Prayer times', '/admin?section=prayer', 'Manage published timetables.'),
+          admin(auth, 'tv') && tool('TV displays', '/admin?section=tv', 'Manage connected screens and layouts.'),
           connected.attendance && tool('My attendance','/portal?tab=attendance','Check in for assigned shifts.'),
           connected.attendance_admin && auth.isOwner && tool('Manage attendance','/portal?tab=attendance-admin','Manage shifts and Fajr scanners.'),
           ...work,
@@ -144,16 +146,14 @@ export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = fal
       tools: [tool('My family', '/portal?tab=family', 'Linked learners and their permitted records.'),
         canViewAccountFeature(auth, 'finance.invoices') && tool('Fees & receipts', '/portal?tab=fees', 'Authorised learning fees.')].filter(Boolean),
     },
-    available('staff') && available('website') && ['content', 'tv', 'prayer_times', 'announcements', 'livestream'].some((key) => admin(auth, key)) && {
+    available('staff') && available('website') && ['content', 'announcements', 'livestream'].some((key) => admin(auth, key)) && {
       id: 'website',
       title: 'Website Hub',
-      description: 'Your authorised public website and display tools.',
+      description: 'Your authorised public website and publishing tools.',
       tools: [
         admin(auth, 'content') && tool('Website pages', '/admin?section=content', 'Edit permitted website pages.'),
         admin(auth, 'content') && tool('Website menus', '/admin?section=menus', 'Manage navigation.'),
         admin(auth, 'announcements') && tool('Notices', '/admin?section=announcements', 'Publish notices.'),
-        admin(auth, 'prayer_times') && tool('Prayer times', '/admin?section=prayer', 'Manage the timetable.'),
-        admin(auth, 'tv') && tool('TV screens', '/admin?section=tv', 'Manage permitted displays.'),
         admin(auth, 'livestream') && tool('Live broadcasts', '/admin?section=livestream', 'Manage the website stream.'),
       ].filter(Boolean),
     },
