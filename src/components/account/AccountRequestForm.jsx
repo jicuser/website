@@ -66,7 +66,9 @@ export default function AccountRequestForm({
         throw new Error(
           invokeError?.context?.status === 429
             ? 'Too many requests. Please try again in an hour.'
-            : 'Your request could not be saved. Please try again or contact the office.',
+            : existingAccount && [401, 403].includes(invokeError?.context?.status)
+              ? 'Please sign in to your active JIC account again before requesting access.'
+              : 'Your request could not be saved. Please try again or contact the office.',
         );
       }
       setSent(true);

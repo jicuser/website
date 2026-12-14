@@ -14,11 +14,13 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers });
   if (req.method !== 'POST') return json({ error: 'Use POST.' }, 405);
   let body;
+  let existingAccount = false;
   try {
     body = await readJson(req);
     await verifyFormProtection(req, body, { env: (key: string) => Deno.env.get(key) });
     if (typeof body !== 'object' || !body) throw new Error('Please complete the form.');
     if (body.website) return json({ ok: true });
+    existingAccount = body.existing_account === true;
     body = accountRequestPayload(body);
   } catch (error) {
     return json(
@@ -31,6 +33,19 @@ Deno.serve(async (req) => {
     const db = createClient(Deno.env.get('SUPABASE_URL')!, service, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    if (existingAccount) {
+      const token = req.headers.get('Authorization')?.match(/^Bearer\s+(.+)$/i)?.[1];
+      if (!token) return json({ error: 'Sign in again before requesting account access.' }, 401);
+      const { data: { user }, error: authError } = await db.auth.getUser(token);
+      if (authError || !user?.email)
+        return json({ error: 'Sign in again before requesting account access.' }, 401);
+      if (user.email.trim().toLowerCase() !== body.email)
+        return json({ error: 'Requests must use your own account email.' }, 403);
+      const { data: profile, error: profileError } = await db.from('profiles')
+        .select('is_active').eq('id', user.id).single();
+      if (profileError || profile?.is_active !== true)
+        return json({ error: 'Your account is not active. Contact the JIC office.' }, 403);
+    }
     const ip =
       req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
       req.headers.get('x-real-ip') ||

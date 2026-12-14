@@ -90,7 +90,7 @@ Deno.test('account request and approval handlers preserve the request-only bound
     calls.push({ url, body });
     if (url.pathname === '/rest/v1/rpc/submit_account_request')
       return rateLimited ? json({ message: 'request_rate_limit', code: 'P0001' }, 400) : json(null);
-    if (url.pathname === '/auth/v1/user') return json({ id: actor });
+    if (url.pathname === '/auth/v1/user') return json({ id: actor, email });
     if (url.pathname === '/rest/v1/profiles')
       return json({ id: actor, is_active: true, is_owner: true, permissions: [], staff_kinds: [] });
     if (url.pathname === '/rest/v1/account_access_requests') {
@@ -201,6 +201,19 @@ Deno.test('account request and approval handlers preserve the request-only bound
         rateLimited = false;
       },
     );
+    await t.step('signed-in access requests are bound to the active member email', async () => {
+      reset();
+      const body = { display_name: 'Fixture member', email, requested_role: 'member',
+        requested_features: ['teacher_tools'], consent: true, existing_account: true };
+      const response = await post(requestAccess, body);
+      assert(response.status === 200, await response.clone().text());
+      assert(calls.some((call) => call.url.pathname === '/auth/v1/user'));
+      assert(calls.some((call) => call.url.pathname.endsWith('/submit_account_request')));
+      reset();
+      const other = await post(requestAccess, { ...body, email: 'different@example.test' });
+      assert(other.status === 403);
+      assert(!calls.some((call) => call.url.pathname.endsWith('/submit_account_request')));
+    });
     const approve = (extra: Record<string, unknown> = {}) =>
       post(manage, {
         action: 'approve_access_request',

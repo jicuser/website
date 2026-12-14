@@ -603,7 +603,7 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
               <p>No family profiles are linked to this account yet.</p>
             )}
             <div className="member-actions">
-              <Link to="/account/request">Request or correct a family link</Link>
+              <Link to="/account/request?mode=family">Request or correct a family link</Link>
               {learningAvailable && canViewAccountSection(auth, 'learning') && (
                 <Link to="/portal?tab=family">Family learning records</Link>
               )}
@@ -626,6 +626,7 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
             <div className="member-actions">
               <Link to="/admin/setup?mode=change">Change my password</Link>
               <Link to="/privacy">Privacy information</Link>
+              <Link to="/account/request?mode=access">Request additional access</Link>
               <Link to="/account/request">Account help</Link>
             </div>
           </div>
