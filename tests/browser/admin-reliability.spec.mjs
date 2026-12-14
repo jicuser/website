@@ -207,11 +207,11 @@ test('sign out shows pending and retry states, retains a failed login, and remov
   await expect(page.locator('.admin-toolbar')).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem('sb-127-auth-token'))).toBeTruthy();
   await page.getByRole('button', { name: 'Try sign out again', exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/login/);
+  await expect(page).toHaveURL(/\/portal\?adminNext=/);
   expect(requests).toBe(3);
   expect(await page.evaluate(() => sessionStorage.getItem('sb-127-auth-token'))).toBeNull();
   await page.reload();
-  await expect(page).toHaveURL(/\/admin\/login/);
+  await expect(page).toHaveURL(/\/portal\?adminNext=/);
   await expect(page.locator('input[type="email"]')).toBeVisible();
   expect(evidence.writes).toEqual([]);
   expect(evidence.errors).toEqual([]);

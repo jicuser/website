@@ -322,6 +322,11 @@ test('account requests preserve details after failure and never create an Auth u
   await expect(form).toBeVisible();
   await form.getByLabel('Your name', { exact: true }).fill('New member');
   await form.getByLabel('Email address', { exact: true }).fill('new@example.test');
+  await form.getByText('Connection to JIC', { exact: false }).first().click();
+  await form.getByRole('checkbox', { name: 'Teacher', exact: true }).check();
+  await form.getByRole('checkbox', { name: 'Student', exact: true }).check();
+  await form.getByLabel('Age group (optional)', { exact: true }).selectOption('adult');
+  await form.getByLabel('Contact number (optional)', { exact: true }).fill('07700 900123');
   await form.getByRole('checkbox', { name: /I agree that JIC/ }).check();
   await form.getByRole('button', { name: 'Send account request', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('request could not be saved');
@@ -337,6 +342,9 @@ test('account requests preserve details after failure and never create an Auth u
   for (const attempt of attempts) {
     expect(attempt.display_name).toBe('New member');
     expect(attempt.requested_role).toBe('member');
+    expect(attempt.message).toContain('Connection to JIC: Teacher, Student');
+    expect(attempt.message).toContain('Age group: 18 or over');
+    expect(attempt.message).toContain('Contact number: 07700 900123');
     expect(attempt.email).toBe('new@example.test');
     expect(attempt.consent).toBe(true);
     expect(attempt.permissions).toBeUndefined();

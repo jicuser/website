@@ -4,7 +4,7 @@ import './reference-hall.css';
 
 export default function ReferenceHall() {
   const [mode, setMode] = useState('plan');
-  const [angle, setAngle] = useState(-26);
+  const [angle, setAngle] = useState(-25);
   const wireframe = referenceHallWireframe(angle);
   const points = (vertices) => vertices.map((point) => point.join(',')).join(' ');
   return (
