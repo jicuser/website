@@ -263,3 +263,9 @@
     padding: 10px;
   }
 }
+
+.jic-home-hall-reference {
+  object-fit: contain;
+  border-radius: 12px;
+  background: #f4f8f1;
+}

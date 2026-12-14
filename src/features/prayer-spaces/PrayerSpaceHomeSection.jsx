@@ -198,14 +198,21 @@ function PrayerSpaceFeature({ config, showDonate, showFundraise }) {
       </div>
       <div className="jic-prayer-space-home-visual">
         <figure className="jic-home-hall-figure">
-          <Link to="/fund-a-prayer-space" aria-label="Explore the proposed JIC prayer hall">
-            <HallWirePreview layout={layout} />
+          <Link to="/fund-a-prayer-space" aria-label="Explore the JIC prayer hall">
+            {layout.measured ? (
+              <HallWirePreview layout={layout} />
+            ) : (
+              <img
+                className="jic-home-hall-wire jic-home-hall-reference"
+                src="/brand/prayer-hall/wireframe.svg"
+                alt="JIC prayer hall wireframe based on the ground-floor drawing"
+                width="640"
+                height="271"
+                loading="lazy"
+                decoding="async"
+              />
+            )}
           </Link>
-          <figcaption>
-            {layout.measured
-              ? 'Saved hall measurements'
-              : 'Concept layout · measurements to be confirmed'}
-          </figcaption>
         </figure>
         {config.page.heroImage && (
           <details className="jic-home-hall-concept">

@@ -404,6 +404,31 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
                   <span>{page.heroCaption}</span>
                 </div>
               )}
+              <details className="ps-hall-reference">
+                <summary>See the hall in 2D and 3D</summary>
+                <div className="ps-hall-reference-views">
+                  <figure>
+                    <img
+                      src="/brand/prayer-hall/floor-plan.svg"
+                      alt="Top-down outline of the JIC prayer hall, with the curved Qibla wall at left"
+                      width="640"
+                      height="407"
+                      loading="lazy"
+                    />
+                    <figcaption>2D floor plan</figcaption>
+                  </figure>
+                  <figure>
+                    <img
+                      src="/brand/prayer-hall/wireframe.svg"
+                      alt="Three-dimensional wireframe of the same hall outline"
+                      width="640"
+                      height="271"
+                      loading="lazy"
+                    />
+                    <figcaption>3D wireframe</figcaption>
+                  </figure>
+                </div>
+              </details>
             </section>
           </div>
         </>
@@ -580,7 +605,6 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
               <span>
                 <strong>{layout.pillars.length}</strong> pillars
               </span>
-              <span>{layout.measured ? 'Measured layout' : 'Proposed layout'}</span>
             </div>
           </div>
 
@@ -903,7 +927,7 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
                 <p>
                   {layout.measured
                     ? 'The layout uses the measurements confirmed by JIC. The interior images show the proposed finishes.'
-                    : 'This shows the proposed arrangement. Final dimensions and capacity will be confirmed with the completed layout.'}{' '}
+                    : 'The numbered giving map is a guide, not a measurement of the hall.'}{' '}
                   Selecting a space helps you explore the hall; it does not reserve a physical
                   place.
                 </p>
