@@ -23,7 +23,7 @@ const money = (pence) =>
 
 // Build the thumbnail from the same geometry as the interactive hall. It does
 // not fetch donations or expose sponsor data, and requires no viewer scripts.
-function HallWirePreview({ layout }) {
+export function HallWirePreview({ layout }) {
   const project = createProjection(layout, {
     yaw: -24,
     pitch: 42,
