@@ -136,11 +136,17 @@ export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = fal
         description: 'Information for families and tools for authorised teachers.',
         tools: [
           learning && learningTool(teacher),
+          learning && pupilOrGuardian && tool('Parent & pupil records', '/portal?tab=family',
+            'View verified linked pupils, attendance, classes, progress, materials and meeting requests.'),
           tool(
             'Madrasah information',
             '/madrassah',
             'Find public admissions and class information.',
           ),
+          tool('Request a family connection', '/account/request?mode=family',
+            'Ask the office to verify a family or pupil link. No public people search.'),
+          tool('Request additional access', '/account/request?mode=access',
+            'Ask the team about teaching or other madrasah access without granting it automatically.'),
         ].filter(Boolean),
       },
     auth.isAdmin === true &&
