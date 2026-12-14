@@ -2360,6 +2360,7 @@ html[data-theme] .jic-public-route .ps-page input::placeholder {
 
 .ps-hall-reference {
   padding: 0 14px 12px;
+  color: #f4f8f1;
 }
 
 .ps-hall-reference > summary {
@@ -2368,6 +2369,12 @@ html[data-theme] .jic-public-route .ps-page input::placeholder {
   align-content: center;
   cursor: pointer;
   font-weight: 650;
+  color: inherit;
+}
+
+.ps-hall-reference > summary:focus-visible {
+  outline: 2px solid #e2bb71;
+  outline-offset: 2px;
 }
 
 .ps-hall-reference-views {
@@ -2390,4 +2397,5 @@ html[data-theme] .jic-public-route .ps-page input::placeholder {
 
 .ps-hall-reference-views figcaption {
   margin-top: 4px;
+  color: inherit;
 }
