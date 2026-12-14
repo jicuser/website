@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
 import { Check, RotateCcw } from 'lucide-react';
-import { QADA_PRAYERS, changeQada, normaliseQada, validateQadaDraft } from './memberHome';
+import {
+  QADA_PRAYERS,
+  changeQada,
+  estimateQadaDates,
+  normaliseQada,
+  validateQadaDraft,
+} from './memberHome';
 
 export default function QadaTracker({ value, onSave, saving, disabled }) {
   const counts = normaliseQada(value);
@@ -8,6 +14,8 @@ export default function QadaTracker({ value, onSave, saving, disabled }) {
   const [draft, setDraft] = useState(counts);
   const [notice, setNotice] = useState('');
   const [undo, setUndo] = useState(null);
+  const [estimating, setEstimating] = useState(false);
+  const [range, setRange] = useState({ from: '', through: '', includeWitr: false });
   async function complete(key) {
     if (saving || disabled || !counts[key]) return;
     if (await onSave(changeQada(counts, key, -1))) {
@@ -22,6 +30,85 @@ export default function QadaTracker({ value, onSave, saving, disabled }) {
         <h2 id="qada-title">Your qada prayer record</h2>
         <p>Keep your own remaining counts and update them when you make up a prayer.</p>
       </header>
+      <div className="member-qada-estimator">
+        <button
+          type="button"
+          className="member-secondary"
+          aria-expanded={estimating}
+          disabled={disabled || saving}
+          onClick={() => setEstimating((current) => !current)}
+        >
+          Estimate missed prayers from dates
+        </button>
+        {estimating && (
+          <form
+            className="member-qada-estimate-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              try {
+                const estimate = estimateQadaDates(
+                  range.from,
+                  range.through,
+                  range.includeWitr,
+                );
+                setDraft(estimate);
+                setEditing(true);
+                setEstimating(false);
+                setUndo(null);
+                setNotice('Estimate ready. Please review and correct your counts before saving.');
+              } catch (error) {
+                setNotice(error.message);
+              }
+            }}
+          >
+            <p>
+              This estimates all five daily prayers for every day in the inclusive date range.
+              It does not account for days or prayers that you did not need to make up.
+              Review the result and adjust it before saving.
+            </p>
+            <fieldset disabled={disabled || saving}>
+              <div className="member-qada-estimate-dates">
+                <label>
+                  From
+                  <input
+                    type="date"
+                    required
+                    value={range.from}
+                    onChange={(event) =>
+                      setRange((current) => ({ ...current, from: event.target.value }))
+                    }
+                  />
+                </label>
+                <label>
+                  To
+                  <input
+                    type="date"
+                    required
+                    value={range.through}
+                    onChange={(event) =>
+                      setRange((current) => ({ ...current, through: event.target.value }))
+                    }
+                  />
+                </label>
+              </div>
+              <label className="member-qada-witr-option">
+                <input
+                  type="checkbox"
+                  checked={range.includeWitr}
+                  onChange={(event) =>
+                    setRange((current) => ({
+                      ...current,
+                      includeWitr: event.target.checked,
+                    }))
+                  }
+                />
+                Include an estimated Witr count
+              </label>
+              <button type="submit">Calculate for review</button>
+            </fieldset>
+          </form>
+        )}
+      </div>
       <div className="member-qada-list">
         {QADA_PRAYERS.map(([key, label]) => (
           <div key={key}>
