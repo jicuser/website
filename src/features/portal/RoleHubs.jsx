@@ -1,31 +1,53 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, Briefcase, Heart, Shield, User } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpen,
+  Briefcase,
+  Heart,
+  Landmark,
+  Settings,
+  Shield,
+  User,
+} from 'lucide-react';
 
 const icons = {
   member: User,
   staff: Briefcase,
   volunteer: Heart,
   committee: Shield,
+  trustee: Landmark,
   madrasah: BookOpen,
+  website_admin: Settings,
 };
 
+/** Navigation only. Every destination continues to enforce its own permissions. */
 export default function RoleHubs({ hubs, current, unavailable }) {
   if (!hubs.length) return null;
   return (
     <section className="portal-hubs" aria-labelledby="portal-hubs-heading">
-      <h2 id="portal-hubs-heading">Your hubs</h2>
-      <nav className="portal-hubs-nav" aria-label="Your hubs">
-        {hubs.map(({ id, title }) => {
-          const Icon = icons[id];
+      <div className="portal-hubs-heading">
+        <h2 id="portal-hubs-heading">Your hubs</h2>
+        <p>Only the spaces available to your JIC account.</p>
+      </div>
+      <nav className="portal-hubs-nav" aria-label="Switch JIC hub">
+        {hubs.map(({ id, title, preview }) => {
+          const Icon = icons[id] || User;
           return (
             <Link
               key={id}
               to={id === 'member' ? '/portal' : `/portal?hub=${id}`}
               aria-current={current?.id === id ? 'page' : undefined}
+              className="portal-hub-tile"
             >
-              <Icon size={19} aria-hidden="true" />
-              {title}
+              <span className="portal-hub-tile-icon">
+                <Icon size={22} aria-hidden="true" />
+              </span>
+              <span className="portal-hub-tile-label">
+                <strong>{title}</strong>
+                {preview && <small>Role preview</small>}
+              </span>
+              <ArrowRight size={16} aria-hidden="true" className="portal-hub-tile-arrow" />
             </Link>
           );
         })}
@@ -37,6 +59,12 @@ export default function RoleHubs({ hubs, current, unavailable }) {
             <h3 id="portal-hub-title">{current.title}</h3>
             <p>{current.description}</p>
           </header>
+          {current.preview && (
+            <p className="portal-hub-preview" role="note">
+              Role preview only. This does not assign a staff, teaching, committee or trustee
+              position. You can open only the tools your account is already permitted to use.
+            </p>
+          )}
           {current.tools.length ? (
             <ul className="portal-hub-destinations">
               {current.tools.map(({ title, href, description }) => (
@@ -53,7 +81,8 @@ export default function RoleHubs({ hubs, current, unavailable }) {
             </ul>
           ) : (
             <p>
-              No tools are assigned to this hub. Contact the JIC office if something is missing.
+              No additional tools are assigned here. Your JIC membership is still accessible
+              through the Member Hub.
             </p>
           )}
         </section>
