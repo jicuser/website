@@ -93,8 +93,12 @@ Deno.test('account request and approval handlers preserve the request-only bound
     if (url.pathname === '/auth/v1/user') return json({ id: actor });
     if (url.pathname === '/rest/v1/profiles')
       return json({ id: actor, is_active: true, is_owner: true, permissions: [], staff_kinds: [] });
-    if (url.pathname === '/rest/v1/account_access_requests')
-      return json({ id: requestId, status, requested_permissions: [], approved_staff_kinds: [] });
+    if (url.pathname === '/rest/v1/account_access_requests') {
+      if (init?.method === 'HEAD') return new Response(null, { headers: { 'Content-Range': '*/0' } });
+      return json({ id: requestId, status, created_at: '2026-11-30T08:00:00Z',
+        requested_permissions: [], approved_staff_kinds: [] });
+    }
+    if (url.pathname === '/rest/v1/audit_log') return json(null);
     if (url.pathname === '/rest/v1/rpc/list_account_request_reviews')
       return json({
         requests: [{ id: requestId, email, status, delivery, processing_until: null }],
@@ -320,6 +324,22 @@ Deno.test('account request and approval handlers preserve the request-only bound
       assert(response.status === 200, await response.clone().text());
       const result = await response.json();
       assert(result.setup_link === handoffLink && status === 'approved');
+    });
+    await t.step('staff can prepare a request but cannot auto-assign grants or create Auth users', async () => {
+      reset();
+      const denied = await post(manage, { action: 'prepare_access_request',
+        display_name: 'Fixture member', email, confirmed: false });
+      assert(denied.status === 400 && !hasCall('/submit_account_request'));
+      calls.length = 0;
+      const response = await post(manage, { action: 'prepare_access_request',
+        display_name: 'Fixture member', email, confirmed: true,
+        permissions: ['users'], is_owner: true });
+      assert(response.status === 200, await response.clone().text());
+      const result = await response.json();
+      assert(result.request_id === requestId && result.offset === 0);
+      const submitted = calls.find(call => call.url.pathname.endsWith('/submit_account_request'))!.body.p_body as Record<string, unknown>;
+      assert(submitted.requested_role === 'member' && !('permissions' in submitted) && !('is_owner' in submitted));
+      assert(!hasCall('/admin/users') && !hasCall('/generate_link'));
     });
     await t.step('unrelated existing accounts never receive manual login links', async () => {
       reset();

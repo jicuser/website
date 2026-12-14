@@ -35,6 +35,7 @@ function approvalStatus(setup) {
 
 export default function AccountRequests({
   requests,
+  focusRequestId = null,
   drafts,
   setDrafts,
   busy,
@@ -53,7 +54,7 @@ export default function AccountRequests({
   onGenerateSetupLink,
 }) {
   const [search, setSearch] = useState('');
-  const [selectedId, setSelectedId] = useState(null);
+  const [selectedId, setSelectedId] = useState(focusRequestId);
   const [confirmDecline, setConfirmDecline] = useState(false);
   const [now, setNow] = useState(Date.now);
   const [deliveries, setDeliveries] = useState({});

@@ -181,7 +181,13 @@ async function openAccounts(
             contentType: 'application/json',
             body: JSON.stringify({ error: 'Another manager must review this account.' }),
           });
-        if (body.action === 'approve_access_request') {
+        if (body.action === 'prepare_access_request') {
+          queue.push({
+            ...request, display_name: body.display_name, email: body.email,
+            requested_role: 'member', requested_features: [], message: '',
+          });
+          data = { ok: true, request_id: request.id, offset: 0 };
+        } else if (body.action === 'approve_access_request') {
           const pending = queue.find((item) => item.id === body.request_id);
           const delivery = body.delivery || pending?.delivery || 'email';
           if (approvalGate) await approvalGate;
@@ -836,5 +842,21 @@ test('leaving Accounts before approval returns cannot reveal the private link on
   await page.goto('/admin?section=users&view=requests');
   await expect(page.locator('.account-requests-workspace')).toBeVisible();
   await expect(page.locator('.account-setup-result')).toHaveCount(0);
+  expect(evidence.errors).toEqual([]);
+});
+
+test('authorised admin originates an account and opens its explicit approval without self-assigned permissions', async ({ page }) => {
+  const evidence = await openAccounts(page, { requests: [] });
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  const form = page.getByRole('region', { name: 'Prepare a new account' });
+  await form.getByLabel('Full name', { exact: true }).fill('New member');
+  await form.getByLabel('Email address', { exact: true }).fill('new@example.invalid');
+  await expect(form.getByRole('button', { name: 'Continue to access & setup' })).toBeDisabled();
+  await form.getByRole('checkbox').check();
+  await form.getByRole('button', { name: 'Continue to access & setup' }).click();
+  await expect(page.locator('.account-request-review').getByRole('heading', { name: 'New member', exact: true })).toBeVisible();
+  expect(evidence.writes).toEqual([{ action: 'prepare_access_request', display_name: 'New member',
+    email: 'new@example.invalid', confirmed: true }]);
+  await expect(page.locator('.account-request-review')).toContainText('No extra staff tools selected');
   expect(evidence.errors).toEqual([]);
 });

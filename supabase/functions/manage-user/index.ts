@@ -2,7 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.30.0';
 import { readJson } from '../_shared/read-json.mjs';
 import { accountSetupUrl } from './site-url.mjs';
 import { AccountDeletionError, deleteStaffAccount } from './delete-account.mjs';
-import { accountRequestPage } from '../_shared/account-request.mjs';
+import { accountRequestPage, genericAccountRequestPayload } from '../_shared/account-request.mjs';
 import {
   approveAccountRequest,
   regenerateAccountSetup,
@@ -44,6 +44,47 @@ Deno.serve(async (req) => {
         { status: 403, headers },
       );
     const body = await readJson(req, 8000);
+    if (body.action === 'prepare_access_request') {
+      // Authorised people managers can originate a request. Its access and
+      // identity must still be checked by the existing approval workflow.
+      const prepared = genericAccountRequestPayload({
+        display_name: body.display_name,
+        email: body.email,
+        consent: body.confirmed === true,
+        message: 'Prepared by JIC staff after confirming the person’s request.',
+      });
+      const digest = await crypto.subtle.digest(
+        'SHA-256', new TextEncoder().encode('jic-staff-account-request:' + user.id),
+      );
+      const sourceKey = Array.from(new Uint8Array(digest), (b) =>
+        b.toString(16).padStart(2, '0')).join('');
+      const { error: submitError } = await db.rpc('submit_account_request', {
+        p_body: prepared, p_source_key: sourceKey,
+      });
+      if (submitError)
+        throw new Error(submitError.message === 'request_rate_limit'
+          ? 'Account preparation limit reached. Please try again in an hour.'
+          : 'The account request could not be prepared. Refresh Pending requests.');
+      const { data: pending, error: pendingError } = await db
+        .from('account_access_requests').select('id,created_at')
+        .eq('email', prepared.email).in('status', ['pending', 'approving']).single();
+      if (pendingError || !pending)
+        throw new Error('Refresh Pending requests to find the prepared account.');
+      // Find its review page without downloading other people's details.
+      const { count, error: countError } = await db
+        .from('account_access_requests').select('id', { count: 'exact', head: true })
+        .in('status', ['pending', 'approving']).lt('created_at', pending.created_at);
+      if (countError)
+        throw new Error('The request was prepared. Open Pending requests to review it.');
+      await db.from('audit_log').insert({
+        actor_id: user.id, actor_name: actor.display_name || 'Staff',
+        table_name: 'account_access_requests', record_id: pending.id,
+        action: 'PREPARE_ACCOUNT_REQUEST',
+      });
+      return Response.json({
+        ok: true, request_id: pending.id, offset: Math.floor((count || 0) / 25) * 25,
+      }, { headers });
+    }
     if (body.action === 'list_access_requests') {
       const { offset, limit } = accountRequestPage(body);
       const result = await listAccountRequestReviews(db, actor, body.scope, offset, limit);
