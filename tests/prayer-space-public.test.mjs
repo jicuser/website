@@ -105,6 +105,16 @@ function renderPage(
       };
     }),
     './PrayerSpaceDialog': defaultModule(() => null),
+    // The public-page unit harness uses a small SVG test double for the
+    // shared home-page wireframe; browser tests exercise the real projection.
+    './PrayerSpaceHomeSection': {
+      HallWirePreview: ({ layout: hall }) =>
+        React.createElement('svg', {
+          'aria-label': 'Proposed prayer hall wire map',
+          'data-hero-layout-width': hall.width,
+          'data-hero-layout-slots': hall.slots.length,
+        }),
+    },
     './HallViewer': defaultModule(({ layout: hall, selectedId, statusById }) =>
       React.createElement('div', {
         'data-hall-width': hall.width,
