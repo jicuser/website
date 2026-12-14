@@ -118,10 +118,11 @@ test('home wire map shares the saved hall footprint and architectural features w
       doors: [{ id: 'D-home', wall: 'front', offset: 2, width: 1.6, height: 2.1 }],
     },
   });
-  assert.match(html, /role="img" aria-label="Proposed prayer hall wire map"/);
+  assert.match(html, /role="img" aria-label="Prayer hall wire map"/);
   assert.match(html, /data-layout-pillar="P-home"/);
   assert.match(html, /data-layout-door="D-home"/);
   assert.match(html, /data-layout-footprint="true"/);
-  assert.match(html, /Concept layout · measurements to be confirmed/);
+  assert.match(html, /Prayer hall preview/);
+  assert.doesNotMatch(html, /Concept layout|Based on confirmed hall measurements/);
   assert.match(html, /href="\/fund-a-prayer-space"[^>]*>.*Explore prayer spaces/);
 });

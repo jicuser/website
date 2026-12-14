@@ -1544,7 +1544,7 @@ html[data-theme] .jic-public-route .ps-page input::placeholder {
     font-size: 0.73rem;
     justify-content: flex-start;
   }
-  .ps-layout-summary span:last-child {
+  .ps-layout-summary .ps-layout-confirmed {
     flex-basis: 100%;
   }
   .ps-dimension-inputs {
