@@ -11,6 +11,7 @@
     max(16px, env(safe-area-inset-bottom, 0px))
     max(16px, env(safe-area-inset-left, 0px));
   overflow-y: auto;
+  pointer-events: none;
   background: rgb(5 20 24 / 48%);
   -webkit-backdrop-filter: blur(9px);
   backdrop-filter: blur(9px);
@@ -27,6 +28,7 @@
   max-height: 100%;
   overflow-y: auto;
   margin: auto;
+  pointer-events: auto;
   padding: clamp(28px, 5vw, 48px) clamp(18px, 4vw, 40px);
   border: 1px solid var(--jic-gold, #b68b4e);
   border-radius: 22px;
