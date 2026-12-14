@@ -451,8 +451,8 @@ test('account setup in progress cannot be declined, edited or started a second t
     'Prayer timetable',
   );
   await expect(
-    review.getByRole('button', { name: 'Finishing account setup…', exact: true }),
-  ).toBeDisabled();
+    review.getByRole('button', { name: /^(Finishing|Resume) account setup/ }),
+  ).toHaveCount(0);
   await expect(review.getByRole('button', { name: 'Decline', exact: true })).toHaveCount(0);
   await expect(review.locator('.account-request-access')).toHaveCount(0);
   await review.getByRole('button', { name: 'Check setup status', exact: true }).click();

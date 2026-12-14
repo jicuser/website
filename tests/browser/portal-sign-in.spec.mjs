@@ -155,7 +155,7 @@ for (const theme of ['light', 'dark']) {
       'aria-current',
       'page',
     );
-    await expect(page.getByRole('link', { name: 'Staff home', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Website Admin', exact: true })).toHaveCount(0);
     const navigation = page.getByRole('navigation', { name: 'Member area', exact: true });
     await expect(navigation.getByRole('button', { name: 'Today', exact: true })).toHaveAttribute(
       'aria-current',

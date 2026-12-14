@@ -552,19 +552,19 @@ export default function AccountRequests({
                 </div>
               ) : setup ? (
                 <div className="admin-actions account-request-decisions">
-                  <button
-                    type="button"
-                    className="admin-button primary"
-                    disabled={Boolean(busy) || !setup.canResume}
-                    onClick={() => finishSetup(selected, () => onApprove(selected))}
-                  >
-                    <RefreshCw size={17} aria-hidden="true" />
-                    {busy === `approve-${selected.id}`
-                      ? 'Resuming setup…'
-                      : setup.canResume
-                        ? 'Resume account setup'
-                        : 'Finishing account setup…'}
-                  </button>
+                  {(setup.canResume || busy === `approve-${selected.id}`) && (
+                    <button
+                      type="button"
+                      className="admin-button primary"
+                      disabled={Boolean(busy) || !setup.canResume}
+                      onClick={() => finishSetup(selected, () => onApprove(selected))}
+                    >
+                      <RefreshCw size={17} aria-hidden="true" />
+                      {busy === `approve-${selected.id}`
+                        ? 'Resuming setup…'
+                        : 'Resume account setup'}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="admin-button"
