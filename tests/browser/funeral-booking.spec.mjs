@@ -165,3 +165,22 @@ test('published facility photos, visibility and closed booking state are respect
   await expect(page.locator('.smart-form')).toHaveCount(0);
   expect(state.writes).toEqual([]);
 });
+
+test('a shared funeral guidance link opens first steps on a small phone without requiring an enquiry', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const state = await fixture(page);
+  await page.goto('/funerals/what-to-do');
+  const contact = page.getByRole('link', { name: /Call us/ });
+  await expect(contact).toBeInViewport();
+  await expect(contact).toHaveAttribute('href', 'tel:01217786612');
+  const guidance = page.getByRole('region', { name: 'Funeral information' });
+  await expect(guidance.getByRole('heading', { name: 'What to do first' })).toBeVisible();
+  await expect(guidance.getByRole('listitem').first()).toContainText('Speak to the centre');
+  await expect(guidance.getByText('A family contact name and telephone number')).toBeVisible();
+  await expect(page.locator('.smart-form')).toHaveCount(0);
+  expect(state.reads).toEqual([]);
+  expect(state.writes).toEqual([]);
+  expect(state.errors).toEqual([]);
+});

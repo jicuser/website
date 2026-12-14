@@ -79,13 +79,17 @@ export default function FuneralPage() {
   const { pathname, hash } = useLocation();
   const { getContent } = useContent();
   const section = useRef(null);
-  const enquiry =
-    hash === '#enquire' || (!hash && pathname.replace(/\/$/, '') === '/funerals/contact-support');
-  const selected = enquiry
-    ? 'enquire'
-    : ['#prepare', '#questions'].includes(hash)
-      ? hash.slice(1)
-      : 'facilities';
+  const path = pathname.replace(/\/$/, '');
+  const defaultSection =
+    path === '/funerals/contact-support'
+      ? 'enquire'
+      : path === '/funerals/what-to-do'
+        ? 'prepare'
+        : 'facilities';
+  const selected = ['#enquire', '#prepare', '#questions', '#facilities'].includes(hash)
+    ? hash.slice(1)
+    : defaultSection;
+  const enquiry = selected === 'enquire';
   const facilities = readFuneralFacilities(getContent(FUNERAL_FACILITIES_KEY, '[]')).filter(
     (item) => item.visible,
   );
@@ -173,7 +177,19 @@ export default function FuneralPage() {
           </>
         ) : selected === 'prepare' ? (
           <>
-            <h2>Helpful details to have ready</h2>
+            <h2>What to do first</h2>
+            <ol className="service-steps">
+              {journey.steps.map(([title, description], index) => (
+                <li key={title}>
+                  <span className="service-step-number" aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                </li>
+              ))}
+            </ol>
+            <h3>Helpful details to have ready</h3>
             <ul className="funeral-checklist">
               {journey.checklist.map((item) => (
                 <li key={item}>{item}</li>
@@ -209,12 +225,12 @@ export default function FuneralPage() {
       <nav className="funeral-next-steps" aria-label="Funeral support">
         <Link to="/funerals#enquire" aria-current={selected === 'enquire' ? 'location' : undefined}>
           <CalendarDays size={19} aria-hidden="true" />
-          <span>Book a service</span>
+          <span>Send a funeral enquiry</span>
           <ArrowRight size={15} aria-hidden="true" />
         </Link>
         <Link to="/funerals#prepare" aria-current={selected === 'prepare' ? 'location' : undefined}>
           <BookOpen size={19} aria-hidden="true" />
-          <span>What to prepare</span>
+          <span>What to do first</span>
         </Link>
         <Link
           to="/funerals#questions"
