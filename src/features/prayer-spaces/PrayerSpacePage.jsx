@@ -144,8 +144,35 @@ function useSelectionDock(explorer, selector) {
   return visible;
 }
 
+function SharedSpaceNotice({ status, giving }) {
+  if (status === 'loading') {
+    return <p role="status">Checking the linked prayer space…</p>;
+  }
+  return (
+    <div className="ps-contribution-workspace">
+      <p role="status">
+        {status === 'unavailable'
+          ? 'We couldn’t check the linked prayer space.'
+          : 'This prayer space isn’t on the current hall plan.'}
+      </p>
+      <a className="ps-button ps-button-outline ps-full" href="#explore-spaces">
+        Choose another space
+      </a>
+      {(giving.canGive || giving.campaign) && (
+        <Link className="ps-button ps-button-outline ps-full" to={giving.href}>
+          {giving.campaign
+            ? giving.canGive
+              ? 'Give to the hall without choosing a space'
+              : 'View the hall appeal'
+            : 'Donate to JIC without choosing a space'}
+        </Link>
+      )}
+    </div>
+  );
+}
+
 export default function PrayerSpacePage({ embedded = false, active = true }) {
-  const { getContent } = useContent();
+  const { getContent, contentStatus } = useContent();
   const raw = getContent(PRAYER_SPACE_CONFIG_KEY, '{}');
   const config = useMemo(() => readPrayerSpaceConfig(raw), [raw]);
   const page = config.page;
@@ -175,8 +202,27 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
   const selectionFrame = useRef(null);
   const showDock = useSelectionDock(exploreRef, selectorRef);
   const layout = useMemo(() => createPrayerLayout(config.layout), [config.layout]);
-  const chosenSpace = layout.slots.find((space) => space.id === selectedId);
-  const selected = chosenSpace || layout.slots[0];
+  const checkingSharedSpace = Boolean(
+    incomingSpace && selectedId === incomingSpace && contentStatus === 'loading',
+  );
+  const sharedSpaceUnavailable = Boolean(
+    incomingSpace && selectedId === incomingSpace && contentStatus === 'unavailable',
+  );
+  // An explicit link must resolve against the saved layout, never its temporary default.
+  // Keep the first-space preview for normal browsing, not for a removed number.
+  const chosenSpace =
+    checkingSharedSpace || sharedSpaceUnavailable
+      ? undefined
+      : layout.slots.find((space) => space.id === selectedId);
+  const selected = chosenSpace || (selectedId ? undefined : layout.slots[0]);
+  const sharedSpaceStatus =
+    selectedId && !chosenSpace
+      ? checkingSharedSpace
+        ? 'loading'
+        : sharedSpaceUnavailable
+          ? 'unavailable'
+          : 'missing'
+      : null;
   const rowNumbers = [...new Set(layout.slots.map((space) => space.row))];
   const showDonate = isPageVisible(getContent, '/donate');
   const showFundraise = isPageVisible(getContent, '/fundraise');
@@ -601,114 +647,124 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
               </h2>
               <p>A whole space, from the carpet to the ceiling.</p>
             </div>
-            <SpaceDetail
-              compact
-              space={selected}
-              layout={layout}
-              contributionPence={giving.canGive ? parsePrayerContributionPence(amount) : undefined}
-              funding={
-                selectedFunding
-                  ? { ...selectedFunding, loading: fundingState.loading, error: fundingState.error }
-                  : { loading: fundingState.loading, error: fundingState.error }
-              }
-            >
-              <div className="ps-contribution-workspace">
-                <div className="ps-contribution-heading">
-                  <strong>{giving.campaign ? 'Support this space' : 'Support our masjid'}</strong>
-                  <a href="#explore-spaces">Return to the hall</a>
-                </div>
-                {giving.canGive ? (
-                  <form
-                    id="prayer-contribution"
-                    tabIndex={-1}
-                    onSubmit={reviewContribution}
-                    aria-label={giving.campaign ? 'Contribute to the appeal' : 'Support JIC'}
-                  >
-                    <fieldset
-                      className={`ps-amounts ${wholeSpaceAmount ? '' : 'ps-amounts-three'}`}
+            {sharedSpaceStatus ? (
+              <SharedSpaceNotice status={sharedSpaceStatus} giving={giving} />
+            ) : (
+              <SpaceDetail
+                compact
+                space={selected}
+                layout={layout}
+                contributionPence={
+                  giving.canGive ? parsePrayerContributionPence(amount) : undefined
+                }
+                funding={
+                  selectedFunding
+                    ? {
+                        ...selectedFunding,
+                        loading: fundingState.loading,
+                        error: fundingState.error,
+                      }
+                    : { loading: fundingState.loading, error: fundingState.error }
+                }
+              >
+                <div className="ps-contribution-workspace">
+                  <div className="ps-contribution-heading">
+                    <strong>{giving.campaign ? 'Support this space' : 'Support our masjid'}</strong>
+                    <a href="#explore-spaces">Return to the hall</a>
+                  </div>
+                  {giving.canGive ? (
+                    <form
+                      id="prayer-contribution"
+                      tabIndex={-1}
+                      onSubmit={reviewContribution}
+                      aria-label={giving.campaign ? 'Contribute to the appeal' : 'Support JIC'}
                     >
-                      <legend>
-                        {giving.campaign ? 'Contribute to the appeal' : 'Support JIC'}
-                      </legend>
-                      {[25, 50, 100].map((value) => (
-                        <button
-                          type="button"
-                          key={value}
-                          aria-pressed={amount === String(value)}
-                          onClick={() => {
-                            setAmount(String(value));
-                            setAmountError('');
-                          }}
-                        >
-                          £{value}
-                        </button>
-                      ))}
-                      {wholeSpaceAmount && (
-                        <button
-                          type="button"
-                          aria-pressed={parsePrayerContributionPence(amount) === wholeSpaceAmount}
-                          onClick={() => {
-                            setAmount((wholeSpaceAmount / 100).toFixed(2));
-                            setAmountError('');
-                          }}
-                        >
-                          {fundingProgress?.raisedPence > 0 ? 'Remaining amount' : 'Full space'}
-                          <br />
-                          <small>{money(wholeSpaceAmount)}</small>
-                        </button>
-                      )}
-                    </fieldset>
-                    <label className="ps-custom-amount">
-                      <span>Or choose your amount</span>
-                      <div>
-                        <b>£</b>
-                        <input
-                          inputMode="decimal"
-                          type="text"
-                          value={amount}
-                          maxLength={10}
-                          onChange={(event) => setAmount(event.target.value)}
-                          aria-describedby="ps-amount-error"
-                        />
-                      </div>
-                    </label>
-                    <p className="ps-form-error" id="ps-amount-error" role="alert">
-                      {amountError}
-                    </p>
-                    <button className="ps-button ps-button-gold ps-full" type="submit">
-                      <Heart size={19} />
-                      {giving.label}
-                    </button>
-                  </form>
-                ) : giving.campaign ? (
-                  <Link className="ps-button ps-button-gold ps-full" to={giving.href}>
-                    View campaign
+                      <fieldset
+                        className={`ps-amounts ${wholeSpaceAmount ? '' : 'ps-amounts-three'}`}
+                      >
+                        <legend>
+                          {giving.campaign ? 'Contribute to the appeal' : 'Support JIC'}
+                        </legend>
+                        {[25, 50, 100].map((value) => (
+                          <button
+                            type="button"
+                            key={value}
+                            aria-pressed={amount === String(value)}
+                            onClick={() => {
+                              setAmount(String(value));
+                              setAmountError('');
+                            }}
+                          >
+                            £{value}
+                          </button>
+                        ))}
+                        {wholeSpaceAmount && (
+                          <button
+                            type="button"
+                            aria-pressed={parsePrayerContributionPence(amount) === wholeSpaceAmount}
+                            onClick={() => {
+                              setAmount((wholeSpaceAmount / 100).toFixed(2));
+                              setAmountError('');
+                            }}
+                          >
+                            {fundingProgress?.raisedPence > 0 ? 'Remaining amount' : 'Full space'}
+                            <br />
+                            <small>{money(wholeSpaceAmount)}</small>
+                          </button>
+                        )}
+                      </fieldset>
+                      <label className="ps-custom-amount">
+                        <span>Or choose your amount</span>
+                        <div>
+                          <b>£</b>
+                          <input
+                            inputMode="decimal"
+                            type="text"
+                            value={amount}
+                            maxLength={10}
+                            onChange={(event) => setAmount(event.target.value)}
+                            aria-describedby="ps-amount-error"
+                          />
+                        </div>
+                      </label>
+                      <p className="ps-form-error" id="ps-amount-error" role="alert">
+                        {amountError}
+                      </p>
+                      <button className="ps-button ps-button-gold ps-full" type="submit">
+                        <Heart size={19} />
+                        {giving.label}
+                      </button>
+                    </form>
+                  ) : giving.campaign ? (
+                    <Link className="ps-button ps-button-gold ps-full" to={giving.href}>
+                      View campaign
+                    </Link>
+                  ) : null}
+                  <p className="ps-giving-note">
+                    {giving.campaign
+                      ? 'Your gift counts towards the campaign as a whole. Every prayer place remains open to everyone.'
+                      : 'Donations support JIC’s charitable work. Every prayer place remains open to everyone.'}
+                  </p>
+                  <Link
+                    className="ps-button ps-button-outline ps-full"
+                    to={donationEnquiryPath('prayer-space-support', {
+                      amount,
+                      space: selected?.id,
+                    })}
+                  >
+                    Ask about supporting this space
                   </Link>
-                ) : null}
-                <p className="ps-giving-note">
-                  {giving.campaign
-                    ? 'Your gift counts towards the campaign as a whole. Every prayer place remains open to everyone.'
-                    : 'Donations support JIC’s charitable work. Every prayer place remains open to everyone.'}
-                </p>
-                <Link
-                  className="ps-button ps-button-outline ps-full"
-                  to={donationEnquiryPath('prayer-space-support', {
-                    amount,
-                    space: selected?.id,
-                  })}
-                >
-                  Ask about supporting this space
-                </Link>
-                <button
-                  className="ps-button ps-button-outline ps-full"
-                  type="button"
-                  onClick={openShare}
-                >
-                  <Share2 size={18} />
-                  Share this space
-                </button>
-              </div>
-            </SpaceDetail>
+                  <button
+                    className="ps-button ps-button-outline ps-full"
+                    type="button"
+                    onClick={openShare}
+                  >
+                    <Share2 size={18} />
+                    Share this space
+                  </button>
+                </div>
+              </SpaceDetail>
+            )}
           </aside>
         </div>
       </section>

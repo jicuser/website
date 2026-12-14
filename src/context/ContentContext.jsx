@@ -13,6 +13,7 @@ export function ContentProvider({ children }) {
   const { isAdmin, can } = useAuth();
   const [editMode, setEditMode] = useState(false);
   const [cache, setCache] = useState({});
+  const [contentStatus, setContentStatus] = useState('loading');
   const [previewContent, setPreviewContent] = useState({});
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState('');
@@ -21,8 +22,12 @@ export function ContentProvider({ children }) {
     const { data, error } = await supabase
       .from('page_content')
       .select('content_key, content_value');
-    if (error) throw error;
+    if (error) {
+      setContentStatus((previous) => (previous === 'ready' ? previous : 'unavailable'));
+      throw error;
+    }
     setCache(Object.fromEntries((data || []).map((row) => [row.content_key, row.content_value])));
+    setContentStatus('ready');
   }, []);
 
   useEffect(() => {
@@ -99,6 +104,7 @@ export function ContentProvider({ children }) {
         editMode,
         toggleEditMode: () => can('content') && setEditMode((previous) => !previous),
         getContent,
+        contentStatus,
         refreshContent,
         saveContent,
         uploadImage,

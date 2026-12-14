@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
-import { normalisePrayerLayoutOptions } from '../../src/features/prayer-spaces/layout.js';
+import {
+  createPrayerLayout,
+  normalisePrayerLayoutOptions,
+} from '../../src/features/prayer-spaces/layout.js';
 
 const actor = {
   id: '81000000-0000-4000-8000-000000000001',
@@ -173,6 +176,63 @@ test('selecting a space reveals one compact glass and donation workspace on a ph
   await expect(panel.getByRole('progressbar')).toHaveCount(0);
   await expect(panel.locator('.jic-funding-glass-preview')).toHaveCount(0);
   await expect(panel).not.toContainText('£1,000');
+  expect(state.errors).toEqual([]);
+  expect(state.writes).toEqual([]);
+});
+
+test('a removed space link never previews or proposes a substitute prayer space', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const state = await fixture(page, { funded: true });
+  expect(createPrayerLayout(state.config.layout).slots.some(({ id }) => id === 'B-004')).toBe(true);
+  state.config.layout = normalisePrayerLayoutOptions({ frontClearance: 2.2 });
+  expect(createPrayerLayout(state.config.layout).slots.some(({ id }) => id === 'B-004')).toBe(
+    false,
+  );
+
+  let releaseContent;
+  const contentReady = new Promise((resolve) => {
+    releaseContent = resolve;
+  });
+  await page.route(/\/preview-api\/rest\/v1\/page_content(?:\?|$)/, async (route) => {
+    await contentReady;
+    await route.fallback();
+  });
+  await page.goto('/space?space=B-004#whole-space');
+  const panel = page.getByRole('complementary', { name: 'Selected prayer space', exact: true });
+  try {
+    await expect(panel.getByRole('status')).toHaveText('Checking the linked prayer space…');
+    await expect(panel.locator('.jic-space-detail-id')).toHaveCount(0);
+  } finally {
+    releaseContent();
+  }
+  await expect(panel.getByRole('status')).toHaveText(
+    'This prayer space isn’t on the current hall plan.',
+  );
+  await expect(panel.locator('.jic-space-detail-id')).toHaveCount(0);
+  await expect(panel.locator('#prayer-contribution')).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'Share this space' })).toHaveCount(0);
+  await expect(
+    panel.getByRole('link', { name: 'Give to the hall without choosing a space' }),
+  ).toHaveAttribute('href', '/fundraise/prayer-hall');
+
+  await panel.getByRole('link', { name: 'Choose another space' }).click();
+  await page.getByRole('button', { name: 'Floor plan', exact: true }).click();
+  await expect(panel.locator('.jic-space-detail-id')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Space list', exact: true }).click();
+  await page
+    .locator('.ps-space-list')
+    .getByRole('button', { name: /^B-006/ })
+    .click();
+  await expect(panel.locator('.jic-space-detail-id')).toHaveText('B-006');
+  await page.getByRole('button', { name: '3D hall', exact: true }).click();
+  await expect(panel.locator('.jic-space-detail-id')).toHaveText('B-006');
+  await panel.getByRole('button', { name: 'Share this space', exact: true }).click();
+  await expect(page.getByLabel('Link to this space', { exact: true })).toHaveValue(
+    /\/space\?space=B-006#whole-space$/,
+  );
   expect(state.errors).toEqual([]);
   expect(state.writes).toEqual([]);
 });
