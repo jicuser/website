@@ -53,3 +53,11 @@ test('request form leaves organisational roles to the administrator', () => {
   assert.doesNotMatch(source, /<select[^>]*name=["'](?:role|member_kind|staff_kinds)/i);
   assert.match(source, /The JIC team decides which sections you can use/);
 });
+
+test('salawat blur does not consume clicks on links beneath the overlay', () => {
+  const source = readFileSync(new URL('../src/components/shell/SpiritualOverlays.jsx', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles/spiritual-overlays.css', import.meta.url), 'utf8');
+  assert.match(source, /document\.addEventListener\('click', onPageTap, true\)/);
+  assert.match(css, /\.jic-salawat-overlay\s*\{[^}]*pointer-events:\s*none/s);
+  assert.match(css, /\.jic-salawat-note\s*\{[^}]*pointer-events:\s*auto/s);
+});
