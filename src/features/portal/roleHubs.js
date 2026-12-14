@@ -17,9 +17,15 @@ export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = fal
   if (!auth?.user?.id || auth.profile?.is_active !== true || auth.accountAccess?.ready !== true)
     return [];
   const access = auth.accountAccess;
-  const staff = accountInGroup(auth.profile, 'staff');
-  const volunteer = accountInGroup(auth.profile, 'volunteers');
-  const committee = accountInGroup(auth.profile, 'committee');
+  // The owner may preview the navigation of unassigned roles. A preview is not
+  // an actual role assignment and must never bypass protected routes or RLS.
+  const ownerPreview = auth.isOwner === true && auth.profile?.is_owner === true;
+  const staffRole = accountInGroup(auth.profile, 'staff');
+  const volunteerRole = accountInGroup(auth.profile, 'volunteers');
+  const committeeRole = accountInGroup(auth.profile, 'committee');
+  const staff = staffRole || ownerPreview;
+  const volunteer = volunteerRole || ownerPreview;
+  const committee = committeeRole || ownerPreview;
   const teacher = access.can_teach === true;
   const pupilOrGuardian = access.student_links?.length > 0;
   const learning =
@@ -34,6 +40,8 @@ export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = fal
       tool('Updates', '/portal?tab=notifications', 'Read your account notifications.'),
   ].filter(Boolean);
   const roles = auth.profile.staff_kinds || [];
+  const trusteeRole = roles.includes('trustee');
+  const madrasahRole = learning || accountInGroup(auth.profile, 'madrasah');
   const labels = [
     ['secretary', 'Secretary'],
     ['treasurer', 'Treasurer'],
@@ -51,6 +59,7 @@ export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = fal
     (staff || teacher) &&
       available('staff') && {
         id: 'staff',
+        preview: ownerPreview && !staffRole && !teacher,
         title: 'Staff Hub',
         description: 'Your assigned work and authorised office or teaching tools.',
         tools: [
@@ -67,6 +76,7 @@ export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = fal
     volunteer &&
       available('volunteer') && {
         id: 'volunteer',
+        preview: ownerPreview && !volunteerRole,
         title: 'Volunteer Hub',
         description: 'Your volunteer actions and ways to help.',
         tools: [
@@ -81,6 +91,7 @@ export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = fal
     committee &&
       available('committee') && {
         id: 'committee',
+        preview: ownerPreview && !committeeRole,
         title: 'Committee Hub',
         description: labels.join(' · '),
         tools: [
@@ -101,9 +112,26 @@ export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = fal
           ...work,
         ].filter(Boolean),
       },
-    (learning || accountInGroup(auth.profile, 'madrasah')) &&
+    (trusteeRole || ownerPreview) &&
+      available('trustee') && {
+        id: 'trustee',
+        title: 'Trustee Hub',
+        preview: ownerPreview && !trusteeRole,
+        description: 'Trustee oversight and governance tools available to your account.',
+        tools: [
+          admin(auth, 'finance') &&
+            tool('Financial oversight', '/admin?section=finance', 'Open financial reports you are permitted to read.'),
+          admin(auth, 'audit') &&
+            tool('Audit history', '/admin?section=audit', 'Review authorised changes and decisions.'),
+          admin(auth, 'team') &&
+            tool('Trustee & team profiles', '/admin?section=team', 'Manage published team information if permitted.'),
+          ...work,
+        ].filter(Boolean),
+      },
+    (madrasahRole || ownerPreview) &&
       available('madrasah') && {
         id: 'madrasah',
+        preview: ownerPreview && !madrasahRole,
         title: 'Madrasah Hub',
         description: 'Information for families and tools for authorised teachers.',
         tools: [
@@ -113,6 +141,25 @@ export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = fal
             '/madrassah',
             'Find public admissions and class information.',
           ),
+        ].filter(Boolean),
+      },
+    auth.isAdmin === true &&
+      available('website_admin') && {
+        id: 'website_admin',
+        title: 'Website Admin',
+        description: 'Only the JIC administration tools your account is authorised to use.',
+        tools: [
+          tool('Administration overview', '/admin', 'Open your authorised administration dashboard.'),
+          admin(auth, 'users') &&
+            tool('People & accounts', '/admin?section=users', 'Account requests and permission management.'),
+          admin(auth, 'content') &&
+            tool('Website & content', '/admin?section=content', 'Edit and publish authorised content.'),
+          admin(auth, 'prayer_times') &&
+            tool('Prayer times', '/admin?section=prayer', 'Maintain published salah times.'),
+          admin(auth, 'finance') &&
+            tool('Finance', '/admin?section=finance', 'View authorised finance tools.'),
+          admin(auth, 'audit') &&
+            tool('Audit', '/admin?section=audit', 'Review administrative change history.'),
         ].filter(Boolean),
       },
   ].filter(Boolean);
