@@ -714,3 +714,39 @@
   outline: 3px solid #f7f4ec;
   outline-offset: 3px;
 }
+
+.member-supporter-tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.member-supporter-tiers a {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  min-width: 83px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #c3a16f;
+  border-radius: 11px;
+  background: rgb(255 255 255 / 7%);
+  color: #f7f4ec;
+  font-size: 1rem;
+  font-weight: 750;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.member-supporter-tiers a small {
+  color: #e6e7df;
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+.member-supporter-tiers a:hover {
+  background: rgb(233 199 139 / 18%);
+}
+.member-supporter-tiers a:focus-visible {
+  outline: 3px solid #f7f4ec;
+  outline-offset: 3px;
+}
