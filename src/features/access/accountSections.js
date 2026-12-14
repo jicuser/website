@@ -62,6 +62,8 @@ export const ACCOUNT_SECTIONS = [
       { key: 'hubs.volunteer', label: 'Volunteer Hub' },
       { key: 'hubs.committee', label: 'Committee Hub' },
       { key: 'hubs.madrasah', label: 'Madrasah Hub' },
+      { key: 'hubs.trustee', label: 'Trustee Hub' },
+      { key: 'hubs.website_admin', label: 'Website Admin Hub' },
     ],
   },
 ];
