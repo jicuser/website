@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { adminScrollKey, contactInboxDestination } from '../src/lib/adminRoute.js';
+import { adminScrollKey, contactInboxDestination, legacyPrayerDisplayDestination } from '../src/lib/adminRoute.js';
 
 test('old contact inbox bookmarks open the Contact Us responses inside Forms', () => {
   const result = new URL(
@@ -42,4 +42,12 @@ test('public-page query updates and admin login do not trigger admin scroll rese
   for (const path of ['/prayer-times', '/search', '/', '/admin/login']) {
     assert.equal(adminScrollKey(path, '?section=forms&tab=responses'), '');
   }
+});
+
+test('retired combined prayer and display bookmarks preserve the authorised destination', () => {
+  for (const [permissions, expected] of [
+    [['prayer_times', 'tv'], 'prayer'], [['prayer_times'], 'prayer'], [['tv'], 'tv'],
+    [['ramadan'], 'ramadan'], [['fundraising'], 'prayer_space'], [[], 'dashboard'],
+  ]) assert.equal(legacyPrayerDisplayDestination('?section=prayer_displays&view=bad', key => permissions.includes(key)), '/admin?section=' + expected);
+  assert.equal(legacyPrayerDisplayDestination('?section=tv', () => true), null);
 });

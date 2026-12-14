@@ -231,6 +231,11 @@ export default function AdminOverview({ onChoose, icons, sections = ADMIN_SECTIO
                   className="admin-tool-tile"
                   aria-label={item.name}
                   onClick={() => {
+                    // A single editor needs no intermediate group screen.
+                    if (item.tasks.length === 1 && ['Prayer times', 'TV displays'].includes(item.name)) {
+                      onChoose(item.tasks[0].id);
+                      return;
+                    }
                     previousArea.current = id;
                     setArea(item.name);
                   }}

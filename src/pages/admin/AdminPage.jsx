@@ -52,7 +52,7 @@ import { useAdminSave, useRegisterAdminSave } from '@/context/AdminSaveContext';
 import { displayTime } from '@/lib/timetable';
 import { fromDateTimeLocal, toDateTimeLocal } from '@/lib/dateTime';
 import TeamEditor from '@/components/admin/TeamEditor';
-import { contactInboxDestination } from '@/lib/adminRoute';
+import { contactInboxDestination, legacyPrayerDisplayDestination } from '@/lib/adminRoute';
 import {
   ADMIN_GROUPS,
   adminSectionsForAccount,
@@ -77,7 +77,6 @@ const MenuEditor = lazy(() => import('@/features/content/MenuEditor'));
 const RamadanManager = lazy(() => import('@/features/ramadan/RamadanManager'));
 const FajrClubManager = lazy(() => import('@/features/fajr-club/FajrClubManager'));
 const CertificatesManager = lazy(() => import('@/features/certificates/Certificates'));
-const PrayerDisplayHub = lazy(() => import('@/features/admin/PrayerDisplayHub'));
 
 const input = 'admin-editor-input w-full rounded-lg border px-3 py-2 outline-none';
 const label = 'admin-field-label mb-1 block text-sm font-semibold';
@@ -101,7 +100,6 @@ const SECTION_ICONS = {
   app_content: FileText,
   dashboard: Activity,
   prayer: Clock3,
-  prayer_displays: Monitor,
   events: CalendarDays,
   posters: FileText,
   announcements: Megaphone,
@@ -131,7 +129,6 @@ const HOME_TOPICS = {
   app_content: 'screens',
   dashboard: 'mosque',
   prayer: 'worship',
-  prayer_displays: 'screens',
   events: 'events',
   posters: 'forms',
   announcements: 'forms',
@@ -1159,6 +1156,8 @@ export default function AdminPage() {
   }, []);
   const legacyContactDestination = contactInboxDestination(params);
   if (legacyContactDestination) return <Navigate to={legacyContactDestination} replace />;
+  const legacyDisplayDestination = legacyPrayerDisplayDestination(params, can);
+  if (legacyDisplayDestination) return <Navigate to={legacyDisplayDestination} replace />;
   const { defaultSection, overviewSection } = getAdminEntrySections(allowed.map(([key]) => key));
   const active = allowed.some((item) => item[0] === params.get('section'))
     ? params.get('section')
@@ -1268,11 +1267,6 @@ export default function AdminPage() {
     ),
     learning: <Navigate to="/portal?workspace=learning&tab=manage" replace />,
     prayer: <PrayerEditor key={params.get('view') || 'month'} initialView={params.get('view')} />,
-    prayer_displays: (
-      <Suspense fallback={<p role="status">Opening prayer and display tools…</p>}>
-        <PrayerDisplayHub onChoose={chooseSection} />
-      </Suspense>
-    ),
     events: <EventsSection />,
     posters: <PostersEditor key={user?.id} registerBack={registerBack} />,
     app_content: <MobileContentEditor />,
