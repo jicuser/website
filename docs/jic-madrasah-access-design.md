@@ -27,17 +27,17 @@ One My JIC sign-in per person. A hub helps people find tools; it does not grant 
 
 Keep My JIC personal tools separate from service work. Show a single hub switcher with only the hubs the current person may open. People with several roles can switch without signing in again; their access does not bleed into another service. If the last-viewed hub is no longer available, return to Member Home.
 
-| Work area | Scope |
-| --- | --- |
-| Member Home | Own plans, replies, bookings and verified family links. Personal settings do not switch off an independently authorised work tool. |
-| Teacher | Assigned classes, attendance and progress. No unrelated classes, account queue or family directory. |
-| Parent / pupil | Parents see only verified linked pupils; pupils see their own timetable, work and progress where enabled. |
-| Volunteer | Own shifts, tasks and information for the activity they are assigned. Lead volunteers can coordinate their own team when explicitly delegated. |
-| Hall bookings | Hall requests, availability and assigned bookings. No unrelated forms, funeral records or finance administration. |
-| Funeral service | Own restricted case queue and only the information the team needs. Do not surface case details in any general bookings dashboard or notifications. |
-| Committee / Trustees | Governance documents and actions appropriate to the role; no automatic access to children's, family or booking records. |
-| Website team | Publishing and displays when granted, not account approvals, internal cases or family records. |
-| Account administrator | Assign approved access within their own delegation. Owner preview must use synthetic examples, not another person's live data or sign-in. |
+| Work area             | Scope                                                                                                                                              |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Member Home           | Own plans, replies, bookings and verified family links. Personal settings do not switch off an independently authorised work tool.                 |
+| Teacher               | Assigned classes, attendance and progress. No unrelated classes, account queue or family directory.                                                |
+| Parent / pupil        | Parents see only verified linked pupils; pupils see their own timetable, work and progress where enabled.                                          |
+| Volunteer             | Own shifts, tasks and information for the activity they are assigned. Lead volunteers can coordinate their own team when explicitly delegated.     |
+| Hall bookings         | Hall requests, availability and assigned bookings. No unrelated forms, funeral records or finance administration.                                  |
+| Funeral service       | Own restricted case queue and only the information the team needs. Do not surface case details in any general bookings dashboard or notifications. |
+| Committee / Trustees  | Governance documents and actions appropriate to the role; no automatic access to children's, family or booking records.                            |
+| Website team          | Publishing and displays when granted, not account approvals, internal cases or family records.                                                     |
+| Account administrator | Assign approved access within their own delegation. Owner preview must use synthetic examples, not another person's live data or sign-in.          |
 
 ### Whole-site review
 
