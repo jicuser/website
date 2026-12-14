@@ -14,7 +14,7 @@ const learningTool = (teacher) =>
   );
 
 /** Hubs arrange existing views. Their labels and switches never grant data access. */
-export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = false } = {}) {
+export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = false, connected = {} } = {}) {
   if (!auth?.user?.id || auth.profile?.is_active !== true || auth.accountAccess?.ready !== true ||
       auth.accountAccess.loading || auth.accountAccess.error)
     return [];
@@ -66,6 +66,8 @@ export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = fal
             tool('Events', '/admin?section=events', 'Manage published events.'),
           admin(auth, 'content') &&
             tool('Website pages', '/admin?section=content', 'Edit and publish website pages.'),
+          connected.attendance && tool('My attendance','/portal?tab=attendance','Check in for assigned shifts.'),
+          connected.attendance_admin && auth.isOwner && tool('Manage attendance','/portal?tab=attendance-admin','Manage shifts and Fajr scanners.'),
           ...work,
         ].filter(Boolean),
       },
@@ -76,6 +78,8 @@ export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = fal
         description: 'Your volunteer actions and ways to help.',
         tools: [
           ...work,
+          connected.attendance && tool('My attendance','/portal?tab=attendance','Check in for assigned shifts.'),
+          connected.fajr_scanner && tool('Fajr scanner','/portal?tab=fajr-scanner','Check in only for your assigned club morning.'),
           tool(
             'Volunteer opportunities',
             '/get-involved/volunteer',
@@ -120,27 +124,27 @@ export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = fal
           ),
         ].filter(Boolean),
       },
-    teacher && learningEnabled && available('staff') && {
+    teacher && learningEnabled && available('staff') && available('teacher') && {
       id: 'teacher',
       title: 'Teacher Hub',
       description: 'Your assigned classes, registers and teaching resources.',
-      tools: [learningTool(true)],
+      tools: [learningTool(true), connected.attendance && tool('My attendance','/portal?tab=attendance','Check in for teaching shifts.')].filter(Boolean),
     },
-    student && learning && available('madrasah') && {
+    student && learning && available('madrasah') && available('student') && {
       id: 'student',
       title: 'Student Hub',
       description: 'Your own courses and learning records.',
       tools: [tool('My learning', '/portal?tab=learning', 'Classes, lessons, attendance and resources.'),
         canViewAccountFeature(auth, 'finance.invoices') && tool('Fees & receipts', '/account/invoices', 'Your own payment records.')].filter(Boolean),
     },
-    guardian && learning && available('madrasah') && {
+    guardian && learning && available('madrasah') && available('parent') && {
       id: 'parent',
       title: 'Parent Hub',
       description: 'Learning records for your linked children.',
       tools: [tool('My family', '/portal?tab=family', 'Linked learners and their permitted records.'),
         canViewAccountFeature(auth, 'finance.invoices') && tool('Fees & receipts', '/portal?tab=fees', 'Authorised learning fees.')].filter(Boolean),
     },
-    available('staff') && ['content', 'tv', 'prayer_times', 'announcements', 'livestream'].some((key) => admin(auth, key)) && {
+    available('staff') && available('website') && ['content', 'tv', 'prayer_times', 'announcements', 'livestream'].some((key) => admin(auth, key)) && {
       id: 'website',
       title: 'Website Hub',
       description: 'Your authorised public website and display tools.',
@@ -153,7 +157,7 @@ export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = fal
         admin(auth, 'livestream') && tool('Live broadcasts', '/admin?section=livestream', 'Manage the website stream.'),
       ].filter(Boolean),
     },
-    auth.isOwner === true && learningEnabled && available('staff') && {
+    auth.isOwner === true && learningEnabled && available('staff') && available('learning_management') && {
       id: 'learning-management',
       title: 'Learning Management',
       description: 'Centre-wide classes and admissions.',

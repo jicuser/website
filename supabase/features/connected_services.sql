@@ -86,8 +86,8 @@ $$;
 create function public.get_connected_workspace_access() returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
  if not private.active_account(auth.uid()) then raise exception 'Active account required.';end if;
- return jsonb_build_object('messages',private.account_feature_enabled('connected.messages'),'attendance',private.work_checkin_eligible(auth.uid()),'attendance_admin',private.connected_owner(),'fajr_scanner',private.work_checkin_eligible(auth.uid()) and exists(select 1 from private.fajr_scanner_assignments a join private.fajr_sessions s on s.id=a.session_id where a.user_id=auth.uid() and s.session_date>=(now() at time zone 'Europe/London')::date));
-end;$$;
+ return jsonb_build_object('ready',true,'messages',private.account_feature_enabled('connected.messages'),'attendance',private.work_checkin_eligible(auth.uid()),'attendance_admin',private.connected_owner(),'fajr_scanner',private.fajr_staff() or (private.work_checkin_eligible(auth.uid()) and exists(select 1 from private.fajr_scanner_assignments a join private.fajr_sessions s on s.id=a.session_id where a.user_id=auth.uid() and s.session_date>=(now() at time zone 'Europe/London')::date)));
+end;$;
 create function public.read_connected_messages(p_link uuid) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare other_id uuid;
 begin
@@ -135,14 +135,22 @@ begin
  if not private.work_checkin_eligible(auth.uid()) then raise exception 'Attendance access required.';end if;
  return coalesce((select jsonb_agg(to_jsonb(x) order by x.starts_at desc) from(select s.id,s.title,s.kind,s.starts_at,s.ends_at,(s.opened and s.ends_at>now()) opened,(s.radius_m is not null) requires_location,r.checked_in_at,r.checked_out_at from private.work_checkin_assignments a join private.work_checkin_sessions s on s.id=a.session_id left join private.work_checkin_records r on r.session_id=s.id and r.user_id=a.user_id where a.user_id=auth.uid() order by s.starts_at desc limit 60)x),'[]'::jsonb);
 end;$$;
-create function public.rotate_work_checkin(p_session uuid) returns jsonb language plpgsql security definer set search_path='' as $$
+create function public.rotate_work_checkin(p_session uuid) returns jsonb language plpgsql security definer set search_path='' as $
 declare raw text:=replace(gen_random_uuid()::text,'-','');s private.work_checkin_sessions;
 begin
  if not private.connected_owner() then raise exception 'Attendance administration required.';end if;
  update private.work_checkin_sessions set opened=true,token_digest=encode(sha256(convert_to(raw,'UTF8')),'hex'),token_expires_at=least(now()+interval '2 minutes',ends_at) where id=p_session and starts_at<=now()+interval '30 minutes' and ends_at>now() returning * into s;
  if not found then raise exception 'Open check-in close to the shift start.';end if;
  return jsonb_build_object('session_id',s.id,'token',raw,'expires_at',s.token_expires_at,'ends_at',s.ends_at);
-end;$$;
+end;$;
+create function public.refresh_work_checkin(p_session uuid) returns jsonb language plpgsql security definer set search_path='' as $
+declare raw text:=replace(gen_random_uuid()::text,'-','');s private.work_checkin_sessions;
+begin
+ if not private.connected_owner() then raise exception 'Attendance administration required.';end if;
+ update private.work_checkin_sessions set opened=true,token_digest=encode(sha256(convert_to(raw,'UTF8')),'hex'),token_expires_at=least(now()+interval '2 minutes',ends_at) where id=p_session and opened and starts_at<=now()+interval '30 minutes' and ends_at>now() returning * into s;
+ if not found then raise exception 'Open check-in close to the shift start.';end if;
+ return jsonb_build_object('session_id',s.id,'token',raw,'expires_at',s.token_expires_at,'ends_at',s.ends_at);
+end;$;
 create function public.close_work_checkin(p_session uuid) returns void language plpgsql security definer set search_path='' as $$
 begin
  if not private.connected_owner() then raise exception 'Attendance administration required.';end if;
@@ -196,7 +204,7 @@ end;$$;
 create function public.my_fajr_scanner_sessions() returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
  if not private.active_account(auth.uid()) then raise exception 'Active account required.';end if;
- return coalesce((select jsonb_agg(jsonb_build_object('id',s.id,'date',s.session_date) order by s.session_date) from private.fajr_scanner_assignments a join private.fajr_sessions s on s.id=a.session_id join private.fajr_seasons c on c.id=s.season_id where a.user_id=auth.uid() and private.work_checkin_eligible(auth.uid()) and c.enabled and s.session_date=(now() at time zone 'Europe/London')::date and s.opened_at<=now() and s.closes_at>now()),'[]'::jsonb);
+ return coalesce((select jsonb_agg(jsonb_build_object('id',s.id,'date',s.session_date) order by s.session_date) from private.fajr_sessions s join private.fajr_seasons c on c.id=s.season_id where (private.fajr_staff() or (private.work_checkin_eligible(auth.uid()) and exists(select 1 from private.fajr_scanner_assignments a where a.session_id=s.id and a.user_id=auth.uid()))) and c.enabled and s.session_date=(now() at time zone 'Europe/London')::date and s.opened_at<=now() and s.closes_at>now()),'[]'::jsonb);
 end;$$;
 create or replace function public.checkin_fajr_pass(p_session uuid,p_token text) returns jsonb
 language plpgsql security definer set search_path='' as $$
@@ -239,7 +247,7 @@ public.send_connected_message(uuid,text,uuid),
 public.create_work_checkin(text,text,timestamptz,timestamptz,uuid[],double precision,double precision,integer),
 public.manage_work_checkins(),
 public.my_work_checkins(),
-public.rotate_work_checkin(uuid),
+public.rotate_work_checkin(uuid),public.refresh_work_checkin(uuid),
 public.close_work_checkin(uuid),
 public.record_work_checkin(uuid,text,text,double precision,double precision,double precision),
 public.supervised_work_checkin(uuid,uuid,text,text),
@@ -251,7 +259,7 @@ public.send_connected_message(uuid,text,uuid),
 public.create_work_checkin(text,text,timestamptz,timestamptz,uuid[],double precision,double precision,integer),
 public.manage_work_checkins(),
 public.my_work_checkins(),
-public.rotate_work_checkin(uuid),
+public.rotate_work_checkin(uuid),public.refresh_work_checkin(uuid),
 public.close_work_checkin(uuid),
 public.record_work_checkin(uuid,text,text,double precision,double precision,double precision),
 public.supervised_work_checkin(uuid,uuid,text,text),

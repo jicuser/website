@@ -24,3 +24,5 @@
 .connected-qr{display:grid;justify-items:center;gap:12px;padding:16px;background:white;color:#153b35;border-radius:14px;text-align:center;}
 .connected-qr img{max-width:100%;height:auto;}
 @media(max-width:480px){.connected-service-list article{gap:8px;padding:9px;}.connected-service{padding:12px;}}
+
+.connected-people{display:grid;gap:8px;max-height:240px;overflow:auto;min-width:0;}.connected-people label{display:flex;align-items:center;gap:8px;}.connected-service-list article>div{min-width:0;flex:1;}.connected-service summary{min-height:44px;cursor:pointer;padding:10px 0;font-weight:650;}

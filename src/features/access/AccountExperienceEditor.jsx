@@ -58,6 +58,7 @@ export default function AccountExperienceEditor({
     setRecord((current) => ({
       ...next,
       id,
+      connected_supported: next.connected_supported === true || (current.id === id && current.connected_supported === true),
       hub_visibility_supported:
         next.hub_visibility_supported === true ||
         (current.id === id && current.hub_visibility_supported === true),
@@ -271,8 +272,9 @@ export default function AccountExperienceEditor({
             <legend className="sr-only">Visible account sections</legend>
             {availableSections
               .filter(
-                (section) => section.id !== 'hubs' || record.hub_visibility_supported === true,
+                (section) => (section.id !== 'hubs' || record.hub_visibility_supported === true) && (!section.staged || record.connected_supported === true),
               )
+              .map(section => ({...section,features:section.features.filter(feature=>!feature.staged||record.connected_supported===true)}))
               .map((section) => {
                 const enabled = accountFeatureEnabled(features, section.id);
                 const count = section.features.filter(({ key }) =>

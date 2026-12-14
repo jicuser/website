@@ -14,6 +14,9 @@ import { AdminSaveProvider } from '@/context/AdminSaveContext';
 import { canViewAccountFeature, canViewAccountSection } from '@/features/access/accountExperience';
 import AccountSectionGate from '@/features/access/AccountSectionGate';
 import { FAJR_CLUB_NAME } from '@/features/fajr-club/model';
+import useConnectedAccess from '@/features/portal/useConnectedAccess';
+const ConnectedMessages = lazy(() => import('@/features/portal/ConnectedMessages'));
+const ConnectedAttendance = lazy(() => import('@/features/portal/ConnectedAttendance'));
 const ConnectedCalendar = lazy(() => import('@/features/portal/ConnectedCalendar'));
 const LearningPortal = lazy(() => import('@/features/learning/LearningPortal'));
 const MemberForms = lazy(() => import('@/components/workspace/CustomFormsWorkspace'));
@@ -28,6 +31,10 @@ export default function CommunityPortalPage() {
   const [params] = useSearchParams();
   const [error, setError] = useState('');
   const learning = useLearningAccess(auth);
+  const connected = useConnectedAccess(auth);
+  const serviceTab=params.get('tab');
+  const serviceRequested=['messages','attendance','attendance-admin','fajr-scanner'].includes(serviceTab);
+  const serviceAllowed=serviceTab==='messages'?connected.messages:serviceTab==='attendance'?connected.attendance:serviceTab==='attendance-admin'?connected.attendance_admin&&auth.isOwner:serviceTab==='fajr-scanner'&&connected.fajr_scanner;
   const learningRequested = learningTabs.has(params.get('tab'));
   const formsRequested = params.get('tab') === 'forms';
   const calendarRequested = params.get('tab') === 'calendar';
@@ -35,6 +42,7 @@ export default function CommunityPortalPage() {
   const hubs = roleHubs(auth, {
     learningEnabled: learning.enabled,
     workspaceEnabled: WORKSPACE_ENABLED,
+    connected,
   });
   const currentHub = hubs.find(({ id }) => id === requestedHub);
   const showHubPanel = currentHub && currentHub.id !== 'member';
@@ -63,11 +71,15 @@ export default function CommunityPortalPage() {
         {auth.user && auth.profile?.is_active && (
           <nav className="portal-workspace-switch" aria-label="Account area">
             {!WORKSPACE_ENABLED && (
-              <Link to="/portal" aria-current={!learningRequested ? 'page' : undefined}>
+              <Link to="/portal" aria-current={!learningRequested&&!calendarRequested&&!serviceRequested&&!formsRequested ? 'page' : undefined}>
                 My JIC
               </Link>
             )}
             <Link to="/portal?tab=calendar" aria-current={calendarRequested?'page':undefined}>Calendar</Link>
+            {connected.messages && <Link to="/portal?tab=messages">Messages</Link>}
+            {connected.attendance && <Link to="/portal?tab=attendance">Attendance</Link>}
+            {connected.fajr_scanner && <Link to="/portal?tab=fajr-scanner">Fajr scanner</Link>}
+            {connected.attendance_admin && auth.isOwner && <Link to="/portal?tab=attendance-admin">Manage attendance</Link>}
             {auth.isAdmin && <Link to="/admin">Website Admin</Link>}
             <Link to="/admin/setup?mode=change">Change password</Link>
           </nav>
@@ -144,6 +156,10 @@ export default function CommunityPortalPage() {
               Try again
             </button>
           </section>
+        ) : serviceRequested ? (
+          serviceAllowed ? <Suspense fallback={<p role="status">Opening My JIC…</p>}>
+            {serviceTab==='messages'?<ConnectedMessages key={auth.user.id} auth={auth}/>:<ConnectedAttendance key={auth.user.id+':'+serviceTab} mode={serviceTab==='attendance-admin'?'admin':serviceTab==='fajr-scanner'?'scanner':'personal'}/>}
+          </Suspense> : <section className="workspace-card"><p role="status">This service is not currently available to your account.</p><Link to="/portal">My JIC</Link></section>
         ) : calendarRequested ? (
           <Suspense fallback={<p role="status">Opening calendar…</p>}><ConnectedCalendar key={auth.user.id} auth={auth} learningEnabled={learning.enabled} tasksEnabled={WORKSPACE_ENABLED}/></Suspense>
         ) : showHubPanel ? null : !WORKSPACE_ENABLED ? (
