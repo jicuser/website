@@ -66,15 +66,8 @@ export default function SpiritualOverlays() {
     return () => window.clearTimeout(timer);
   }, [closing]);
 
-  useEffect(() => {
-    if (!visible) return undefined;
-    // Dismiss on any background tap without stealing the user's intended link.
-    const onPageTap = (event) => {
-      if (!note.current?.contains(event.target)) dismiss();
-    };
-    document.addEventListener('click', onPageTap, true);
-    return () => document.removeEventListener('click', onPageTap, true);
-  }, [visible, dismiss]);
+  // The translucent backdrop owns pointer taps: the first tap dismisses only,
+  // rather than accidentally activating a blurred button behind the greeting.
 
   useEffect(() => {
     if (!visible) return undefined;
