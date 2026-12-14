@@ -300,6 +300,20 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
               </div>
             </section>
           )}
+          {subject === 'self' && isPageVisible(getContent, '/donate') && (
+            <section className="member-supporter-cta" aria-labelledby="member-supporter-title">
+              <div>
+                <p className="member-eyebrow">JIC Supporter · Membership proposal</p>
+                <h3 id="member-supporter-title">Help sustain your masjid</h3>
+                <p>
+                  Explore regular giving and support prayer, teaching and community programmes.
+                  Proposed supporter levels of £5, £10 and £20 per month are not active
+                  subscriptions until approved and configured by JIC.
+                </p>
+              </div>
+              <Link to="/donate">Explore giving</Link>
+            </section>
+          )}
           <section className="member-centre-section">
             <h3>At the centre</h3>
             <div className="member-centre-links">
