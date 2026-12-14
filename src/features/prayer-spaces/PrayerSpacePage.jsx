@@ -605,6 +605,7 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
               <span>
                 <strong>{layout.pillars.length}</strong> pillars
               </span>
+              {layout.measured && <span>Measured layout</span>}
             </div>
           </div>
 
