@@ -49,6 +49,7 @@ test('existing finance permission and hub visibility are independent', () => {
     'member',
     'staff',
     'volunteer',
+    'website_admin',
   ]);
   assert.deepEqual(ids(roleHubs(account({ ...options, features: { hubs: false } }))), ['member']);
   assert.deepEqual(ids(roleHubs(account({ features: { 'hubs.committee': true } }))), ['member']);
