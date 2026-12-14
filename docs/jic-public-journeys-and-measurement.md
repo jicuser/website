@@ -19,6 +19,12 @@ Once the correct Google properties, access and privacy/consent approach are veri
 
 Official guidance: https://developers.google.com/search/docs/monitor-debug/google-analytics-search-console and https://support.google.com/analytics/answer/12923437.
 
+### Read-only release check
+
+Run `npm run check:public` with the production **public** project URL and publishable key (the existing `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`). Run it from the intended UK audience network and a release environment. It checks the sitemap, canonical URLs and index settings for four landing pages and reads the published public form definitions. It never sends an enquiry. A 403 is an access problem to investigate on the relevant network, not proof of lost Google traffic.
+
+A pass does not prove that a completed form reaches staff, or that Google indexed the page. Verify the end-to-end submit and queue separately with an approved test on staging, and use Search Console to inspect Google coverage.
+
 ## Pilot no-email member accounts without removing existing access
 
 Keep admin approval. Let a member request access with a mobile number; staff approve, then the member verifies the number via SMS or completes an approved in-person fallback. For existing accounts, link the verified phone to the same user ID while signed in; preserve roles, records, family links and the existing login until the pilot is accepted. Children can remain linked profiles; do not require a mobile number for every child. In staging, configure the phone provider and test approved/unapproved login, expired/replayed codes, rate limiting, lost or shared phones, linked accounts, and recovery. Never let OTP create unapproved accounts. Keep stronger MFA and an independently verified recovery flow for staff; do not use SMS alone for privileged admin access. No live provider or permission changes in this patch.
