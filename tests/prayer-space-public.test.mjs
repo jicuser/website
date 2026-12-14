@@ -172,6 +172,9 @@ const approvedConfig = { campaignSlug: campaign.slug, unitTargetPence: 75000 };
 
 test('public appeal is usable without displaying invented donations, design instructions or the reference photo', () => {
   const html = renderPage();
+  assert.match(html, /data-hero-layout-width=/);
+  assert.match(html, /data-hero-layout-slots=/);
+  assert.doesNotMatch(renderPage({}, null, { embedded: true }), /data-hero-layout-width=/);
   assert.match(html, /Donate to JIC/);
   assert.match(html, /data-centre-aisles="0"/);
   assert.doesNotMatch(
