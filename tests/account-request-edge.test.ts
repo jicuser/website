@@ -45,7 +45,8 @@ Deno.test('account request and approval handlers preserve the request-only bound
     completeDenied = false,
     rateLimited = false,
     createUncertain = false,
-    emailFailure = false;
+    emailFailure = false,
+    linkProviderUnavailable = false;
   let generatedOverride: Record<string, unknown> = {};
   const nativeUser = () => ({
     id: target,
@@ -80,6 +81,7 @@ Deno.test('account request and approval handlers preserve the request-only bound
     completeDenied = false;
     createUncertain = false;
     emailFailure = false;
+    linkProviderUnavailable = false;
     generatedOverride = {};
   };
   const json = (body: unknown, status = 200) =>
@@ -125,15 +127,17 @@ Deno.test('account request and approval handlers preserve the request-only bound
         : json(nativeUser());
     }
     if (url.pathname === '/auth/v1/admin/generate_link')
-      return json({
-        ...nativeUser(),
-        action_link: actionLink,
-        email_otp: 'never-return-this',
-        hashed_token: secret,
-        verification_type: 'invite',
-        redirect_to: setupUrl,
-        ...generatedOverride,
-      });
+      return linkProviderUnavailable
+        ? json({ message: `Provider temporary error ${actionLink}` }, 503)
+        : json({
+            ...nativeUser(),
+            action_link: actionLink,
+            email_otp: 'never-return-this',
+            hashed_token: secret,
+            verification_type: 'invite',
+            redirect_to: setupUrl,
+            ...generatedOverride,
+          });
     if (url.pathname === '/auth/v1/invite')
       return emailFailure
         ? json({ message: 'Private SMTP provider detail' }, 400)
@@ -310,6 +314,58 @@ Deno.test('account request and approval handlers preserve the request-only bound
         }
       },
     );
+    await t.step(
+      'an interrupted request resumes with a checked first-party site-root fallback',
+      async () => {
+        for (const fallback of ['https://jicmasjid.org', 'https://www.jicmasjid.org/']) {
+          reset();
+          status = 'approving';
+          delivery = 'manual_link';
+          existing = true;
+          owned = true;
+          const native = new URL(actionLink);
+          native.searchParams.set('redirect_to', fallback);
+          generatedOverride = { redirect_to: fallback, action_link: native.href };
+          const response = await approve({ delivery: 'manual_link' });
+          assert(response.status === 200, await response.clone().text());
+          const result = await response.json();
+          assert(result.setup_link === handoffLink && status === 'approved');
+          assert(result.account_id === target && result.needs_setup === false);
+          assert(!hasCall('/admin/users') && !hasCall('/auth/v1/verify') && !hasCall('/invite'));
+          assert(
+            calls.find((call) => call.url.pathname.endsWith('/complete_account_request_activation'))
+              ?.body.p_link_issued === true,
+          );
+        }
+      },
+    );
+    await t.step(
+      'a manual provider outage leaves one approved account recoverable without returning a credential',
+      async () => {
+        reset();
+        linkProviderUnavailable = true;
+        const response = await approve({ delivery: 'manual_link' });
+        assert(response.status === 200, await response.clone().text());
+        const result = await response.json();
+        assert(
+          status === 'approved' && result.account_id === target && result.needs_setup === true,
+        );
+        assert(!('setup_link' in result) && !JSON.stringify(result).includes(secret));
+        assert(
+          calls.find((call) => call.url.pathname.endsWith('/complete_account_request_activation'))
+            ?.body.p_link_issued === false,
+        );
+        linkProviderUnavailable = false;
+        calls.length = 0;
+        const resume = await post(manage, {
+          action: 'regenerate_request_setup_link',
+          request_id: requestId,
+        });
+        assert(resume.status === 200, await resume.clone().text());
+        assert((await resume.json()).setup_link === handoffLink);
+        assert(!hasCall('/admin/users') && !hasCall('/invite') && !hasCall('/auth/v1/verify'));
+      },
+    );
     await t.step('unrelated existing accounts never receive manual login links', async () => {
       reset();
       existing = true;
@@ -407,7 +463,19 @@ Deno.test('account request and approval handlers preserve the request-only bound
           { app_metadata: {} },
           { email: 'different@example.test' },
           { email_confirmed_at: '2026-11-30T10:00:00Z' },
-          { redirect_to: 'https://jicmasjid.org/' },
+          { redirect_to: 'https://jicmasjid.org/' }, // distinct redirect from the one inside the link
+          { hashed_token: 'different-fixture-credential' },
+          ...[
+            'https://jicmasjid.org.attacker.invalid/',
+            'https://jicmasjid.org/?next=wrong',
+            'https://jicmasjid.org/portal',
+            'http://jicmasjid.org/',
+            'https://login@jicmasjid.org/',
+          ].map((redirect_to) => {
+            const native = new URL(actionLink);
+            native.searchParams.set('redirect_to', redirect_to);
+            return { redirect_to, action_link: native.href };
+          }),
           { action_link: actionLink.replace('account-fixture.invalid', 'attacker.invalid') },
           { action_link: actionLink.replace('type=invite', 'type=recovery') },
         ]) {

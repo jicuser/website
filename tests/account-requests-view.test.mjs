@@ -132,6 +132,10 @@ test('private setup results never expose a credential for an existing account or
     null,
   );
   assert.equal(privateAccountSetupResult({ ...result, delivery: 'email' }, request), null);
+  assert.equal(
+    privateAccountSetupResult({ ...result, needs_setup: true, setup_link: undefined }, request),
+    null,
+  );
   for (const invalid of [
     { ...result, recipient: { name: 'Someone else', email: 'someone@example.test' } },
     { ...result, setup_link: 'javascript:private-test-token' },
@@ -142,6 +146,10 @@ test('private setup results never expose a credential for an existing account or
       setup_link: 'https://auth.example.test/auth/v1/verify?token=private-test-token&type=invite',
     },
     { ...result, setup_link: 'https://jicmasjid.org/portal#invite_token=private-test-token' },
+    {
+      ...result,
+      setup_link: 'https://outside.invalid/admin/setup#invite_token=private-test-token',
+    },
     {
       ...result,
       setup_link: 'https://jicmasjid.org/admin/setup?mode=change#invite_token=private-test-token',
