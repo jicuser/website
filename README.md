@@ -23,6 +23,14 @@ For the visual system, every page family and who should see each hub, use the [w
 
 Use Admin for day-to-day content. Use a GitHub branch for layout and behaviour changes. Published CMS content can override code defaults; editing a default does not necessarily change a published page.
 
+## Accounts and hubs
+
+Everyone uses the same My JIC sign-in. A person can have more than one hub, but a visible hub or a directory label does not give them access to records. The server still checks permissions, class assignments and verified family links.
+
+- **Account requests:** the applicant requests an account; an authorised reviewer decides access. If approval pauses, check the existing request rather than opening another account. JIC does not rely on outgoing account email; use the private setup-link workflow with a verified recipient.
+- **Madrasah and service teams:** see the [access design](docs/jic-madrasah-access-design.md) for the proposed split between teaching, family access, service enquiries and centre-wide administration. The proposed service queues and grants are not available just because they are documented here.
+- **Prayer-space giving:** the hall illustration and numbered giving map have different jobs. Keep existing numbered references tied to their approved places when changing geometry; do not silently renumber an active campaign.
+
 ## Run locally
 
 Use the Node version in [`.nvmrc`](.nvmrc) (Node 24). Copy the example once, then set the **development or staging** Supabase URL and public browser key in `.env.local`.
@@ -60,6 +68,6 @@ The main suite checks Chromium, the mobile configuration checks selected pages i
 
 ## Publish to Hostinger
 
-Build and publish the contents of `dist/`, including the supplied `.htaccess` for route refreshes. GitHub’s [Prepare website release workflow](.github/workflows/website-release.yml) builds an artifact; it does **not** deploy it. Confirm the existing Hostinger setup and record the commit actually served. Do not take a merge, a green build or a static Git copy as proof of a live release.
+Build and publish the contents of `dist/`, including the supplied `.htaccess` for route refreshes. GitHub’s [Prepare website release workflow](.github/workflows/website-release.yml) builds an artifact; it does **not** deploy it. Confirm the existing Hostinger setup and record the commit actually served. Do not take a merge, a green build or a static Git copy as proof of a live release. Check the commit Hostinger actually deployed and test the changed page on the public domain. An account repair can also require a separate Supabase function release; publishing the website does not update it.
 
 Follow the [release and rollback guide](docs/WEBSITE-RELEASE.md). Check [backend compatibility](docs/MERGE-STATUS.md) before applying migrations or enabling flags; older workspace instructions are not a rollout plan for the current database.
