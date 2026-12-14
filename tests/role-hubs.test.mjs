@@ -81,3 +81,34 @@ test('a role label is not access to a class; the verified link, release switch a
     ['member'],
   );
 });
+
+test('Staff teaching follows verified class permission rather than personal learning visibility', () => {
+  const teacher = account({
+    staff_kinds: ['teacher'],
+    can_teach: true,
+    features: { learning: false },
+  });
+  const teaching = (auth, learningEnabled) =>
+    roleHubs(auth, { learningEnabled })
+      .find(({ id }) => id === 'staff')
+      ?.tools.some(({ title }) => title === 'My classes & teaching') ?? false;
+  assert.equal(teaching(teacher, true), true);
+  assert.equal(teaching(teacher, false), false);
+  assert.equal(teaching(account({ staff_kinds: ['teacher'] }), true), false);
+  assert.equal(
+    teaching(account({ can_teach: true, features: { 'hubs.staff': false } }), true),
+    false,
+  );
+  assert.deepEqual(
+    ids(
+      roleHubs(
+        account({
+          student_links: [{ student_id: 'linked-fixture' }],
+          features: { learning: false },
+        }),
+        { learningEnabled: true },
+      ),
+    ),
+    ['member'],
+  );
+});
