@@ -1,79 +1,100 @@
-/* A brief overlay, not a dialog. Only the explicit close button receives pointer input. */
-.jic-salawat-note {
+/* JIC 2.0: a brief centred salawat moment with a blur behind the card.
+   The entire overlay, including the card, dismisses on touch/click. */
+.jic-salawat-overlay {
   position: fixed;
-  z-index: 55;
-  inset-inline: 0;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  inset: 0;
+  z-index: 85;
+  display: grid;
+  place-items: center;
+  padding: max(16px, env(safe-area-inset-top, 0px))
+    max(16px, env(safe-area-inset-right, 0px))
+    max(16px, env(safe-area-inset-bottom, 0px))
+    max(16px, env(safe-area-inset-left, 0px));
+  overflow-y: auto;
+  background: rgb(5 20 24 / 48%);
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+  animation: jic-salawat-overlay-in 220ms ease-out both;
+  transition: opacity 180ms ease;
+}
+.jic-salawat-overlay.is-closing {
+  opacity: 0;
   pointer-events: none;
-  animation: jic-salawat-appear 220ms ease-out both;
-  display: flex;
-  align-items: start;
-  gap: 6px;
-  width: min(460px, calc(100% - 32px));
-  margin-inline: auto;
-  padding: 14px 8px 12px 14px;
-  border: 1px solid var(--jic-glass-border);
-  border-radius: 14px;
-  background: var(--jic-surface);
-  color: var(--jic-text);
+}
+.jic-salawat-note {
+  position: relative;
+  width: min(470px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  margin: auto;
+  padding: clamp(28px, 5vw, 48px) clamp(18px, 4vw, 40px);
+  border: 1px solid var(--jic-gold, #b68b4e);
+  border-radius: 22px;
+  background: var(--jic-surface, #f7f4ec);
+  color: var(--jic-text, #102b2e);
   text-align: center;
-  box-shadow: 0 10px 28px rgb(0 0 0 / 20%);
-}
-html[data-installed-navigation='true'] .jic-salawat-note {
-  bottom: calc(var(--jic-app-bar-height, 64px) + env(safe-area-inset-bottom, 0px) + 12px);
-}
-@keyframes jic-salawat-appear {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .jic-salawat-note {
-    animation: none;
-  }
-}
-.jic-salawat-note > div {
-  flex: 1;
-  min-width: 0;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 26%);
+  animation: jic-salawat-card-in 260ms ease-out both;
 }
 .jic-spiritual-kicker {
-  color: var(--jic-gold-strong);
-  font-size: 0.75rem;
-  font-weight: 700;
+  display: block;
+  color: var(--jic-gold-strong, #89501b);
+  font-size: 0.77rem;
+  font-weight: 750;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
 }
 .jic-salawat-note p {
-  margin: 8px 0;
-  line-height: 1.6;
+  margin: 0;
   overflow-wrap: anywhere;
 }
 .jic-salawat-note .jic-salawat-arabic {
-  font:
-    clamp(1.2rem, 5.6vw, 1.6rem)/1.8 Georgia,
-    'Times New Roman',
-    serif;
+  margin-top: 18px;
+  font: clamp(1.4rem, 5.6vw, 2rem)/1.9 Georgia, 'Times New Roman', serif;
 }
 .jic-salawat-transliteration {
-  font-style: italic;
+  margin-top: 8px !important;
+  font-size: clamp(0.95rem, 3vw, 1.1rem);
+  line-height: 1.6;
+}
+.jic-salawat-hint {
+  margin-top: 22px !important;
+  color: var(--jic-text-secondary, #395b54);
+  font-size: 0.78rem;
 }
 .jic-spiritual-dismiss {
+  position: absolute;
+  top: 6px;
+  right: 6px;
   display: grid;
-  flex: 0 0 44px;
+  place-items: center;
   width: 44px;
   height: 44px;
-  place-items: center;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   background: transparent;
-  color: inherit;
+  color: var(--jic-text, #102b2e);
   cursor: pointer;
-  pointer-events: auto;
 }
-.jic-salawat-note button:focus-visible {
-  outline: 3px solid var(--jic-gold);
-  outline-offset: 3px;
+.jic-spiritual-dismiss:hover {
+  background: var(--jic-bg-secondary, #e2ece7);
+}
+.jic-spiritual-dismiss:focus-visible {
+  outline: 3px solid var(--jic-gold, #bb9156);
+  outline-offset: 2px;
+}
+@keyframes jic-salawat-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes jic-salawat-card-in {
+  from { transform: translateY(10px) scale(.98); }
+  to { transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jic-salawat-overlay,
+  .jic-salawat-note {
+    animation: none;
+    transition: none;
+  }
 }
