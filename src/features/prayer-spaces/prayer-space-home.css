@@ -63,8 +63,21 @@
 }
 .jic-hall-wire-example {
   fill: var(--jic-action);
+  fill-opacity: 0.75;
   stroke: #fff7e9;
   stroke-width: 1px;
+}
+.jic-hall-wire-example-roof {
+  fill: #f1c886;
+  fill-opacity: 0.14;
+  stroke: #ffe3ae;
+  stroke-width: 1.6px;
+  stroke-dasharray: 4 2;
+}
+.jic-hall-wire-example-volume {
+  fill: none;
+  stroke: #ffe3ae;
+  stroke-width: 2.4px;
 }
 
 .jic-prayer-space-home-visual figcaption {
