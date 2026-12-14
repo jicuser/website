@@ -220,8 +220,9 @@ test('saved page content and geometry are used together; old shared dimensions c
   assert.match(html, /data-detail-space="A-002"/);
   assert.match(html, /Measured layout/);
   const unchecked = renderPage({ layout: { width: 20, height: 2.9, measured: true } });
-  assert.match(unchecked, /Proposed layout/);
-  assert.doesNotMatch(unchecked, /Measured layout/);
+  assert.match(unchecked, /spaces shown/);
+  assert.match(unchecked, /The final dimensions and capacity are not confirmed/);
+  assert.doesNotMatch(unchecked, /Measured layout|Proposed layout/);
 });
 
 test('only the linked visible campaign supplies totals and the approved full-space amount', () => {

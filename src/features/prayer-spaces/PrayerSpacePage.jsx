@@ -626,7 +626,7 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
               <span>
                 <strong>{layout.pillars.length}</strong> pillars
               </span>
-              <span>{layout.measured ? 'Measured layout' : 'Proposed layout'}</span>
+              {layout.measured && <span className="ps-layout-confirmed">Measured layout</span>}
             </div>
           </div>
 
@@ -959,7 +959,7 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
                 <p>
                   {layout.measured
                     ? 'The layout uses the measurements confirmed by JIC. The interior images show the proposed finishes.'
-                    : 'This shows the proposed arrangement. Final dimensions and capacity will be confirmed with the completed layout.'}{' '}
+                    : 'This map shows where spaces could go. The final dimensions and capacity are not confirmed.'}{' '}
                   Selecting a space helps you explore the hall; it does not reserve a physical
                   place.
                 </p>

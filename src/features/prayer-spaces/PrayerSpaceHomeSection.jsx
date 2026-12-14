@@ -51,7 +51,7 @@ function HallWirePreview({ layout }) {
       className="jic-home-hall-wire"
       viewBox="0 0 560 320"
       role="img"
-      aria-label="Proposed prayer hall wire map"
+      aria-label="Prayer hall wire map"
       focusable="false"
     >
       <path d={path(floor, true)} className="jic-hall-wire-floor" data-layout-footprint />
@@ -198,13 +198,11 @@ function PrayerSpaceFeature({ config, showDonate, showFundraise }) {
       </div>
       <div className="jic-prayer-space-home-visual">
         <figure className="jic-home-hall-figure">
-          <Link to="/fund-a-prayer-space" aria-label="Explore the proposed JIC prayer hall">
+          <Link to="/fund-a-prayer-space" aria-label="Explore the JIC prayer hall">
             <HallWirePreview layout={layout} />
           </Link>
           <figcaption>
-            {layout.measured
-              ? 'Saved hall measurements'
-              : 'Concept layout · measurements to be confirmed'}
+            {layout.measured ? 'Based on confirmed hall measurements' : 'Prayer hall preview'}
           </figcaption>
         </figure>
         {config.page.heroImage && (
