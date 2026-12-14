@@ -36,7 +36,9 @@
   height: 115%;
   border: 1px solid #d7ab4e38;
   border-radius: 50% 50% 0 0;
-  box-shadow: 0 0 0 16px #d7ab4e06, 0 0 0 32px #d7ab4e06;
+  box-shadow:
+    0 0 0 16px #d7ab4e06,
+    0 0 0 32px #d7ab4e06;
   pointer-events: none;
 }
 .funeral-page .managed-page-content {
@@ -111,7 +113,9 @@
   background: linear-gradient(135deg, #f3d58b, #d3a348);
   color: #172131;
   border-color: #f3d58b;
-  box-shadow: inset 0 1px 0 #ffffff75, 0 5px 20px #d3a34814;
+  box-shadow:
+    inset 0 1px 0 #ffffff75,
+    0 5px 20px #d3a34814;
 }
 .funeral-actions svg {
   flex-shrink: 0;
@@ -310,6 +314,9 @@
 .funeral-content .public-custom-form .workspace-wrap {
   max-width: 720px;
   margin: 0;
+}
+.funeral-content .service-steps {
+  margin-bottom: 24px;
 }
 .funeral-checklist {
   margin-block: 16px;
