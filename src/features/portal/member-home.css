@@ -593,3 +593,70 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* JIC 2.0: qada estimate stays an editable draft until explicitly saved. */
+.member-qada-estimator {
+  margin: 16px 0 20px;
+}
+.member-qada-estimate-form {
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid var(--jic-border);
+  border-radius: 16px;
+  background: var(--jic-bg-secondary);
+}
+.member-qada-estimate-form p {
+  margin: 0 0 14px;
+  color: var(--member-muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.member-qada-estimate-form fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.member-qada-estimate-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.member-qada-estimate-dates label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.member-qada-estimate-dates input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--jic-border);
+  border-radius: 10px;
+  background: var(--jic-surface);
+  color: var(--jic-text);
+  color-scheme: light;
+}
+.dark .member-qada-estimate-dates input {
+  color-scheme: dark;
+}
+.member-qada-witr-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+.member-qada-witr-option input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+@media (max-width: 420px) {
+  .member-qada-estimate-dates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
