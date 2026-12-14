@@ -222,43 +222,71 @@ test('Nikah through the Hub and Salah alert setup open the intended public pages
   );
 });
 
-test('Salawat floats without a dialog and disappears after a few seconds, once per session', async ({
+test('Salawat appears centred over a blurred homepage then fades, once per session', async ({
   page,
 }) => {
   await page.clock.install();
   await setup(page, { welcome: true });
-  const welcome = page.getByRole('complementary', { name: 'Salawat', exact: true });
-  await expect(welcome).toHaveCSS('position', 'fixed');
-  await expect(welcome).toHaveCSS('pointer-events', 'none');
+  const overlay = page.locator('.jic-salawat-overlay');
+  const welcome = page.getByRole('complementary', {
+    name: 'Salawat upon the Prophet',
+    exact: true,
+  });
+  await page.clock.runFor(700);
   await expect(welcome).toBeVisible();
-  await page.clock.fastForward(5600);
-  await expect(welcome).toHaveCount(0);
+  await expect(overlay).toHaveCSS('position', 'fixed');
+  await expect(overlay).toHaveCSS('pointer-events', 'none');
+  await expect(overlay).toHaveCSS('backdrop-filter', /blur\\(/);
+  const centred = await welcome.evaluate((node) => {
+    const bounds = node.getBoundingClientRect();
+    return {
+      x: Math.abs((bounds.left + bounds.right) / 2 - innerWidth / 2),
+      y: Math.abs((bounds.top + bounds.bottom) / 2 - innerHeight / 2),
+    };
+  });
+  expect(centred.x).toBeLessThan(4);
+  expect(centred.y).toBeLessThan(4);
+  await page.clock.runFor(6000);
+  await expect(overlay).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('navigation', { name: 'Main actions' })).toBeVisible();
-  await expect(welcome).toHaveCount(0);
+  await expect(overlay).toHaveCount(0);
 });
 
-test('Salawat keeps a focused close button readable and supports Escape', async ({ page }) => {
+test('Salawat keeps its close control available when focused and Escape restores focus', async ({
+  page,
+}) => {
   await page.clock.install();
   await setup(page, { welcome: true });
-  const welcome = page.getByRole('complementary', { name: 'Salawat', exact: true });
+  await page.clock.runFor(700);
+  const welcome = page.getByRole('complementary', {
+    name: 'Salawat upon the Prophet',
+    exact: true,
+  });
   const close = welcome.getByRole('button', { name: 'Dismiss salawat' });
   await close.focus();
-  await page.clock.fastForward(7000);
+  await expect(close).toBeFocused();
+  await page.clock.runFor(7000);
   await expect(close).toBeFocused();
   await page.keyboard.press('Escape');
+  await page.clock.runFor(250);
   await expect(welcome).toHaveCount(0);
   await expect(page.locator('#main-content')).toBeFocused();
 });
 
-test('tapping a blank area dismisses Salawat without changing the page or scroll', async ({
+test('tapping a blank area dismisses the centred Salawat without changing page or scroll', async ({
   page,
 }) => {
   await page.clock.install();
   await setup(page, { welcome: true });
-  const welcome = page.getByRole('complementary', { name: 'Salawat', exact: true });
+  await page.clock.runFor(700);
+  const welcome = page.getByRole('complementary', {
+    name: 'Salawat upon the Prophet',
+    exact: true,
+  });
   await expect(welcome).toBeVisible();
   await page.mouse.click(2, 150);
+  await page.clock.runFor(250);
   await expect(welcome).toHaveCount(0);
   await expect(page).toHaveURL('/');
   expect(await page.evaluate(() => scrollY)).toBe(0);
@@ -475,6 +503,8 @@ for (const theme of ['light', 'dark']) {
       localStorage.setItem('jic-theme', mode);
       localStorage.setItem('jic_glass_enabled', 'true');
     }, theme);
+    // Keep daily reminder selection deterministic across CI dates.
+    await page.clock.setFixedTime(new Date('2026-12-14T12:00:00Z'));
     await setup(page);
     const reminder = page.locator('.jic-daily-reminder > button');
     for (const width of [320, 390]) {
@@ -487,7 +517,8 @@ for (const theme of ['light', 'dark']) {
           node.scrollWidth <= node.clientWidth,
       }));
       expect(style.height).toBeGreaterThanOrEqual(44);
-      expect(style.height).toBeLessThan(80);
+      // Authentic longer text may wrap to three lines at 320px; remain readable, not truncated.
+      expect(style.height).toBeLessThan(100);
       expect(Number(style.background.match(/[\d.]+/g)?.[3] ?? 1)).toBeLessThan(0.5);
       expect(style.fits).toBe(true);
     }
