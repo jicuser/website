@@ -306,12 +306,19 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
                 <p className="member-eyebrow">JIC Supporter · Membership proposal</p>
                 <h3 id="member-supporter-title">Help sustain your masjid</h3>
                 <p>
-                  Explore regular giving and support prayer, teaching and community programmes.
-                  Proposed supporter levels of £5, £10 and £20 per month are not active
-                  subscriptions until approved and configured by JIC.
+                  Support prayer, teaching and community programmes. The £5, £10 and £20
+                  monthly options are proposals; selecting one only opens the donation
+                  planner. It does not start a payment or assign VIP membership privileges.
                 </p>
+                <div className="member-supporter-tiers" aria-label="Proposed monthly giving amounts">
+                  {['5', '10', '20'].map((tier) => (
+                    <Link key={tier} to={`/donate?supporter=${tier}`}>
+                      £{tier}<small>/month</small>
+                    </Link>
+                  ))}
+                </div>
               </div>
-              <Link to="/donate">Explore giving</Link>
+              <Link to="/donate">Other ways to give</Link>
             </section>
           )}
           <section className="member-centre-section">
