@@ -109,19 +109,27 @@ test('a hidden fundraiser creation route removes only its CTA, keeping visible r
   assert.doesNotMatch(renderFeature({}, null, ['/donate']), /Donate to JIC/);
 });
 
-test('home wire map shares the saved hall footprint and architectural features without overstating accuracy', () => {
+test('home preserves the saved measured hall footprint and architectural features', () => {
   const html = renderFeature({
     layout: {
+      measured: true,
       frontRightChamferWidth: 2,
       frontRightChamferDepth: 1,
       pillars: [{ id: 'P-home', x: 4, z: 4, width: 0.4, depth: 0.4 }],
-      doors: [{ id: 'D-home', wall: 'front', offset: 2, width: 1.6, height: 2.1 }],
+      doors: [{ id: 'D-home', wall: 'front', offset: 2, width: 1.6, height: 2.1, leaves: 2 }],
     },
   });
   assert.match(html, /role="img" aria-label="Proposed prayer hall wire map"/);
   assert.match(html, /data-layout-pillar="P-home"/);
   assert.match(html, /data-layout-door="D-home"/);
   assert.match(html, /data-layout-footprint="true"/);
-  assert.match(html, /Concept layout · measurements to be confirmed/);
+  assert.doesNotMatch(html, /Concept layout|measurements to be confirmed/);
   assert.match(html, /href="\/fund-a-prayer-space"[^>]*>.*Explore prayer spaces/);
+});
+
+test('an unmeasured home uses the outline artwork without displaying an estimated layout notice', () => {
+  const html = renderFeature();
+  assert.match(html, /src="\/brand\/prayer-hall\/wireframe.svg"/);
+  assert.match(html, /alt="JIC prayer hall wireframe based on the ground-floor drawing"/);
+  assert.doesNotMatch(html, /Concept layout|data-layout-pillar/);
 });

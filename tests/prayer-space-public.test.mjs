@@ -220,7 +220,9 @@ test('saved page content and geometry are used together; old shared dimensions c
   assert.match(html, /data-detail-space="A-002"/);
   assert.match(html, /Measured layout/);
   const unchecked = renderPage({ layout: { width: 20, height: 2.9, measured: true } });
-  assert.match(unchecked, /Proposed layout/);
+  assert.match(unchecked, /The numbered giving map is a guide, not a measurement of the hall/);
+  assert.match(unchecked, /See the hall in 2D and 3D/);
+  assert.doesNotMatch(unchecked, /Proposed layout|Concept layout/);
   assert.doesNotMatch(unchecked, /Measured layout/);
 });
 

@@ -2357,3 +2357,45 @@ html[data-theme] .jic-public-route .ps-page input::placeholder {
   padding-inline: 10px;
   text-align: center;
 }
+
+.ps-hall-reference {
+  padding: 0 14px 12px;
+  color: #f4f8f1;
+}
+
+.ps-hall-reference > summary {
+  display: list-item;
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+  font-weight: 650;
+  color: inherit;
+}
+
+.ps-hall-reference > summary:focus-visible {
+  outline: 2px solid #e2bb71;
+  outline-offset: 2px;
+}
+
+.ps-hall-reference-views {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+}
+
+.ps-hall-reference-views figure {
+  margin: 0;
+}
+
+.ps-hall-reference-views img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: #f4f8f1;
+}
+
+.ps-hall-reference-views figcaption {
+  margin-top: 4px;
+  color: inherit;
+}
