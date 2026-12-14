@@ -624,7 +624,7 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
               access is managed separately by the centre.
             </p>
             <div className="member-actions">
-              <Link to="/admin/setup?mode=change">Change my password</Link>
+              <Link to="/admin/setup?mode=change">Change password</Link>
               <Link to="/privacy">Privacy information</Link>
               <Link to="/account/request?mode=access">Request additional access</Link>
               <Link to="/account/request">Account help</Link>
