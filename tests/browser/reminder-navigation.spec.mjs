@@ -232,7 +232,8 @@ test('Salawat appears centred over a blurred homepage then fades, once per sessi
     name: 'Salawat upon the Prophet',
     exact: true,
   });
-  await page.clock.runFor(700);
+  // Allow the 260ms entrance animation to finish after the 650ms delay.
+  await page.clock.runFor(1100);
   await expect(welcome).toBeVisible();
   await expect(overlay).toHaveCSS('position', 'fixed');
   // Backdrop intercepts a tap; clicking the obscured page must not navigate.
