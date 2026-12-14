@@ -14,6 +14,7 @@ import { AdminSaveProvider } from '@/context/AdminSaveContext';
 import { canViewAccountFeature, canViewAccountSection } from '@/features/access/accountExperience';
 import AccountSectionGate from '@/features/access/AccountSectionGate';
 import { FAJR_CLUB_NAME } from '@/features/fajr-club/model';
+const ConnectedCalendar = lazy(() => import('@/features/portal/ConnectedCalendar'));
 const LearningPortal = lazy(() => import('@/features/learning/LearningPortal'));
 const MemberForms = lazy(() => import('@/components/workspace/CustomFormsWorkspace'));
 const learningTabs = new Set(['learning', 'family', 'fees', 'manage', 'admissions']);
@@ -29,6 +30,7 @@ export default function CommunityPortalPage() {
   const learning = useLearningAccess(auth);
   const learningRequested = learningTabs.has(params.get('tab'));
   const formsRequested = params.get('tab') === 'forms';
+  const calendarRequested = params.get('tab') === 'calendar';
   const requestedHub = params.get('hub');
   const hubs = roleHubs(auth, {
     learningEnabled: learning.enabled,
@@ -65,6 +67,7 @@ export default function CommunityPortalPage() {
                 My JIC
               </Link>
             )}
+            <Link to="/portal?tab=calendar" aria-current={calendarRequested?'page':undefined}>Calendar</Link>
             {auth.isAdmin && <Link to="/admin">Website Admin</Link>}
             <Link to="/admin/setup?mode=change">Change password</Link>
           </nav>
@@ -141,6 +144,8 @@ export default function CommunityPortalPage() {
               Try again
             </button>
           </section>
+        ) : calendarRequested ? (
+          <Suspense fallback={<p role="status">Opening calendar…</p>}><ConnectedCalendar key={auth.user.id} auth={auth} learningEnabled={learning.enabled} tasksEnabled={WORKSPACE_ENABLED}/></Suspense>
         ) : showHubPanel ? null : !WORKSPACE_ENABLED ? (
           formsRequested ? (
             <Suspense fallback={<p role="status">Opening your forms and replies…</p>}>

@@ -173,21 +173,21 @@ export default function AccountRequestForm({
           <div className="account-request-fields">
             <label className="workspace-field">
               <span>Age group (optional)</span>
-              <select value={form.age_group} onChange={(event) => change('age_group', event.target.value)}>
+              <select aria-label="Age group (optional)" value={form.age_group} onChange={(event) => change('age_group', event.target.value)}>
                 <option value="">Not provided</option>
                 {REQUEST_AGE_GROUPS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
               </select>
             </label>
             <label className="workspace-field">
               <span>Gender (optional)</span>
-              <select value={form.gender} onChange={(event) => change('gender', event.target.value)}>
+              <select aria-label="Gender (optional)" value={form.gender} onChange={(event) => change('gender', event.target.value)}>
                 <option value="">Not provided</option>
                 {REQUEST_GENDERS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
               </select>
             </label>
             <label className="workspace-field">
               <span>Contact number (optional)</span>
-              <input type="tel" autoComplete="tel" maxLength={24} value={form.phone}
+              <input aria-label="Contact number (optional)" type="tel" autoComplete="tel" maxLength={24} value={form.phone}
                 onChange={(event) => change('phone', event.target.value)} />
             </label>
           </div>
