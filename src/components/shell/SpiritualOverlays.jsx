@@ -66,6 +66,16 @@ export default function SpiritualOverlays() {
 
   useEffect(() => {
     if (!visible) return undefined;
+    // Dismiss on any background tap without stealing the user's intended link.
+    const onPageTap = (event) => {
+      if (!note.current?.contains(event.target)) dismiss();
+    };
+    document.addEventListener('click', onPageTap, true);
+    return () => document.removeEventListener('click', onPageTap, true);
+  }, [visible, dismiss]);
+
+  useEffect(() => {
+    if (!visible) return undefined;
     const onKeyDown = (event) => {
       if (event.key === 'Escape' && !event.defaultPrevented) dismiss();
     };
