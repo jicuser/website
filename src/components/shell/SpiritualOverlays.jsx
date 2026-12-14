@@ -4,98 +4,116 @@ import { useLocation } from 'react-router-dom';
 import { useContent } from '@/context/ContentContext';
 
 const SESSION_KEY = 'jic-salawat-shown';
+const SALAWAT_DELAY_MS = 650;
 const SALAWAT_DURATION_MS = 5500;
+const SALAWAT_FADE_MS = 180;
 let shownInMemory = false;
 
+/**
+ * A brief, dismissible salawat moment on the homepage.
+ * This is not a blocking dialog: it never requests credentials or changes navigation.
+ */
 export default function SpiritualOverlays() {
   const { editMode } = useContent();
   const { search } = useLocation();
   const preview = new URLSearchParams(search).get('preview') === '1';
-  const [open, setOpen] = useState(() => {
+  const [eligible, setEligible] = useState(() => {
     try {
       return !shownInMemory && sessionStorage.getItem(SESSION_KEY) !== '1';
     } catch {
       return !shownInMemory;
     }
   });
-  const visible = open && !editMode && !preview;
-  const note = useRef(null);
+  const [appeared, setAppeared] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [focused, setFocused] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const note = useRef(null);
+  const visible = eligible && appeared && !editMode && !preview;
+
   const dismiss = useCallback(() => {
+    if (!visible || closing) return;
     if (note.current?.contains(document.activeElement))
       document.getElementById('main-content')?.focus({ preventScroll: true });
-    setOpen(false);
-  }, []);
+    setClosing(true);
+  }, [visible, closing]);
+
+  useEffect(() => {
+    if (!eligible || editMode || preview) return undefined;
+    const timer = window.setTimeout(() => setAppeared(true), SALAWAT_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [eligible, editMode, preview]);
+
   useEffect(() => {
     if (!visible) return;
     shownInMemory = true;
     try {
       sessionStorage.setItem(SESSION_KEY, '1');
     } catch {
-      // The in-memory marker still keeps this greeting to one visit.
+      // The in-memory marker still prevents repeat display in this visit.
     }
   }, [visible]);
 
   useEffect(() => {
-    if (!visible || focused || hovered) return undefined;
+    if (!visible || closing || focused || hovered) return undefined;
     const timer = window.setTimeout(dismiss, SALAWAT_DURATION_MS);
     return () => window.clearTimeout(timer);
-  }, [visible, focused, hovered, dismiss]);
+  }, [visible, closing, focused, hovered, dismiss]);
+
+  useEffect(() => {
+    if (!closing) return undefined;
+    const timer = window.setTimeout(() => setEligible(false), SALAWAT_FADE_MS);
+    return () => window.clearTimeout(timer);
+  }, [closing]);
+
+  // The translucent backdrop owns pointer taps: the first tap dismisses only,
+  // rather than accidentally activating a blurred button behind the greeting.
 
   useEffect(() => {
     if (!visible) return undefined;
-    // Observe the tap without taking it away from the link or control underneath.
-    const tap = (event) => {
-      if (!note.current?.contains(event.target)) dismiss();
-    };
-    const escape = (event) => {
+    const onKeyDown = (event) => {
       if (event.key === 'Escape' && !event.defaultPrevented) dismiss();
     };
-    const pointerMove = ({ pointerType, clientX, clientY }) => {
-      if (pointerType !== 'mouse' || !note.current) return;
-      const { left, top, right, bottom } = note.current.getBoundingClientRect();
-      setHovered(clientX >= left && clientX <= right && clientY >= top && clientY <= bottom);
-    };
-    const pointerLeave = () => setHovered(false);
-    document.addEventListener('click', tap, true);
-    document.addEventListener('keydown', escape);
-    document.addEventListener('pointermove', pointerMove);
-    document.documentElement.addEventListener('pointerleave', pointerLeave);
-    return () => {
-      document.removeEventListener('click', tap, true);
-      document.removeEventListener('keydown', escape);
-      document.removeEventListener('pointermove', pointerMove);
-      document.documentElement.removeEventListener('pointerleave', pointerLeave);
-    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
   }, [visible, dismiss]);
 
   if (!visible) return null;
   return (
-    <aside
-      ref={note}
-      className="jic-salawat-note"
-      aria-label="Salawat"
-      onFocus={() => setFocused(true)}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
-      }}
+    <div
+      className={`jic-salawat-overlay${closing ? ' is-closing' : ''}`}
+      onClick={dismiss}
+      role="presentation"
     >
-      <div>
-        <span className="jic-spiritual-kicker">Salawat</span>
+      <aside
+        ref={note}
+        className="jic-salawat-note"
+        aria-label="Salawat upon the Prophet"
+        aria-live="polite"
+        onFocus={() => setFocused(true)}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+        }}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+      >
+        <span className="jic-spiritual-kicker">A moment of salawat</span>
         <p className="jic-salawat-arabic" lang="ar" dir="rtl">
           صَلَّى اللّٰهُ عَلَى سَيِّدِنَا مُحَمَّدٍ
         </p>
-        <p className="jic-salawat-transliteration">Sallal-lahu ‘ala Sayyidina Muhammad</p>
-      </div>
-      <button
-        type="button"
-        className="jic-spiritual-dismiss"
-        aria-label="Dismiss salawat"
-        onClick={dismiss}
-      >
-        <X size={18} aria-hidden="true" />
-      </button>
-    </aside>
+        <p className="jic-salawat-transliteration">
+          Sallallahu ‘ala Sayyidina Muhammad ﷺ
+        </p>
+        <p className="jic-salawat-hint">Tap anywhere to continue</p>
+        <button
+          type="button"
+          className="jic-spiritual-dismiss"
+          aria-label="Dismiss salawat"
+          onClick={dismiss}
+        >
+          <X size={18} aria-hidden="true" />
+        </button>
+      </aside>
+    </div>
   );
 }

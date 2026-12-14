@@ -55,15 +55,10 @@ export default function CommunityPortalPage() {
             <Link to="/">Website</Link>
           </div>
         </header>
-        {auth.user && auth.profile?.is_active && (
-          <nav className="portal-workspace-switch" aria-label="Account area">
-            {!WORKSPACE_ENABLED && (
-              <Link to="/portal" aria-current={!learningRequested ? 'page' : undefined}>
-                My JIC
-              </Link>
-            )}
-            {auth.isAdmin && <Link to="/admin">Staff home</Link>}
-            <Link to="/admin/setup?mode=change">Change password</Link>
+        {auth.user && auth.profile?.is_active && WORKSPACE_ENABLED && (
+          <nav className="portal-workspace-switch" aria-label="Account settings">
+            <Link to="/portal">My JIC</Link>
+            <Link to="/admin/setup?mode=change">Account settings</Link>
           </nav>
         )}
         {error && <p role="alert">{error}</p>}

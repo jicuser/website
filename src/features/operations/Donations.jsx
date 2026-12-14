@@ -1,7 +1,7 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import PageMetadata from '@/components/shell/PageMetadata';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { ArrowRight, Copy, Check, Share2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
@@ -14,6 +14,7 @@ import { donationEnquiryPath, campaignDonationEnquiry } from '@/lib/donationEnqu
 import { useContent } from '@/context/ContentContext';
 import { isPageVisible } from '@/lib/pageVisibility';
 import '@/styles/donation-purpose.css';
+import { givingIntent } from './givingIntent';
 
 const campaignTopics = {
   community: 'community',
@@ -156,9 +157,17 @@ const publicLoader = async (signal) => {
   return data || [];
 };
 export default function DonationsPage() {
-  const [amount, setAmount] = useState('20');
-  const [frequency, setFrequency] = useState('once');
+  const { search } = useLocation();
+  const [amount, setAmount] = useState(() => givingIntent(search).amount);
+  const [frequency, setFrequency] = useState(() => givingIntent(search).frequency);
+  const supporter = givingIntent(search).supporter;
   const { getContent } = useContent();
+  // Re-opened via a different supporter link? Re-read the safe URL intent.
+  useEffect(() => {
+    const next = givingIntent(search);
+    setAmount(next.amount);
+    setFrequency(next.frequency);
+  }, [search]);
   return (
     <div className="ops-page ops-giving">
       <Helmet>
@@ -192,6 +201,13 @@ export default function DonationsPage() {
         <div className="ops-donation-planner">
           <h2>General donation</h2>
           <p>Select an amount, then transfer through your banking app.</p>
+          {supporter && (
+            <p className="ops-notice" role="note">
+              You selected a proposed JIC Supporter monthly amount. This only prepares
+              standing-order instructions; it is not an active paid membership.
+              No payment or additional account access is activated here.
+            </p>
+          )}
           <div className="ops-toggle" aria-label="Donation frequency">
             {[
               ['once', 'One off'],

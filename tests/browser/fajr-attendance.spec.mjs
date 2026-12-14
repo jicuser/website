@@ -211,3 +211,13 @@ test('staff opens a check-in screen without exposing the register inside it', as
   await expect(dialog).not.toContainText('Example child');
   expect(state.errors).toEqual([]);
 });
+
+test('typed morning code uses the same verified check-in as a QR scan', async ({page}) => {
+  const state = await attendanceFixture(page);
+  await page.goto('/fajr-club');
+  const attendance = page.locator('#fajr-attendance');
+  await attendance.getByRole('textbox', {name: 'Check-in code or QR link'}).fill(token.match(/.{8}/g).join(' '));
+  await attendance.getByRole('button', {name: 'Confirm check-in', exact: true}).click();
+  await expect(attendance.locator('.fajr-attendance-badge')).toHaveCount(1);
+  expect(state.submits[0]).toMatchObject({p_session: sessionId, p_subject: 'self', p_token: token});
+});

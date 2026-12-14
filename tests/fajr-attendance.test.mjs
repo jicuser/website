@@ -5,6 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 import {
   attendanceCsv,
   readFajrCheckin,
+  readFajrManualCode,
   readFajrPass,
   verifiedMornings,
 } from '../src/features/fajr-club/attendanceModel.js';
@@ -337,4 +338,18 @@ test('verified Fajr attendance enforces ownership, staff review, expiring codes 
     await assert.rejects(read(8), /access required/);
     await assert.rejects(submit(8, yesterdaySession), /access required/);
   });
+});
+
+test('manual Fajr code resolves only to an unambiguous open morning in the chosen season', () => {
+  const today = '2026-12-19';
+  const token = 'abcdef0123456789'.repeat(2);
+  const row = {id: id(1), season_id: 'winter', date: today, open: true};
+  const grouped = token.toUpperCase().match(/.{8}/g).join(' ');
+  assert.deepEqual(readFajrManualCode(grouped, [row], today, 'winter'), {session: id(1), token});
+  assert.equal(readFajrManualCode('123456', [row], today, 'winter'), null);
+  assert.equal(readFajrManualCode(token, [{...row, open: false}], today, 'winter'), null);
+  assert.equal(readFajrManualCode(token, [row], '2026-12-20', 'winter'), null);
+  assert.equal(readFajrManualCode(token, [row], today, 'other'), null);
+  assert.equal(readFajrManualCode(token, [row, {...row, id: id(2)}], today, 'winter'), null);
+  assert.equal(readFajrPass(grouped), token);
 });

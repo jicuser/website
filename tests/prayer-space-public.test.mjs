@@ -105,6 +105,16 @@ function renderPage(
       };
     }),
     './PrayerSpaceDialog': defaultModule(() => null),
+    // The public-page unit harness uses a small SVG test double for the
+    // shared home-page wireframe; browser tests exercise the real projection.
+    './PrayerSpaceHomeSection': {
+      HallWirePreview: ({ layout: hall }) =>
+        React.createElement('svg', {
+          'aria-label': 'Proposed prayer hall wire map',
+          'data-hero-layout-width': hall.width,
+          'data-hero-layout-slots': hall.slots.length,
+        }),
+    },
     './HallViewer': defaultModule(({ layout: hall, selectedId, statusById }) =>
       React.createElement('div', {
         'data-hall-width': hall.width,
@@ -162,6 +172,9 @@ const approvedConfig = { campaignSlug: campaign.slug, unitTargetPence: 75000 };
 
 test('public appeal is usable without displaying invented donations, design instructions or the reference photo', () => {
   const html = renderPage();
+  assert.match(html, /data-hero-layout-width=/);
+  assert.match(html, /data-hero-layout-slots=/);
+  assert.doesNotMatch(renderPage({}, null, { embedded: true }), /data-hero-layout-width=/);
   assert.match(html, /Donate to JIC/);
   assert.match(html, /data-centre-aisles="0"/);
   assert.doesNotMatch(

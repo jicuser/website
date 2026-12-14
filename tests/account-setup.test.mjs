@@ -47,3 +47,14 @@ test('malformed manual invitations stay distinct from an existing browser sessio
   ])
     assert.deepEqual(readSetupInvitation(hash), { present: true, token: '' });
 });
+
+test('provider redirect fallback accepts only the trusted JIC site and setup route', async () => {
+  const { isSetupProviderRedirect } = await import('../supabase/functions/manage-user/site-url.mjs');
+  const setup = accountSetupUrl();
+  for (const url of [setup, 'https://jicmasjid.org/', 'https://www.jicmasjid.org/', 'https://www.jicmasjid.org/admin/setup'])
+    assert.equal(isSetupProviderRedirect(url, setup), true, url);
+  for (const url of ['https://attacker.invalid/', 'https://jicmasjid.org.attacker.invalid/',
+    'https://jicmasjid.org/portal', 'https://jicmasjid.org/?next=evil',
+    'http://jicmasjid.org/', 'https://user@jicmasjid.org/', 'https://jicmasjid.org/#token'])
+    assert.equal(isSetupProviderRedirect(url, setup), false, url);
+});

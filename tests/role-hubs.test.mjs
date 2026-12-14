@@ -49,6 +49,7 @@ test('existing finance permission and hub visibility are independent', () => {
     'member',
     'staff',
     'volunteer',
+    'website_admin',
   ]);
   assert.deepEqual(ids(roleHubs(account({ ...options, features: { hubs: false } }))), ['member']);
   assert.deepEqual(ids(roleHubs(account({ features: { 'hubs.committee': true } }))), ['member']);
@@ -61,12 +62,17 @@ test('a role label is not access to a class; the verified link, release switch a
     'staff',
     'madrasah',
   ]);
-  assert.equal(roleHubs(teacher, { learningEnabled: true })[2].tools.length, 1);
+  const teacherTools = roleHubs(teacher, { learningEnabled: true })[2].tools;
+  assert.equal(teacherTools.some(({href}) => href === '/portal?tab=learning'), false);
+  assert.equal(teacherTools.some(({href}) => href === '/portal?tab=family'), false);
+  assert.equal(teacherTools.some(({href}) => href === '/account/request?mode=access'), true);
   const parent = account({ student_links: [{ student_id: 'linked-fixture' }] });
   assert.equal(
     roleHubs(parent, { learningEnabled: true })[1].tools[0].href,
     '/portal?tab=learning',
   );
+  assert.equal(roleHubs(parent, { learningEnabled: true })[1].tools.some(
+    ({href}) => href === '/portal?tab=family'), true);
   assert.deepEqual(ids(roleHubs(parent)), ['member']);
   assert.deepEqual(
     ids(

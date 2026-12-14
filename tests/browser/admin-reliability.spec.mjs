@@ -1118,7 +1118,12 @@ test('centre owner can move between staff home and their personal portal home', 
   await page.getByRole('button', { name: 'My account', exact: true }).click();
   await expect(page.getByRole('main', { name: 'My JIC member home', exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/portal\?workspace=personal$/);
-  await page.getByRole('link', { name: 'Staff home', exact: true }).click();
+  // Admin access is now one of the owner's authorised hubs.
+  await page
+    .getByRole('navigation', { name: 'Your hubs' })
+    .getByRole('link', { name: 'Website Admin', exact: true })
+    .click();
+  await page.getByRole('link', { name: /Administration overview/ }).click();
   await expect(page.locator('.admin-welcome')).toBeVisible();
   expect(evidence.writes).toEqual([]);
   expect(evidence.errors).toEqual([]);

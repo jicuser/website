@@ -42,6 +42,33 @@ export function validateQadaDraft(value) {
   }
   return next;
 }
+/**
+ * Estimate, never silently save, a full day of missed prayers for each calendar
+ * date in an inclusive period. Individual missed salahs must be corrected by
+ * the member before using the estimate as their private record.
+ */
+export function estimateQadaDates(startDate, endDate, includeWitr = false) {
+  const epochDay = (value) => {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+    const date = new Date(`${value}T00:00:00.000Z`);
+    if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value)
+      return null;
+    return Math.floor(date.getTime() / 86400000);
+  };
+  const start = epochDay(startDate);
+  const end = epochDay(endDate);
+  if (start === null || end === null)
+    throw new Error('Enter a valid start and end date.');
+  if (end < start)
+    throw new Error('The end date must be on or after the start date.');
+  const days = end - start + 1;
+  if (days > 100000)
+    throw new Error('Choose a shorter date range.');
+  return Object.fromEntries(
+    QADA_PRAYERS.map(([key]) => [key, key === 'witr' && !includeWitr ? 0 : days]),
+  );
+}
+
 export function memberStatus(status) {
   const labels = {
     new: 'Received',

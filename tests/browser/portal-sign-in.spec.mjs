@@ -151,10 +151,13 @@ for (const theme of ['light', 'dark']) {
     ).toBeVisible();
     await expect(page.getByRole('main', { name: 'My JIC member home', exact: true })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-    await expect(page.getByRole('link', { name: 'My JIC', exact: true })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    // The redesigned portal has one hub selector, not a duplicate My JIC tab.
+    await expect(
+      page.getByRole('navigation', { name: 'Your hubs' }).getByRole('link', {
+        name: 'Member Hub',
+        exact: true,
+      }),
+    ).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('link', { name: 'Staff home', exact: true })).toHaveCount(0);
     const navigation = page.getByRole('navigation', { name: 'Member area', exact: true });
     await expect(navigation.getByRole('button', { name: 'Today', exact: true })).toHaveAttribute(

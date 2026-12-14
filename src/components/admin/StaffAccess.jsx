@@ -35,6 +35,8 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
     initialView === 'requests' || (initialView === 'data' && isOwner) ? initialView : 'accounts',
   );
   const [selectedId, setSelectedId] = useState('');
+  const [focusRequestId, setFocusRequestId] = useState(null);
+  const [prepare, setPrepare] = useState({ display_name: '', email: '', confirmed: false });
   const [experienceState, setExperienceState] = useState({ dirty: false, busy: false });
   const personHeading = useRef(null);
   const [group, setGroup] = useState(() => accountGroup(initialGroup).id);
@@ -186,7 +188,9 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
             ? 'The account is already active. Approved access has been applied; no setup link is needed.'
             : result.created === true
               ? result.delivery === 'manual_link'
-                ? 'Account created. Use the private setup link below or open Needs setup.'
+                ? result.needs_setup
+                  ? 'Account created. A setup link could not be issued. Open Needs setup to retry for the same account.'
+                  : 'Account created. Use the private setup link below or open Needs setup.'
                 : result.invitation_sent === false
                   ? 'Account created. The invitation email could not be confirmed. Open Needs setup to prepare a link.'
                   : 'Account created. An invitation email was requested.'
@@ -207,7 +211,7 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
         result.recipient.email.trim().toLowerCase() === request.email.trim().toLowerCase();
       setApprovedAccount({
         id: verifiedRecipient && typeof result.account_id === 'string' ? result.account_id : null,
-        hasManualSetup: result.created === true && result.delivery === 'manual_link',
+        hasManualSetup: result.created === true && result.delivery === 'manual_link' && Boolean(result.setup_link),
       });
       return result;
     });
@@ -275,6 +279,7 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
     if (navigationBlocked) return;
     setSelectedId('');
     setApprovedAccount(null);
+    setFocusRequestId(null);
     setTab(next);
     setNotice(null);
   };
@@ -324,6 +329,14 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
             >
               {pendingLabel}
             </button>
+            <button
+              type="button"
+              className="admin-button primary"
+              disabled={navigationBlocked}
+              onClick={() => openWorkspace('create')}
+            >
+              Create account
+            </button>
             <details className="account-more-actions">
               <summary>More actions</summary>
               <div>
@@ -369,6 +382,51 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
             {approvedPerson ? 'Set account type and portal sections' : 'Open Accounts'}
           </button>
         </div>
+      )}
+      {tab === 'create' && (
+        <section className="account-person-workspace" aria-label="Prepare a new account">
+          <h3>Create an account</h3>
+          <p>Enter the person's details, then choose their access and create a private setup link.</p>
+          <form
+            className="workspace-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              run('prepare-account', async () => {
+                const result = await invoke({ action: 'prepare_access_request', ...prepare });
+                if (typeof result.request_id !== 'string')
+                  throw new Error('Open Pending requests to check whether the account was prepared.');
+                await loadRequests(Number.isSafeInteger(result.offset) ? result.offset : 0, 'pending');
+                setFocusRequestId(result.request_id);
+                setTab('requests');
+                setPrepare({ display_name: '', email: '', confirmed: false });
+                setNotice({ text: 'Request ready. Review their access and complete account setup.' });
+              });
+            }}
+          >
+            <fieldset disabled={working}>
+              <label className="workspace-field">
+                <span>Full name</span>
+                <input required minLength={2} maxLength={120} autoComplete="off"
+                  value={prepare.display_name}
+                  onChange={(event) => setPrepare((value) => ({ ...value, display_name: event.target.value }))} />
+              </label>
+              <label className="workspace-field">
+                <span>Email address</span>
+                <input required type="email" maxLength={254} autoComplete="off"
+                  value={prepare.email}
+                  onChange={(event) => setPrepare((value) => ({ ...value, email: event.target.value }))} />
+              </label>
+              <label className="workspace-check">
+                <input required type="checkbox" checked={prepare.confirmed}
+                  onChange={(event) => setPrepare((value) => ({ ...value, confirmed: event.target.checked }))} />
+                I have confirmed this person's identity and request for an account.
+              </label>
+              <button className="admin-button primary" type="submit" disabled={working || !prepare.confirmed}>
+                {busy === 'prepare-account' ? 'Preparing…' : 'Continue to access & setup'}
+              </button>
+            </fieldset>
+          </form>
+        </section>
       )}
       {tab === 'accounts' && !selectedRow && (
         <section className="account-directory" aria-label="Account directory">
@@ -651,6 +709,7 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
       {tab === 'requests' && (
         <AccountRequests
           key={`${profile?.id || 'unknown'}:${requestScope}`}
+          focusRequestId={focusRequestId}
           requests={requests}
           drafts={requestDrafts}
           setDrafts={setRequestDrafts}

@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
 import FeeLedger from '@/components/workspace/FeeLedger';
 import LearningResources from '@/components/workspace/LearningResources';
@@ -117,9 +117,11 @@ export default function FamilyDashboard({ data, auth, reload, failures = [] }) {
     );
   if (!student)
     return (
-      <p className="workspace-card">
-        No family records are linked to this account. Contact the centre if you need family access.
-      </p>
+      <section className="workspace-card">
+        <h2>Connect your family</h2>
+        <p>No family records are linked to this account. Request a verified family connection and the centre will check it before sharing any pupil information.</p>
+        <Link className="workspace-button" to="/account/request?mode=family">Request a family connection</Link>
+      </section>
     );
   const records = familyRecords(data, student.id, course?.id);
   const attendance = studentAttendance(data, student.id, course?.id);
@@ -144,6 +146,14 @@ export default function FamilyDashboard({ data, auth, reload, failures = [] }) {
   const relevantFailure = failures.some((name) => relevantTables.has(name));
   return (
     <section aria-label="My family">
+      <div className="workspace-header">
+        <div>
+          <p className="workspace-kicker">Parent &amp; pupil portal</p>
+          <h2>My family</h2>
+          <p className="workspace-meta">Choose a verified linked pupil, then open classes, attendance, progress or messages to the teaching team.</p>
+        </div>
+        <Link className="workspace-button" to="/account/request?mode=family">Request another family link</Link>
+      </div>
       <div className="portal-family-picker">
         {students.map((row) => (
           <button

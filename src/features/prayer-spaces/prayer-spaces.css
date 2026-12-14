@@ -2357,3 +2357,85 @@ html[data-theme] .jic-public-route .ps-page input::placeholder {
   padding-inline: 10px;
   text-align: center;
 }
+
+/* JIC 2.0 — make the full sponsored carpet-to-ceiling volume understandable
+   before a visitor reaches the detailed hall selector. Reuses the real layout
+   engine, never a separate fake map or fundraising dataset. */
+.ps-hero-visuals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  width: 100%;
+}
+.ps-wire-hero {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #345653;
+  border-radius: 14px;
+  background: #102d34;
+  color: #f7f0df;
+}
+.ps-wire-hero-art {
+  min-width: 0;
+  padding: 4px 12px 0;
+  background: radial-gradient(circle at 52% 20%, #23565b, #102d34 78%);
+}
+.ps-wire-hero-art .jic-home-hall-wire {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: 240px;
+}
+.ps-wire-hero figcaption {
+  display: grid;
+  gap: 5px;
+  padding: 0 16px 10px;
+  line-height: 1.45;
+}
+.ps-wire-hero figcaption strong {
+  font-size: clamp(1.02rem, 2vw, 1.15rem);
+  color: #f7edd7;
+  font-weight: 700;
+}
+.ps-wire-hero figcaption span {
+  color: #d6e4df;
+  font-size: 0.85rem;
+}
+.ps-wire-hero figcaption small {
+  color: #b8ceca;
+  font-size: 0.74rem;
+}
+.ps-wire-hero-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0 16px 14px;
+  padding: 10px 14px;
+  border: 1px solid #dfbc7d;
+  border-radius: 10px;
+  background: #e9c78b;
+  color: #132b32 !important;
+  font-weight: 700;
+  font-size: 0.88rem;
+  text-align: center;
+  text-decoration: none;
+}
+.ps-wire-hero-link:hover { background: #f5d59e; }
+.ps-wire-hero-link:focus-visible {
+  outline: 3px solid #f9f1df;
+  outline-offset: 2px;
+}
+.ps-hero-visuals .ps-hero-compact { width: 100%; }
+@media (max-width: 680px) {
+  .ps-hero-visuals { gap: 10px; }
+  .ps-wire-hero-art { padding-inline: 4px; }
+  .ps-wire-hero-art .jic-home-hall-wire { max-height: 200px; }
+  .ps-wire-hero figcaption { padding: 0 14px 10px; }
+  .ps-wire-hero-link { margin: 0 14px 14px; }
+}

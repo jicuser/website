@@ -300,6 +300,27 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
               </div>
             </section>
           )}
+          {subject === 'self' && isPageVisible(getContent, '/donate') && (
+            <section className="member-supporter-cta" aria-labelledby="member-supporter-title">
+              <div>
+                <p className="member-eyebrow">JIC Supporter · Membership proposal</p>
+                <h3 id="member-supporter-title">Help sustain your masjid</h3>
+                <p>
+                  Support prayer, teaching and community programmes. The £5, £10 and £20
+                  monthly options are proposals; selecting one only opens the donation
+                  planner. It does not start a payment or assign VIP membership privileges.
+                </p>
+                <div className="member-supporter-tiers" aria-label="Proposed monthly giving amounts">
+                  {['5', '10', '20'].map((tier) => (
+                    <Link key={tier} to={`/donate?supporter=${tier}`}>
+                      £{tier}<small>/month</small>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+              <Link to="/donate">Other ways to give</Link>
+            </section>
+          )}
           <section className="member-centre-section">
             <h3>At the centre</h3>
             <div className="member-centre-links">
@@ -582,7 +603,7 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
               <p>No family profiles are linked to this account yet.</p>
             )}
             <div className="member-actions">
-              <Link to="/account/request">Request or correct a family link</Link>
+              <Link to="/account/request?mode=family">Request or correct a family link</Link>
               {learningAvailable && canViewAccountSection(auth, 'learning') && (
                 <Link to="/portal?tab=family">Family learning records</Link>
               )}
@@ -603,8 +624,9 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
               access is managed separately by the centre.
             </p>
             <div className="member-actions">
-              <Link to="/admin/setup?mode=change">Change my password</Link>
+              <Link to="/admin/setup?mode=change">Change password</Link>
               <Link to="/privacy">Privacy information</Link>
+              <Link to="/account/request?mode=access">Request additional access</Link>
               <Link to="/account/request">Account help</Link>
             </div>
           </div>

@@ -1751,3 +1751,8 @@
     gap: clamp(24px, 5vw, 64px);
   }
 }
+
+/* Attendance is the primary club journey; breakfast remains a single information card. */
+.fajr-club-page .fajr-holiday-breakfast { grid-template-columns: minmax(0, 1fr); }
+.fajr-club-page .fajr-prize-intro { margin-bottom: 12px; }
+.fajr-club-page #fajr-attendance { scroll-margin-top: 96px; }

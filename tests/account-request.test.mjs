@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   accountRequestPayload,
   genericAccountRequestPayload,
+  accountIntakePayload,
   accountRequestPage,
 } from '../supabase/functions/_shared/account-request.mjs';
 
@@ -87,4 +88,23 @@ test('request pagination is bounded, deterministic and cannot accept SQL fragmen
     { limit: '25' },
   ])
     assert.throws(() => accountRequestPage(patch));
+});
+
+test('profile details and multiple associations are advisory and never confer authority', () => {
+  const result = accountIntakePayload({
+    ...basic, purpose: 'family', age_band: 'teen', gender: 'prefer_not',
+    associations: ['student', 'volunteer'], requested_features: ['family_updates', 'learning'],
+    requested_role: 'trustee', permissions: ['users'], is_owner: true,
+  });
+  assert.equal(result.requested_role, 'member');
+  assert.deepEqual(result.requested_features, ['family_updates', 'learning']);
+  assert.match(result.message, /family connection \(requires verification\)/);
+  assert.match(result.message, /13–17/);
+  assert.match(result.message, /Student, Volunteer/);
+  assert.equal(result.permissions, undefined);
+  assert.equal(result.is_owner, undefined);
+  assert.throws(() => accountIntakePayload({...basic, associations: ['owner']}));
+  assert.throws(() => accountIntakePayload({...basic, gender: 'invalid'}));
+  assert.throws(() => accountIntakePayload({...basic, age_band: 'invalid'}));
+  assert.throws(() => accountIntakePayload({...basic, requested_features: ['users']}));
 });

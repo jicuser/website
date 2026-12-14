@@ -6,7 +6,7 @@ import { canViewAccountFeature } from '@/features/access/accountExperience';
 import { supabase } from '@/lib/supabaseClient';
 import JicTopicIcon from '@/components/icons/JicTopicIcon';
 import { fajrDateLabel, londonFajrDate } from './model';
-import { attendanceError, readFajrCheckin, verifiedMornings } from './attendanceModel';
+import { attendanceError, readFajrCheckin, readFajrManualCode, verifiedMornings } from './attendanceModel';
 import FajrQr from './FajrQr';
 import FajrDialog from './FajrDialog';
 import './attendance.css';
@@ -37,9 +37,10 @@ export default function FajrAttendance({ subject: suppliedSubject }) {
     `${location.pathname}${location.search}`,
     window.location.origin,
   );
-  const checkin = incoming || readFajrCheckin(manualLink, window.location.origin);
   const today = londonFajrDate();
   const selectedSeason = data?.seasons.find((item) => item.id === season) || data?.seasons[0];
+  const checkin = incoming || readFajrCheckin(manualLink, window.location.origin) ||
+    readFajrManualCode(manualLink, data?.sessions, today, selectedSeason?.id);
   const mornings = verifiedMornings(data, selectedSeason?.id);
   const sessionIds = new Set(
     (data?.sessions || [])
@@ -129,7 +130,7 @@ export default function FajrAttendance({ subject: suppliedSubject }) {
           <JicTopicIcon topic="fajr" size={52} />
           <div>
             <h2 id="fajr-attendance-heading">Attendance badges</h2>
-            <p>Sign in to collect your badges.</p>
+            <p>Sign in once to collect your badges and check in by QR or code.</p>
           </div>
         </div>
         <Link
@@ -242,8 +243,25 @@ export default function FajrAttendance({ subject: suppliedSubject }) {
                 <div className="fajr-attendance-action">
                   <QrCode size={24} />
                   <h3>Check in at the masjid</h3>
-                  <p>Scan the morning’s QR code with your phone camera.</p>
-                  {checkin ? (
+                  <p>Scan the morning’s QR code with your phone camera, or enter the code displayed at the masjid.</p>
+                  {!incoming && (
+                    <label className="fajr-attendance-field">
+                      Check-in code or QR link
+                      <input
+                        type="text"
+                        value={manualLink}
+                        onChange={(event) => setManualLink(event.target.value)}
+                        placeholder="Enter code or paste link"
+                        maxLength={500}
+                        autoComplete="off"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        disabled={busy}
+                      />
+                      {manualLink && !checkin && <small>Enter the full current code for an open morning, or paste the complete QR link.</small>}
+                    </label>
+                  )}
+                  {checkin && (
                     <button
                       type="button"
                       className="fajr-button"
@@ -262,23 +280,6 @@ export default function FajrAttendance({ subject: suppliedSubject }) {
                     >
                       {busy ? 'Saving…' : 'Confirm check-in'} <Check size={17} />
                     </button>
-                  ) : (
-                    <details>
-                      <summary>Paste a check-in link</summary>
-                      <label className="fajr-attendance-field">
-                        Check-in link
-                        <input
-                          type="url"
-                          value={manualLink}
-                          onChange={(event) => setManualLink(event.target.value)}
-                          maxLength={500}
-                          autoComplete="off"
-                        />
-                      </label>
-                      {manualLink && !checkin && (
-                        <p>Paste the full link from the masjid’s QR code.</p>
-                      )}
-                    </details>
                   )}
                 </div>
                 <div className="fajr-attendance-action">

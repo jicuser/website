@@ -593,3 +593,160 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* JIC 2.0: qada estimate stays an editable draft until explicitly saved. */
+.member-qada-estimator {
+  margin: 16px 0 20px;
+}
+.member-qada-estimate-form {
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid var(--jic-border);
+  border-radius: 16px;
+  background: var(--jic-bg-secondary);
+}
+.member-qada-estimate-form p {
+  margin: 0 0 14px;
+  color: var(--member-muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.member-qada-estimate-form fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.member-qada-estimate-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.member-qada-estimate-dates label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.member-qada-estimate-dates input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--jic-border);
+  border-radius: 10px;
+  background: var(--jic-surface);
+  color: var(--jic-text);
+  color-scheme: light;
+}
+.dark .member-qada-estimate-dates input {
+  color-scheme: dark;
+}
+.member-qada-witr-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+.member-qada-witr-option input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+@media (max-width: 420px) {
+  .member-qada-estimate-dates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Supporter tiers are a proposal; giving remains the established public journey. */
+.member-supporter-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 24px 0;
+  padding: clamp(20px, 4vw, 32px);
+  border: 1px solid color-mix(in srgb, var(--jic-gold) 50%, transparent);
+  border-radius: 18px;
+  background: linear-gradient(125deg, #102b2e 0%, #1d5556 100%);
+  color: #f7f4ec;
+}
+.member-supporter-cta > div {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.member-supporter-cta .member-eyebrow {
+  margin: 0 0 8px;
+  color: #f1c886;
+}
+.member-supporter-cta h3 {
+  margin: 0 0 8px;
+  color: #f7f4ec;
+  font-family: var(--jic-display-font, Georgia, serif);
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  font-weight: 500;
+}
+.member-supporter-cta p:not(.member-eyebrow) {
+  max-width: 55ch;
+  margin: 0;
+  color: #e5eee9;
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+.member-supporter-cta > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  background: #eac58d;
+  color: #102b2e;
+  font-size: .91rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+.member-supporter-cta > a:focus-visible {
+  outline: 3px solid #f7f4ec;
+  outline-offset: 3px;
+}
+
+.member-supporter-tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.member-supporter-tiers a {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  min-width: 83px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #c3a16f;
+  border-radius: 11px;
+  background: rgb(255 255 255 / 7%);
+  color: #f7f4ec;
+  font-size: 1rem;
+  font-weight: 750;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.member-supporter-tiers a small {
+  color: #e6e7df;
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+.member-supporter-tiers a:hover {
+  background: rgb(233 199 139 / 18%);
+}
+.member-supporter-tiers a:focus-visible {
+  outline: 3px solid #f7f4ec;
+  outline-offset: 3px;
+}
