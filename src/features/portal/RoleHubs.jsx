@@ -30,7 +30,7 @@ export default function RoleHubs({ hubs, current, unavailable }) {
         <h2 id="portal-hubs-heading">Your hubs</h2>
         <p>Only the spaces available to your JIC account.</p>
       </div>
-      <nav className="portal-hubs-nav" aria-label="Switch JIC hub">
+      <nav className="portal-hubs-nav" aria-label="Your hubs">
         {hubs.map(({ id, title, preview }) => {
           const Icon = icons[id] || User;
           return (
