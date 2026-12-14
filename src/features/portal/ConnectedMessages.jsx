@@ -8,16 +8,17 @@ import './connected-services.css';
 
 export default function ConnectedMessages({auth}){
  const contacts=Array.isArray(auth.accountAccess?.links)?auth.accountAccess.links:[];
- const [selected,setSelected]=useState(''),[rows,setRows]=useState([]),[body,setBody]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(false),[revision,setRevision]=useState(0);
+ const [selected,setSelected]=useState(''),[record,setRecord]=useState(null),[body,setBody]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(false),[revision,setRevision]=useState(0);
  const contact=contacts.find(item=>item.id===selected);
  const id=contact?.id||'',attempt=useRef(null),lock=useRef(false),current=useRef(id);
+ const rows=record?.id===id?record.rows:[];
  current.current=id;
  useEffect(()=>{
-  setRows([]);setError('');setLoading(Boolean(id));if(!id)return;
+  setRecord(null);setError('');setLoading(Boolean(id));if(!id)return;
   const controller=new AbortController();
   supabase.rpc('read_connected_messages',{p_link:id}).abortSignal(controller.signal).then(({data,error})=>{
    if(controller.signal.aborted)return;
-   if(error||!Array.isArray(data))setError('Messages could not be loaded. Refresh to try again.');else setRows(data);
+   if(error||!Array.isArray(data))setError('Messages could not be loaded. Refresh to try again.');else setRecord({id,rows:data});
   }).catch(()=>{if(!controller.signal.aborted)setError('Messages could not be loaded.');}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
   return()=>controller.abort();
  },[id,revision]);

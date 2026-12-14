@@ -85,7 +85,7 @@ export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = fal
             '/get-involved/volunteer',
             'See public ways to help at JIC.',
           ),
-        ],
+        ].filter(Boolean),
       },
     committee &&
       available('committee') && {
