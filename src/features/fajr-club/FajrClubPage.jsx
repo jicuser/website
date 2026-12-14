@@ -403,11 +403,7 @@ function PublicFajrInvitation({ config, event, prayers, registrationUrl }) {
     ? prayers.monthlyPrayerTimes?.find((row) => row.d_date === firstDate)
     : null;
   const jamaah = displayTime(eventPrayer?.fajr_jamah);
-  const joinLabel = event?.registrationUrl
-    ? event.registrationLabel
-    : event
-      ? 'Joining enquiry'
-      : 'Register interest';
+  const joinLabel = event?.registrationUrl ? event.registrationLabel : 'View club & badges';
   return (
     <div className="fajr-club-page">
       <section className="fajr-public-invite" aria-labelledby="fajr-invite-heading">
@@ -506,8 +502,7 @@ export default function FajrClubPage() {
   const prayers = usePublicPrayerTimes();
   const times = nextFajrTimes(prayers.todaysTimes, prayers.tomorrowsTimes, prayers.currentDate);
   const event = visibleFajrEvent(config);
-  const supportUrl = config.supportUrl || '/forms/fajr-breakfast-support';
-  const registrationUrl = event?.registrationUrl || '/forms/fajr-club-registration';
+  const registrationUrl = event?.registrationUrl || '/fajr-club#fajr-attendance';
   const location = useLocation();
   const [showInvite, setShowInvite] = useState(
     new URLSearchParams(location.search).get('invite') === '1',
@@ -544,10 +539,11 @@ export default function FajrClubPage() {
             </span>
             <h1 id="fajr-title">{config.title}</h1>
             <span className="fajr-hero-translation">Men of Fajr</span>
+            <p className="fajr-prize-intro"><strong>Collect your Fajr attendance badges towards the Ramadan prize.</strong> Prize arrangements and qualifying mornings will be confirmed by the club team.</p>
             <p>{config.introduction}</p>
             <div className="fajr-hero-actions">
-              <a className="fajr-button fajr-button-gold" href={registrationUrl}>
-                Join us
+              <a className="fajr-button fajr-button-gold" href="#fajr-attendance">
+                Collect my badges
                 <ArrowRight size={17} aria-hidden="true" />
               </a>
               <button
@@ -604,6 +600,7 @@ export default function FajrClubPage() {
         <PageAtmosphere pagePath={FAJR_CLUB_PATH} />
       </section>
       <div className="fajr-page-body">
+        <FajrAttendance />
         <section
           className="fajr-section fajr-together fajr-holiday-mornings"
           aria-labelledby="fajr-holiday-title"
@@ -670,16 +667,15 @@ export default function FajrClubPage() {
                   {event.venue}
                 </p>
                 <p className="fajr-event-details">{event.details}</p>
-                <a
-                  className="fajr-button"
-                  href={registrationUrl}
-                  {...(registrationUrl.startsWith('https:')
-                    ? { target: '_blank', rel: 'noopener noreferrer' }
-                    : {})}
-                >
-                  {event.registrationUrl ? event.registrationLabel : 'Joining enquiry'}
-                  <ArrowRight size={17} aria-hidden="true" />
-                </a>
+                {event.registrationUrl && (
+                  <a className="fajr-button" href={registrationUrl}
+                    {...(registrationUrl.startsWith('https:')
+                      ? { target: '_blank', rel: 'noopener noreferrer' }
+                      : {})}>
+                    {event.registrationLabel}
+                    <ArrowRight size={17} aria-hidden="true" />
+                  </a>
+                )}
               </>
             ) : (
               <>
@@ -689,9 +685,7 @@ export default function FajrClubPage() {
                   The next {FAJR_CLUB_NAME} mornings will appear here once the dates are confirmed.
                 </p>
 
-                <Link className="fajr-button" to="/forms/fajr-club-registration">
-                  Register interest <ArrowRight size={17} aria-hidden="true" />
-                </Link>
+
               </>
             )}
           </div>
@@ -707,23 +701,7 @@ export default function FajrClubPage() {
             <h2 id="fajr-breakfast-title">Children’s breakfast</h2>
             <p>{config.breakfastText}</p>
           </div>
-          <div id="fajr-support" className="fajr-holiday-support">
-            <JicTopicIcon topic="giving" size={38} />
-            <h3>Support breakfast</h3>
-            <p>{config.supportText}</p>
-            <a
-              className="fajr-text-button"
-              href={supportUrl}
-              {...(supportUrl.startsWith('https:')
-                ? { target: '_blank', rel: 'noopener noreferrer' }
-                : {})}
-            >
-              Support breakfast
-              <ArrowRight size={17} aria-hidden="true" />
-            </a>
-          </div>
         </section>
-        <FajrAttendance />
       </div>
       {showInvite && <FajrInvitation onClose={() => setShowInvite(false)} />}
     </div>

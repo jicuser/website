@@ -48,11 +48,9 @@ for (const [layout, viewport] of [
       'Breakfast for the children after Fajr on club mornings.',
     );
     await expect(club).not.toContainText(/no (JIC )?account (is )?(needed|required)/i);
-    await expect(
-      club.locator('.fajr-hero').getByRole('link', {
-        name: /request.*account|sign in|my.*journey|my.*badges/i,
-      }),
-    ).toHaveCount(0);
+    await expect(club.locator('.fajr-hero')).toContainText('Collect your Fajr attendance badges towards the Ramadan prize.');
+    await expect(club.locator('.fajr-hero').getByRole('link', { name: 'Collect my badges' }))
+      .toHaveAttribute('href', '#fajr-attendance');
     const signIn = club.locator('#fajr-attendance').getByRole('link', {
       name: 'Sign in',
       exact: true,
@@ -69,8 +67,8 @@ for (const [layout, viewport] of [
       '/prayer-times',
     );
 
-    const join = club.getByRole('link', { name: 'Join us', exact: true });
-    await expect(join).toHaveAttribute('href', '/forms/fajr-club-registration');
+    const join = club.getByRole('link', { name: 'Collect my badges', exact: true });
+    await expect(join).toHaveAttribute('href', '#fajr-attendance');
     await expect(
       club.getByRole('heading', { name: 'Dates to be confirmed', exact: true }),
     ).toBeVisible();
@@ -78,19 +76,13 @@ for (const [layout, viewport] of [
       /2026|every morning|daily breakfast/i,
     );
 
-    const support = club.locator('#fajr-support');
-    await expect(support).toContainText(
-      'Donate towards breakfast, provide food or help on a club morning.',
-    );
-    await expect(
-      support.getByRole('link', { name: 'Support breakfast', exact: true }),
-    ).toHaveAttribute('href', '/forms/fajr-breakfast-support');
-    await expect(support.locator('a[href="/donate"]')).toHaveCount(0);
+    await expect(club.locator('#fajr-support')).toHaveCount(0);
+    await expect(club.locator('a[href="/forms/fajr-club-registration"]')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
       true,
     );
     await join.click();
-    await expect(page).toHaveURL('/forms/fajr-club-registration');
+    await expect(page).toHaveURL(/\/fajr-club#fajr-attendance$/);
     expect(state.errors).toEqual([]);
     expect(state.writes).toEqual([]);
   });
@@ -142,36 +134,17 @@ for (const [destination, href] of [
       'A simple breakfast for children after Fajr on the advertised club mornings.',
     );
 
-    const support = club.locator('#fajr-support');
-    await expect(support).toContainText(
-      'Small voluntary donations help us arrange the children’s breakfast.',
-    );
-    const supportLink = support.getByRole('link', {
-      name: 'Support breakfast',
-      exact: true,
-    });
-    await expect(supportLink).toHaveAttribute('href', href);
-    if (href.startsWith('https:')) {
-      await expect(supportLink).toHaveAttribute('target', '_blank');
-      await expect(supportLink).toHaveAttribute('rel', /noopener/);
-    }
+    await expect(club.locator('#fajr-support')).toHaveCount(0);
     expect(state.errors).toEqual([]);
     expect(state.writes).toEqual([]);
   });
 }
 
-test('an unsafe breakfast support link falls back to the breakfast enquiry', async ({ page }) => {
-  const { club, state } = await openClub(page, {
-    supportUrl: 'javascript:alert(document.domain)',
-  });
-  const support = club.locator('#fajr-support');
-  const contact = support.getByRole('link', {
-    name: 'Support breakfast',
-    exact: true,
-  });
-  await expect(contact).toHaveAttribute('href', '/forms/fajr-breakfast-support');
-  await contact.click();
-  await expect(page).toHaveURL('/forms/fajr-breakfast-support');
+test('breakfast stays informational without a separate support or enquiry hook', async ({ page }) => {
+  const { club, state } = await openClub(page, { supportUrl: 'javascript:alert(document.domain)' });
+  await expect(club.locator('#fajr-breakfast')).toBeVisible();
+  await expect(club.locator('#fajr-support')).toHaveCount(0);
+  await expect(club.locator('a[href="/forms/fajr-breakfast-support"]')).toHaveCount(0);
   expect(state.errors).toEqual([]);
   expect(state.writes).toEqual([]);
 });
@@ -247,9 +220,9 @@ test('the invitation never presents an expired date or personal-link query as th
   });
   await expect(invite).not.toContainText(/20 Dec 2026|23 Dec 2026|7:15 AM/);
   await expect(invite.getByText('Children’s breakfast on club mornings.', { exact: true })).toBeVisible();
-  await expect(invite.getByRole('link', { name: 'Register interest' })).toHaveAttribute(
+  await expect(invite.getByRole('link', { name: 'View club & badges' })).toHaveAttribute(
     'href',
-    '/forms/fajr-club-registration',
+    '/fajr-club#fajr-attendance',
   );
 
   await invite.getByRole('button', { name: 'Share invitation', exact: true }).click();
