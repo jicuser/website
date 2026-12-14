@@ -26,6 +26,8 @@ export default function SpiritualOverlays() {
   });
   const [appeared, setAppeared] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const note = useRef(null);
   const visible = eligible && appeared && !editMode && !preview;
 
@@ -53,10 +55,10 @@ export default function SpiritualOverlays() {
   }, [visible]);
 
   useEffect(() => {
-    if (!visible || closing) return undefined;
+    if (!visible || closing || focused || hovered) return undefined;
     const timer = window.setTimeout(dismiss, SALAWAT_DURATION_MS);
     return () => window.clearTimeout(timer);
-  }, [visible, closing, dismiss]);
+  }, [visible, closing, focused, hovered, dismiss]);
 
   useEffect(() => {
     if (!closing) return undefined;
@@ -95,6 +97,12 @@ export default function SpiritualOverlays() {
         className="jic-salawat-note"
         aria-label="Salawat upon the Prophet"
         aria-live="polite"
+        onFocus={() => setFocused(true)}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+        }}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
       >
         <span className="jic-spiritual-kicker">A moment of salawat</span>
         <p className="jic-salawat-arabic" lang="ar" dir="rtl">
