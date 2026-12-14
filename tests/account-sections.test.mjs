@@ -707,3 +707,33 @@ for (const order of ['before', 'after']) {
       );
   });
 }
+
+test('JIC 2.0 trustee and website admin switches are independently saved without changing actual roles', async (t) => {
+  const { db, as, rpc } = await database();
+  t.after(() => db.close());
+  await db.exec(await migration('20261213124000_account_hub_visibility.sql'));
+  await db.exec(await migration('20261214090000_jic2_independent_hub_visibility.sql'));
+  const before = await as(id(1), () => rpc('get_account_access', [id(10)]));
+  const features = { 'hubs.trustee': false, 'hubs.website_admin': false };
+  await as(id(1), () =>
+    rpc('save_account_access', [id(10), JSON.stringify(features), before.version]),
+  );
+  const after = await as(id(1), () => rpc('get_account_access', [id(10)]));
+  assert.deepEqual(after.features, features);
+  assert.equal(
+    await as(id(10), () => rpc('private.account_feature_enabled', ['hubs.trustee'])),
+    false,
+  );
+  assert.equal(
+    await as(id(10), () => rpc('private.account_feature_enabled', ['hubs.committee'])),
+    true,
+  );
+  const roles = await db.query('select staff_kinds, permissions from public.profiles where id=$1', [
+    id(10),
+  ]);
+  assert.deepEqual(roles.rows, [{ staff_kinds: ['treasurer'], permissions: ['finance'] }]);
+  await assert.rejects(
+    as(id(8), () => rpc('save_account_access', [id(10), '{}', after.version])),
+    /permission/i,
+  );
+});
