@@ -484,6 +484,12 @@ html[data-prayer-dock-hidden='true'] .jic-daily-reminder:not(:has(:focus-visible
   border-radius: 10px;
   color: var(--jic-text);
 }
+/* A long date and a two-line reminder can both wrap on narrow phones. */
+@media (max-width: 400px) {
+  .jic-daily-reminder > button {
+    padding-block: 3px;
+  }
+}
 .jic-daily-reminder > button > div {
   display: flex;
   flex-wrap: wrap;
