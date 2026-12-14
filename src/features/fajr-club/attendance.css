@@ -414,3 +414,9 @@
     flex-wrap: wrap;
   }
 }
+
+.fajr-manual-display-code { max-width: 100%; overflow-wrap: anywhere; }
+.fajr-manual-display-code summary { cursor: pointer; padding: 10px; }
+.fajr-manual-display-code code { font-size: clamp(14px, 3vw, 20px); letter-spacing: 0.04em; user-select: all; }
+.fajr-attendance-field { min-width: 0; }
+.fajr-attendance-field input { min-width: 0; width: 100%; }

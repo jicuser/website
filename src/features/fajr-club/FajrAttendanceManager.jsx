@@ -31,6 +31,7 @@ export default function FajrAttendanceManager() {
   const [passText, setPassText] = useState('');
   const [sessionChoice, setSessionChoice] = useState('');
   const [statusFilter, setStatusFilter] = useState('pending');
+  const [nameFilter, setNameFilter] = useState('');
   const activeSeason = data?.seasons.find((item) => item.id === season) || data?.seasons[0];
   const sessions = (data?.sessions || []).filter((item) => item.season_id === activeSeason?.id);
   const today = londonFajrDate();
@@ -39,7 +40,8 @@ export default function FajrAttendanceManager() {
     sessions.find((item) => item.date === today);
   const rows = (data?.attendance || []).filter((item) => item.season_id === activeSeason?.id);
   const filteredRows = rows.filter(
-    (item) => statusFilter === 'all' || item.status === statusFilter,
+    (item) => (statusFilter === 'all' || item.status === statusFilter) &&
+      String(item.display_name || '').toLocaleLowerCase('en-GB').includes(nameFilter.trim().toLocaleLowerCase('en-GB')),
   );
 
   const load = useCallback(async () => {
@@ -409,7 +411,7 @@ export default function FajrAttendanceManager() {
                             onChange={(event) => setPassText(event.target.value)}
                             autoComplete="off"
                             maxLength={500}
-                            placeholder="Scan or paste the member’s pass"
+                            placeholder="Scan or type the member’s pass"
                           />
                         </label>
                         <button
@@ -428,6 +430,12 @@ export default function FajrAttendanceManager() {
               </div>
               <div className="fajr-attendance-selectors">
                 <h3>Attendance register</h3>
+                <label>
+                  Find a name in this register
+                  <input type="search" value={nameFilter}
+                    onChange={(event) => setNameFilter(event.target.value)}
+                    placeholder="Member or pupil name" />
+                </label>
                 <label className="fajr-register-filter">
                   Show
                   <select
@@ -532,9 +540,16 @@ export default function FajrAttendanceManager() {
         >
           <JicTopicIconHeader />
           <h2 id="fajr-screen-title">Fajr check-in</h2>
-          <p>Scan with your phone camera.</p>
+          <p>Scan with your phone camera, or enter the current code in your Fajr attendance page.</p>
           {codeLive ? (
-            <FajrQr value={checkinUrl} label="Masjid Fajr check-in QR code" />
+            <>
+              <FajrQr value={checkinUrl} label="Masjid Fajr check-in QR code" />
+              <details className="fajr-manual-display-code">
+                <summary>Enter code instead</summary>
+                <code>{display.token.match(/.{1,8}/g).join(' ')}</code>
+                <p>Use all four groups. The code refreshes automatically.</p>
+              </details>
+            </>
           ) : (
             <p role="status">
               {Date.parse(display.closes_at) <= clock

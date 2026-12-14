@@ -13,7 +13,20 @@ export function readFajrCheckin(value, origin = 'https://jicmasjid.org') {
   }
 }
 
+// Manual codes use the same opaque rotating token as the QR flow.
+// Resolve a session only when exactly one eligible current morning is open.
+export function readFajrManualCode(value, sessions, today, seasonId) {
+  const token = typeof value === 'string' ? value.trim().toLowerCase().replace(/[\s-]/g, '') : '';
+  if (!TOKEN.test(token) || !seasonId || !Array.isArray(sessions)) return null;
+  const current = sessions.filter((item) => item.season_id === seasonId &&
+    item.date === today && item.open === true && UUID.test(item.id || ''));
+  return current.length === 1 ? { session: current[0].id, token } : null;
+}
+
 export function readFajrPass(value) {
+  value = typeof value === 'string' ? value.trim() : '';
+  const manual = value.toLowerCase().replace(/[\s-]/g, '');
+  if (TOKEN.test(manual)) return manual;
   if (TOKEN.test(value || '')) return value;
   try {
     const url = new URL(value, 'https://jicmasjid.org');
