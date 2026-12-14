@@ -88,3 +88,58 @@ export function accountRequestPage(input = {}) {
     throw new Error('Choose a valid request page.');
   return { offset, limit };
 }
+
+export const ACCOUNT_ASSOCIATIONS = [
+  ['member', 'Member'],
+  ['parent_guardian', 'Parent or guardian'],
+  ['student', 'Student'],
+  ['teacher', 'Teacher'],
+  ['staff', 'Staff'],
+  ['volunteer', 'Volunteer'],
+  ['committee', 'Committee member'],
+  ['trustee', 'Trustee'],
+];
+export const ACCOUNT_AGE_BANDS = [
+  ['child', 'Under 13'],
+  ['teen', '13–17'],
+  ['adult', '18 or older'],
+];
+export const ACCOUNT_GENDERS = [
+  ['male', 'Male'],
+  ['female', 'Female'],
+  ['prefer_not', 'Prefer not to say'],
+];
+
+/** Advisory information for staff review only. No profile, role or permission is granted.
+ * @param {Record<string, unknown>} input
+ */
+export function accountIntakePayload(input) {
+  const body = accountRequestPayload({
+    ...input, requested_role: 'member', requested_features: input.requested_features ?? [],
+  });
+  const purpose = input.purpose ?? 'new';
+  if (!['new', 'access', 'family'].includes(String(purpose)))
+    throw new Error('Choose a request type.');
+  const label = (value, options) => {
+    if (value == null || value === '') return '';
+    const match = options.find(([id]) => id === value);
+    if (!match) throw new Error('Choose an available profile option.');
+    return match[1];
+  };
+  const associations = input.associations ?? [];
+  if (!Array.isArray(associations) || associations.length > ACCOUNT_ASSOCIATIONS.length)
+    throw new Error('Choose your connections to JIC.');
+  const labels = [...new Set(associations)].map((id) => label(id, ACCOUNT_ASSOCIATIONS)).filter(Boolean);
+  const age = label(input.age_band, ACCOUNT_AGE_BANDS);
+  const gender = label(input.gender, ACCOUNT_GENDERS);
+  const message = [
+    purpose === 'access' ? 'Request: additional account access' : '',
+    purpose === 'family' ? 'Request: family connection (requires verification)' : '',
+    age ? 'Age group: ' + age : '',
+    gender ? 'Gender: ' + gender : '',
+    labels.length ? 'Connections to JIC (self-reported): ' + labels.join(', ') : '',
+    body.message,
+  ].filter(Boolean).join('\n');
+  if (message.length > 2000) throw new Error('Please shorten your note to fit within 2,000 characters.');
+  return { ...body, message };
+}

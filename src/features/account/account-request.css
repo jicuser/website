@@ -188,3 +188,17 @@
     background: hsl(var(--card));
   }
 }
+
+.account-request-form .account-intake-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin: 14px 0;
+  padding: 0;
+}
+.account-intake-choices legend { font-weight: 650; padding-block: 6px; }
+.account-intake-choices .workspace-check { min-width: 0; min-height: 44px; gap: 8px; }
+.account-request-form select { min-width: 0; width: 100%; }
+@media (max-width: 420px) {
+  .account-request-form .account-intake-choices { grid-template-columns: minmax(0, 1fr); }
+}

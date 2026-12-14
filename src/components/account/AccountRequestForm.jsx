@@ -3,13 +3,18 @@ import { Link } from 'react-router-dom';
 import { Check, KeyRound, ShieldCheck, UserPlus } from 'lucide-react';
 import HumanCheck from '@/components/HumanCheck';
 import { supabase } from '@/lib/supabaseClient';
-import { genericAccountRequestPayload } from '../../../supabase/functions/_shared/account-request.mjs';
+import {
+  accountIntakePayload, ACCOUNT_ASSOCIATIONS, ACCOUNT_AGE_BANDS,
+  ACCOUNT_GENDERS, ACCOUNT_REQUEST_FEATURES,
+} from '../../../supabase/functions/_shared/account-request.mjs';
 import '@/features/account/account-request.css';
 
 export default function AccountRequestForm({
   initialEmail = '',
   initialName = '',
   disabled = false,
+  existingAccount = false,
+  purpose = 'new',
   onBusyChange,
 }) {
   const protection = useRef(null);
@@ -18,6 +23,10 @@ export default function AccountRequestForm({
     display_name: initialName,
     email: initialEmail,
     message: '',
+    age_band: '',
+    gender: '',
+    associations: [],
+    requested_features: [],
     website: '',
     consent: false,
   });
@@ -25,13 +34,23 @@ export default function AccountRequestForm({
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
   const change = (name, value) => setForm((current) => ({ ...current, [name]: value }));
+  const toggle = (name, id) => setForm((current) => ({
+    ...current,
+    [name]: current[name].includes(id)
+      ? current[name].filter((value) => value !== id)
+      : [...current[name], id],
+  }));
   async function submit(event) {
     event.preventDefault();
     if (submitting.current || disabled) return;
     setError('');
     let body;
     try {
-      body = { ...genericAccountRequestPayload(form), security: protection.current.proof() };
+      body = {
+        ...accountIntakePayload({ ...form, purpose }),
+        ...(existingAccount ? { existing_account: true } : {}),
+        security: protection.current.proof(),
+      };
     } catch (failure) {
       setError(failure.message);
       return;
@@ -72,22 +91,23 @@ export default function AccountRequestForm({
         </span>
         <h3 id="account-request-receipt-title">Your request is with the JIC team</h3>
         <p>
-          An admin will review your request and choose your access. If approved, the team will
-          create your account and contact you with a secure setup link.
+          {existingAccount
+            ? 'The team will review your request and contact you. Your current access stays unchanged until an administrator approves any changes.'
+            : 'An admin will review your request and choose your access. If approved, the team will create your account and contact you with a secure setup link.'}
         </p>
         <p className="workspace-meta">
           If this email already has a pending request, it remains in the same review queue. Please
           do not submit another.
         </p>
         <Link className="workspace-button" to="/portal">
-          Back to sign in
+          {existingAccount ? 'Back to My JIC' : 'Back to sign in'}
         </Link>
       </section>
     );
   return (
     <form
       className="workspace-form account-request-form"
-      aria-label="Request a JIC account"
+      aria-label={existingAccount ? 'Request additional access' : 'Request a JIC account'}
       onSubmit={submit}
     >
       <ol className="account-request-steps" aria-label="How account requests work">
@@ -101,7 +121,7 @@ export default function AccountRequestForm({
         </li>
         <li>
           <KeyRound size={18} aria-hidden="true" />
-          <span>Account setup</span>
+          <span>{existingAccount ? 'Access decision' : 'Account setup'}</span>
         </li>
       </ol>
       <fieldset disabled={busy || disabled}>
@@ -128,21 +148,61 @@ export default function AccountRequestForm({
               required
               aria-describedby="member-request-email-guidance"
               value={form.email}
+              readOnly={existingAccount}
               onChange={(event) => change('email', event.target.value)}
             />
           </label>
         </div>
         <p id="member-request-email-guidance" className="workspace-meta">
-          Each member needs a separate sign-in email, which a parent or guardian can manage for a
-          child. Using an existing account’s email will not create another account.
+          {existingAccount
+            ? 'This request is for your signed-in account. A family link must be verified before information is shared.'
+            : 'Each member needs a separate sign-in email, which a parent or guardian can manage for a child. Using an existing account’s email will not create another account.'}
         </p>
-        <details className="account-request-options">
+        <details className="account-request-options" open={existingAccount || undefined}>
+          <summary>Your age, gender &amp; connection to JIC <span>Optional</span></summary>
+          <div className="account-request-fields">
+            <label className="workspace-field">
+              <span>Age group</span>
+              <select value={form.age_band} onChange={(event) => change('age_band', event.target.value)}>
+                <option value="">Choose if you wish</option>
+                {ACCOUNT_AGE_BANDS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            </label>
+            <label className="workspace-field">
+              <span>Gender</span>
+              <select value={form.gender} onChange={(event) => change('gender', event.target.value)}>
+                <option value="">Choose if you wish</option>
+                {ACCOUNT_GENDERS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            </label>
+          </div>
+          <fieldset className="account-intake-choices">
+            <legend>How are you connected to JIC?</legend>
+            {ACCOUNT_ASSOCIATIONS.map(([id, label]) => (
+              <label key={id} className="workspace-check">
+                <input type="checkbox" checked={form.associations.includes(id)} onChange={() => toggle('associations', id)} />
+                <span>{label}</span>
+              </label>
+            ))}
+          </fieldset>
+          <fieldset className="account-intake-choices">
+            <legend>What would you like access to?</legend>
+            {ACCOUNT_REQUEST_FEATURES.map(([id, label]) => (
+              <label key={id} className="workspace-check">
+                <input type="checkbox" checked={form.requested_features.includes(id)} onChange={() => toggle('requested_features', id)} />
+                <span>{label}</span>
+              </label>
+            ))}
+          </fieldset>
+          <p className="workspace-meta">These details are for review. Checking a box does not grant access.</p>
+        </details>
+        <details className="account-request-options" open={purpose === 'family' || undefined}>
           <summary>
-            Add a note <span>Optional</span>
+            {purpose === 'family' ? 'Family connection details' : 'Add a note'} <span>Optional</span>
           </summary>
           <label className="workspace-field">
             <span>
-              Anything else? <small>(optional)</small>
+              {purpose === 'family' ? 'Name and relationship of the person you want to link' : 'Anything else?'} <small>(optional)</small>
             </span>
             <textarea
               name="message"
@@ -176,7 +236,7 @@ export default function AccountRequestForm({
           </p>
         )}
         <button className="account-request-submit" type="submit" disabled={busy || disabled}>
-          {busy ? 'Sending request…' : 'Send account request'}
+          {busy ? 'Sending request…' : existingAccount ? 'Send access request' : 'Send account request'}
         </button>
       </fieldset>
       <p className="workspace-meta account-request-boundary">
