@@ -235,7 +235,8 @@ test('Salawat appears centred over a blurred homepage then fades, once per sessi
   await page.clock.runFor(700);
   await expect(welcome).toBeVisible();
   await expect(overlay).toHaveCSS('position', 'fixed');
-  await expect(overlay).toHaveCSS('pointer-events', 'none');
+  // Backdrop intercepts a tap; clicking the obscured page must not navigate.
+  await expect(overlay).toHaveCSS('pointer-events', 'auto');
   await expect(overlay).toHaveCSS('backdrop-filter', /blur\(/);
   const centred = await welcome.evaluate((node) => {
     const bounds = node.getBoundingClientRect();
