@@ -106,7 +106,11 @@ export function connectedAccountRequestPayload(input) {
     throw new Error('Choose valid connections to JIC.');
   const label = (catalogue, value) => catalogue.find(([id]) => id === value)?.[1] || '';
   const phone = input.phone == null ? '' : input.phone;
-  if (typeof phone !== 'string' || (phone.trim() && !/^[+0-9 ()-]{7,24}$/.test(phone.trim())))
+  if (typeof phone !== 'string' || (phone.trim() && (
+      !/^\+?[0-9 ()-]{7,24}$/.test(phone.trim()) ||
+      phone.replace(/\D/g, '').length < 7 ||
+      phone.replace(/\D/g, '').length > 15
+    )))
     throw new Error('Enter a valid contact number or leave it blank.');
   const age = input.age_group || '';
   const gender = input.gender || '';

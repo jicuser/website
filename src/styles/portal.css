@@ -531,15 +531,6 @@
   outline: 2px solid var(--jic-gold-strong, currentColor);
   outline-offset: 2px;
 }
-.connected-associations {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: 8px;
-  padding: 10px 0;
-}
-.connected-account-intake .account-request-form {
-  max-width: 44rem;
-}
 @media (prefers-reduced-motion: reduce) {
   .portal-hubs-nav { scroll-behavior: auto; }
 }

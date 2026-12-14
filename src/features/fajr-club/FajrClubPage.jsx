@@ -463,8 +463,11 @@ function PublicFajrInvitation({ config, event, prayers, registrationUrl }) {
               {joinLabel}
               <ArrowRight size={17} aria-hidden="true" />
             </a>
+            <Link className="fajr-button fajr-button-ghost" to="/donate?purpose=fajr-breakfast#give">
+              Donate towards breakfast
+            </Link>
             <button
-              className="fajr-button fajr-button-ghost"
+              className="fajr-text-button"
               type="button"
               onClick={() => setShowShare(true)}
             >

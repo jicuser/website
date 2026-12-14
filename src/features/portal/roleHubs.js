@@ -109,8 +109,8 @@ export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = fal
     (learning || accountInGroup(auth.profile, 'madrasah')) &&
       available('madrasah') && {
         id: 'madrasah',
-        title: 'Madrasah Hub',
-        description: 'Information for families and tools for authorised teachers.',
+        title: 'Learning Hub',
+        description: 'Courses, classes and family learning, including Madrasah where applicable.',
         tools: [
           learning && learningTool(teacher),
           tool(
