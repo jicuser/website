@@ -310,6 +310,17 @@ Deno.test('account request and approval handlers preserve the request-only bound
         }
       },
     );
+    await t.step('trusted site-root fallback yields a fixed first-party handoff', async () => {
+      reset();
+      const fallback = 'https://www.jicmasjid.org/';
+      const native = new URL(actionLink);
+      native.searchParams.set('redirect_to', fallback);
+      generatedOverride = { redirect_to: fallback, action_link: native.href };
+      const response = await approve({ delivery: 'manual_link' });
+      assert(response.status === 200, await response.clone().text());
+      const result = await response.json();
+      assert(result.setup_link === handoffLink && status === 'approved');
+    });
     await t.step('unrelated existing accounts never receive manual login links', async () => {
       reset();
       existing = true;

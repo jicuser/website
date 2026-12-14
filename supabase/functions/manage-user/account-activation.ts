@@ -1,6 +1,6 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.30.0';
 import { validateAccess, validateDelegation } from '../_shared/access.js';
-import { accountSetupUrl } from './site-url.mjs';
+import { accountSetupUrl, isSetupProviderRedirect } from './site-url.mjs';
 
 type Actor = {
   id: string;
@@ -112,7 +112,8 @@ function checkedSetupLink(
     typeof value !== 'string' ||
     value.length > 8192 ||
     properties?.verification_type !== 'invite' ||
-    properties?.redirect_to !== setupUrl
+    typeof properties?.redirect_to !== 'string' ||
+    !isSetupProviderRedirect(properties.redirect_to, setupUrl)
   )
     throw new Error('Account setup is not configured correctly. Check the setup redirect.');
   try {
@@ -126,7 +127,8 @@ function checkedSetupLink(
       url.password ||
       url.hash ||
       url.searchParams.get('type') !== 'invite' ||
-      url.searchParams.get('redirect_to') !== setupUrl ||
+      url.searchParams.get('redirect_to') !== properties.redirect_to ||
+      (properties.hashed_token != null && properties.hashed_token !== url.searchParams.get('token')) ||
       !/^[A-Za-z0-9_-]{16,2048}$/.test(url.searchParams.get('token') || '') ||
       ['type', 'redirect_to', 'token'].some((key) => url.searchParams.getAll(key).length !== 1) ||
       [...url.searchParams.keys()].some((key) => !['type', 'redirect_to', 'token'].includes(key))
@@ -144,6 +146,8 @@ function checkedSetupLink(
   }
 }
 
+class SetupDeliveryUnavailable extends Error {}
+
 async function generateSetupLink(db: SupabaseClient, request: Context, env: Environment) {
   if (!request.request_owned || !request.setup_eligible)
     throw new Error('A setup link is not available for this account.');
@@ -156,10 +160,10 @@ async function generateSetupLink(db: SupabaseClient, request: Context, env: Envi
       options: { redirectTo: setupUrl },
     });
   } catch {
-    throw new Error('The setup link could not be prepared. Refresh and try again.');
+    throw new SetupDeliveryUnavailable('The setup link could not be prepared. Refresh and try again.');
   }
   if (generated.error)
-    throw new Error('The setup link could not be prepared. Refresh and try again.');
+    throw new SetupDeliveryUnavailable('The setup link could not be prepared. Refresh and try again.');
   return checkedSetupLink(generated.data, request, setupUrl, env.supabaseUrl);
 }
 
@@ -240,8 +244,15 @@ export async function approveAccountRequest(
   let setupLink: string | undefined;
   let invitationSent = false;
   if (request.delivery === 'manual_link' && request.request_owned) {
-    if (request.setup_eligible) setupLink = await generateSetupLink(db, request, env);
-    else if (!request.already_activated)
+    if (request.setup_eligible) {
+      try {
+        setupLink = await generateSetupLink(db, request, env);
+      } catch (error) {
+        // Recover a provider outage without recreating the bound Auth account.
+        // A malformed identity, token or unsafe redirect still fails closed.
+        if (!(error instanceof SetupDeliveryUnavailable)) throw error;
+      }
+    } else if (!request.already_activated)
       throw new Error('A setup link is not available for this account.');
   } else if (request.delivery === 'email' && request.request_owned && request.setup_eligible) {
     // Native account creation has already bound this exact unconfirmed user. Mail

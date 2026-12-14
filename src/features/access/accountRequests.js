@@ -107,6 +107,7 @@ export function accountRequestLinkState(request, now = Date.now()) {
 export function privateAccountSetupResult(result, request) {
   if (result?.already_activated === true) return null;
   if (result?.created !== true || result?.delivery !== 'manual_link') return null;
+  if (result.needs_setup === true && !result.setup_link) return null;
   if (typeof result.setup_link !== 'string' || !result.setup_link)
     throw new Error('The setup link could not be displayed. Open Needs setup to try again.');
   const recipientEmail = String(result.recipient?.email || '')
