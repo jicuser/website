@@ -186,7 +186,9 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
             ? 'The account is already active. Approved access has been applied; no setup link is needed.'
             : result.created === true
               ? result.delivery === 'manual_link'
-                ? 'Account created. Use the private setup link below or open Needs setup.'
+                ? result.needs_setup === true
+                  ? 'Account approved. A setup link could not be issued. Open Needs setup to retry for the same account.'
+                  : 'Account created. Use the private setup link below or open Needs setup.'
                 : result.invitation_sent === false
                   ? 'Account created. The invitation email could not be confirmed. Open Needs setup to prepare a link.'
                   : 'Account created. An invitation email was requested.'
@@ -207,7 +209,10 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
         result.recipient.email.trim().toLowerCase() === request.email.trim().toLowerCase();
       setApprovedAccount({
         id: verifiedRecipient && typeof result.account_id === 'string' ? result.account_id : null,
-        hasManualSetup: result.created === true && result.delivery === 'manual_link',
+        hasManualSetup:
+          result.created === true &&
+          result.delivery === 'manual_link' &&
+          Boolean(result.setup_link),
       });
       return result;
     });

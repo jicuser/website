@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { passwordError, readSetupInvitation } from '../src/lib/accountSetup.js';
-import { accountSetupUrl } from '../supabase/functions/manage-user/site-url.mjs';
+import {
+  accountSetupUrl,
+  isSetupProviderRedirect,
+} from '../supabase/functions/manage-user/site-url.mjs';
 
 test('invitation and recovery destination is the JIC setup page', () => {
   assert.equal(accountSetupUrl(), 'https://jicmasjid.org/admin/setup');
@@ -46,4 +49,28 @@ test('malformed manual invitations stay distinct from an existing browser sessio
     `#invite_token=${'x'.repeat(2049)}`,
   ])
     assert.deepEqual(readSetupInvitation(hash), { present: true, token: '' });
+});
+
+test('provider redirect only accepts the configured first-party site and exact setup route', () => {
+  const setup = accountSetupUrl();
+  for (const url of [
+    setup,
+    'https://jicmasjid.org/',
+    'https://www.jicmasjid.org/',
+    'https://www.jicmasjid.org/admin/setup',
+  ])
+    assert.equal(isSetupProviderRedirect(url, setup), true, url);
+  for (const url of [
+    'https://outside.invalid/',
+    'https://jicmasjid.org.outside.invalid/',
+    'https://jicmasjid.org/portal',
+    'https://jicmasjid.org/?next=wrong',
+    'http://jicmasjid.org/',
+    'https://user@jicmasjid.org/',
+    'https://jicmasjid.org/#token',
+  ])
+    assert.equal(isSetupProviderRedirect(url, setup), false, url);
+  const authorisedPreview = accountSetupUrl('https://preview.example.org');
+  assert.equal(isSetupProviderRedirect('https://preview.example.org/', authorisedPreview), true);
+  assert.equal(isSetupProviderRedirect('https://jicmasjid.org/', authorisedPreview), false);
 });
