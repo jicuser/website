@@ -22,3 +22,23 @@ One My JIC sign-in per person. A hub helps people find tools; it does not grant 
 - Preserve the existing managed sign-in. Keep role permissions and programme scope separate from UI visibility; enforce both on all affected server reads and writes. Do not build bespoke encryption or widen the centre-wide account permission to make a service queue work.
 - Test with synthetic accounts across parent, pupil, teacher, Madrasah office and centre administrator. Test multiple roles, unrelated pupils, staff from another service, direct URLs, removal of access and duplicate or resumed requests. Verify role changes and family links are audited without recording setup tokens.
 - Add stronger administrator sign-in with available managed authentication controls, short and revocable privileged sessions, rate limits and an auditable recovery route. Review Cloudflare separately later; edge protection cannot replace application permissions. Do not change hosting settings or authentication configuration as part of the initial UI release.
+
+## Extend the same pattern across JIC
+
+Keep My JIC personal tools separate from service work. Show a single hub switcher with only the hubs the current person may open. People with several roles can switch without signing in again; their access does not bleed into another service. If the last-viewed hub is no longer available, return to Member Home.
+
+| Work area | Scope |
+| --- | --- |
+| Member Home | Own plans, replies, bookings and verified family links. Personal settings do not switch off an independently authorised work tool. |
+| Teacher | Assigned classes, attendance and progress. No unrelated classes, account queue or family directory. |
+| Parent / pupil | Parents see only verified linked pupils; pupils see their own timetable, work and progress where enabled. |
+| Volunteer | Own shifts, tasks and information for the activity they are assigned. Lead volunteers can coordinate their own team when explicitly delegated. |
+| Hall bookings | Hall requests, availability and assigned bookings. No unrelated forms, funeral records or finance administration. |
+| Funeral service | Own restricted case queue and only the information the team needs. Do not surface case details in any general bookings dashboard or notifications. |
+| Committee / Trustees | Governance documents and actions appropriate to the role; no automatic access to children's, family or booking records. |
+| Website team | Publishing and displays when granted, not account approvals, internal cases or family records. |
+| Account administrator | Assign approved access within their own delegation. Owner preview must use synthetic examples, not another person's live data or sign-in. |
+
+### Whole-site review
+
+Use the existing [page design map](jic-design-map.md) as the route inventory. For each public, account, admin and display template, check the primary action on a narrow phone, what happens when there is no data, how a visitor goes back, and how permissions are enforced at the destination. Prioritise Friday prayer times, class enrolment, requests and family links, public service bookings, Fajr check-in and prayer-space giving. Verify sharing and guest read access without sending test messages, making live bookings or taking payments. Preserve current access until the replacement flow passes staging checks with synthetic accounts.
