@@ -46,6 +46,8 @@ export function HallWirePreview({ layout }) {
         ? [layout.width, y, distance]
         : [distance, y, wall === 'front' ? 0 : layout.depth];
   const example = layout.slots[Math.floor(layout.slots.length / 2)];
+  const exampleFloor = example ? rectanglePoints(example, 0.04) : [];
+  const exampleRoof = example ? rectanglePoints(example, layout.height) : [];
   return (
     <svg
       className="jic-home-hall-wire"
@@ -118,7 +120,14 @@ export function HallWirePreview({ layout }) {
         />
       ))}
       {example && (
-        <path className="jic-hall-wire-example" d={path(rectanglePoints(example, 0.04), true)} />
+        <g aria-hidden="true">
+          <path className="jic-hall-wire-example" d={path(exampleFloor, true)} />
+          <path className="jic-hall-wire-example-roof" d={path(exampleRoof, true)} />
+          <path
+            className="jic-hall-wire-example-volume"
+            d={exampleFloor.map((corner, index) => path([corner, exampleRoof[index]])).join(' ')}
+          />
+        </g>
       )}
     </svg>
   );
