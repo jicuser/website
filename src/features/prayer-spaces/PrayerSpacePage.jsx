@@ -24,6 +24,7 @@ import {
 } from './giving';
 import PrayerSpaceDialog from './PrayerSpaceDialog';
 import HallViewer from './HallViewer';
+import { HallWirePreview } from './PrayerSpaceHomeSection';
 import SpaceDetail from './SpaceDetail';
 import './prayer-spaces.css';
 
@@ -352,6 +353,27 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
               <PageAtmosphere pagePath="/fund-a-prayer-space" />
             </header>
 
+            <div className="ps-hero-visuals">
+              <figure className="ps-wire-hero">
+                <div className="ps-wire-hero-art">
+                  <HallWirePreview layout={layout} />
+                </div>
+                <figcaption>
+                  <strong>Carpet to ceiling — a complete prayer space.</strong>
+                  <span>
+                    Each highlighted space represents a contribution towards the shared hall,
+                    not an individually reserved place to pray.
+                  </span>
+                  <small>
+                    {layout.measured
+                      ? 'Saved hall measurements'
+                      : 'Concept layout · measurements to be confirmed'}
+                  </small>
+                </figcaption>
+                <a href="#explore-spaces" className="ps-wire-hero-link">
+                  Explore individual spaces
+                </a>
+              </figure>
             <section className="ps-hero ps-hero-compact" aria-label="Our prayer hall">
               <div className="ps-photo-topline">
                 <span>
@@ -405,6 +427,7 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
                 </div>
               )}
             </section>
+            </div>
           </div>
         </>
       )}
