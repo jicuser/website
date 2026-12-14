@@ -138,9 +138,26 @@ export default function FajrAttendance({ subject: suppliedSubject }) {
         >
           Sign in <Ticket size={18} />
         </Link>
+        <Link className="fajr-text-button" to="/portal?mode=create&next=%2Ffajr-club%23fajr-attendance">
+          Request an account
+        </Link>
       </section>
     );
-  if (!allowed) return null;
+  if (!allowed)
+    return (
+      <section
+        className="fajr-attendance fajr-section"
+        id="fajr-attendance"
+        aria-label="Attendance badges"
+      >
+        <h2>Attendance badges</h2>
+        <p>
+          {auth.loading || auth.accountAccess?.loading
+            ? 'Checking your access…'
+            : 'Attendance is unavailable for this account. Ask the JIC team to review your access.'}
+        </p>
+      </section>
+    );
 
   const passValid = pass && Date.parse(pass.expires_at) > now;
   const passLink = passValid

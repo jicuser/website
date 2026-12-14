@@ -231,29 +231,6 @@ export default function FajrClubManager() {
                     onChange={(event) => changeEvent('details', event.target.value)}
                   />
                 </Field>
-                <details className="fajr-manager-disclosure">
-                  <summary>Optional details link</summary>
-                  <div className="fajr-manager-section-fields">
-                    <Field
-                      label="Session details link (optional)"
-                      hint="Use a website path or a secure https:// address."
-                    >
-                      <input
-                        value={draft.event.registrationUrl}
-                        maxLength={1000}
-                        placeholder="/contact"
-                        onChange={(event) => changeEvent('registrationUrl', event.target.value)}
-                      />
-                    </Field>
-                    <Field label="Link button text">
-                      <input
-                        value={draft.event.registrationLabel}
-                        maxLength={60}
-                        onChange={(event) => changeEvent('registrationLabel', event.target.value)}
-                      />
-                    </Field>
-                  </div>
-                </details>
               </div>
             )}
           </section>
@@ -270,25 +247,23 @@ export default function FajrClubManager() {
                 onChange={(event) => change('breakfastText', event.target.value)}
               />
             </Field>
-            <Field label="Donation message">
-              <textarea
-                value={draft.supportText}
-                rows={3}
-                maxLength={500}
-                onChange={(event) => change('supportText', event.target.value)}
-              />
-            </Field>
             <Field
-              label="Breakfast support link (optional)"
-              hint="Add an approved link for breakfast donations. Leave blank to direct people to the JIC contact page."
+              label="Approved breakfast payment reference"
+              hint="Confirm this reference with the treasurer. Leave blank until approved."
             >
               <input
-                value={draft.supportUrl}
-                maxLength={1000}
-                placeholder="https://"
-                onChange={(event) => change('supportUrl', event.target.value)}
+                value={draft.breakfastReference}
+                maxLength={18}
+                onChange={(event) => change('breakfastReference', event.target.value)}
               />
             </Field>
+            <p className="fajr-manager-help">
+              Joining opens My JIC attendance. Donations use the approved breakfast reference,
+              not a registration or enquiry form.
+            </p>
+            <Link className="ops-secondary" to="/donate?purpose=fajr-breakfast#give">
+              View breakfast donations
+            </Link>
           </section>
           <details className="fajr-manager-section fajr-manager-disclosure">
             <summary>Page wording</summary>

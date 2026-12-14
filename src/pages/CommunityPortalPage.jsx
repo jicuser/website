@@ -3,7 +3,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import JicTopicIcon from '@/components/icons/JicTopicIcon';
 import JamatiaLogo from '@/components/shell/JamatiaLogo';
 import { useAuth } from '@/context/AuthContext';
-import { portalDestination } from '@/lib/portalDestination';
+import { adminReturnDestination, portalDestination } from '@/lib/portalDestination';
 import PortalSignIn from '@/features/portal/PortalSignIn';
 import PortalWorkspace from '@/features/portal/PortalWorkspace';
 import RoleHubs from '@/features/portal/RoleHubs';
@@ -37,6 +37,9 @@ export default function CommunityPortalPage() {
   const currentHub = hubs.find(({ id }) => id === requestedHub);
   const showHubPanel = currentHub && currentHub.id !== 'member';
   const next = portalDestination(params.get('next'));
+  const adminNext = adminReturnDestination(params.get('adminNext'));
+  if (!auth.loading && auth.user && auth.profile?.is_active && auth.isAdmin && adminNext)
+    return <Navigate to={adminNext} replace />;
   if (!auth.loading && auth.user && auth.profile?.is_active && next)
     return <Navigate to={next} replace />;
   const signOut = () =>
@@ -67,6 +70,9 @@ export default function CommunityPortalPage() {
           </nav>
         )}
         {error && <p role="alert">{error}</p>}
+        {!auth.loading && auth.user && auth.profile?.is_active && adminNext && !auth.isAdmin && (
+          <p role="status">This account does not have administration access. Your personal hubs are available below.</p>
+        )}
         <RoleHubs
           hubs={hubs}
           current={currentHub || (!params.has('tab') ? hubs[0] : undefined)}

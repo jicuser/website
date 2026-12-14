@@ -141,7 +141,7 @@ test('giving hub separates general, breakfast, project and Ramadan workflows and
   const purpose = page.getByRole('navigation', { name: 'Choose a donation purpose', exact: true });
   for (const href of [
     '/fund-a-prayer-space',
-    '/forms/fajr-breakfast-support',
+    '/donate?purpose=fajr-breakfast#give',
     '/ramadan',
     '/projects',
   ])

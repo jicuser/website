@@ -73,6 +73,7 @@ test('owner home opens with six grouped choices and one closed review queue', ()
     assert.match(html, new RegExp(`aria-label="${name}"`));
   assert.match(html, /<details class="admin-review-queue">/);
   assert.match(html, /Find an admin task/);
+  assert.match(html, /My JIC · Your hubs/);
   assert.doesNotMatch(
     html,
     /admin-management-shortcuts|admin-common-tasks|admin-work-summary|Accounts and bookings|Staff.*Volunteers.*Committee/,

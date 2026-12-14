@@ -15,8 +15,9 @@ export const DEFAULT_FAJR_CLUB = {
   communityText: 'Fajr at the masjid, followed by breakfast for the children.',
   familyNote: 'A parent or guardian stays with each child throughout the morning.',
   breakfastText: 'Breakfast for the children after Fajr on club mornings.',
-  supportText: 'Donate towards breakfast, provide food or help on a club morning.',
+  supportText: 'Donate towards breakfast for the children.',
   supportUrl: '',
+  breakfastReference: '',
   defaultGoal: 7,
   showJourney: true,
   showLearning: true,
@@ -63,6 +64,12 @@ export function fajrLink(value) {
   }
 }
 
+/** Payment references are configured by JIC; never infer a payment destination. */
+export function fajrBreakfastReference(value) {
+  const reference = typeof value === 'string' ? value.trim() : '';
+  return /^[A-Za-z0-9][A-Za-z0-9 -]{0,17}$/.test(reference) ? reference : '';
+}
+
 export function readFajrClubConfig(value) {
   let raw = value;
   try {
@@ -89,6 +96,7 @@ export function readFajrClubConfig(value) {
       'A simple breakfast for children after Fajr, on the advertised club mornings.',
     ],
     supportText: [
+      'Donate towards breakfast, provide food or help on a club morning.',
       'A small, voluntary donation, some food or a little of your time can help provide breakfast for the children. The team will agree arrangements with you.',
     ],
   };
@@ -105,6 +113,7 @@ export function readFajrClubConfig(value) {
     breakfastText: copy('breakfastText', 500),
     supportText: copy('supportText', 500),
     supportUrl: fajrLink(source.supportUrl),
+    breakfastReference: fajrBreakfastReference(source.breakfastReference),
     defaultGoal: source.defaultGoal === 14 ? 14 : 7,
     showJourney: source.showJourney !== false,
     showLearning: source.showLearning !== false,
@@ -139,6 +148,8 @@ export function validateFajrClubConfig(value) {
         `Complete ${key.replace(/([A-Z])/g, ' $1').toLowerCase()} using up to ${max} characters.`,
       );
   }
+  if (value.breakfastReference && !fajrBreakfastReference(value.breakfastReference))
+    throw new Error('Enter an approved breakfast reference of up to 18 letters, numbers, spaces or hyphens.');
   if (value.supportUrl && !fajrLink(value.supportUrl))
     throw new Error(
       'Use a secure https:// breakfast support link or a website path beginning with /.',

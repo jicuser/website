@@ -111,6 +111,11 @@ export default function AdminOverview({ onChoose, icons, sections = ADMIN_SECTIO
         <div>
           <h1>Staff home</h1>
           {auth.profile?.display_name && <p>{auth.profile.display_name}</p>}
+          {auth.profile?.is_active && (
+            <a className="admin-hub-link" href="/portal">
+              My JIC · Your hubs <ChevronRight size={16} aria-hidden="true" />
+            </a>
+          )}
         </div>
         {!focused && (
           <label className="admin-tool-search">
