@@ -54,7 +54,7 @@ export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = fal
         title: 'Staff Hub',
         description: 'Your assigned work and authorised office or teaching tools.',
         tools: [
-          teacher && learning && learningTool(true),
+          teacher && learningEnabled && learningTool(true),
           admin(auth, 'forms') &&
             tool('Forms inbox', '/admin?section=forms', 'Review public enquiries and responses.'),
           admin(auth, 'events') &&
