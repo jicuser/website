@@ -191,3 +191,6 @@
   outline: 3px solid var(--jic-gold-strong);
   outline-offset: 2px;
 }
+
+.admin-home-simple .admin-area-heading + .admin-hub-link { margin-bottom: 12px; }
+.admin-home-simple .admin-area-tiles .admin-tool-tile { min-width: 0; }

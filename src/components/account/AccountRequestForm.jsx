@@ -3,7 +3,12 @@ import { Link } from 'react-router-dom';
 import { Check, KeyRound, ShieldCheck, UserPlus } from 'lucide-react';
 import HumanCheck from '@/components/HumanCheck';
 import { supabase } from '@/lib/supabaseClient';
-import { genericAccountRequestPayload } from '../../../supabase/functions/_shared/account-request.mjs';
+import {
+  connectedAccountRequestPayload,
+  REQUEST_ASSOCIATIONS,
+  REQUEST_AGE_GROUPS,
+  REQUEST_GENDERS,
+} from '../../../supabase/functions/_shared/account-request.mjs';
 import '@/features/account/account-request.css';
 
 export default function AccountRequestForm({
@@ -11,6 +16,8 @@ export default function AccountRequestForm({
   initialName = '',
   disabled = false,
   onBusyChange,
+  staffIntake = false,
+  onComplete,
 }) {
   const protection = useRef(null);
   const submitting = useRef(false);
@@ -18,6 +25,10 @@ export default function AccountRequestForm({
     display_name: initialName,
     email: initialEmail,
     message: '',
+    associations: [],
+    phone: '',
+    age_group: '',
+    gender: '',
     website: '',
     consent: false,
   });
@@ -31,7 +42,10 @@ export default function AccountRequestForm({
     setError('');
     let body;
     try {
-      body = { ...genericAccountRequestPayload(form), security: protection.current.proof() };
+      const payload = connectedAccountRequestPayload(form);
+      body = staffIntake
+        ? { action: 'create_access_request', request: payload }
+        : { ...payload, security: protection.current.proof() };
     } catch (failure) {
       setError(failure.message);
       return;
@@ -40,9 +54,10 @@ export default function AccountRequestForm({
     setBusy(true);
     onBusyChange?.(true);
     try {
-      const { data, error: invokeError } = await supabase.functions.invoke('request-access', {
-        body,
-      });
+      const { data, error: invokeError } = await supabase.functions.invoke(
+        staffIntake ? 'manage-user' : 'request-access',
+        { body },
+      );
       if (invokeError || !data?.ok) {
         throw new Error(
           invokeError?.context?.status === 429
@@ -55,7 +70,7 @@ export default function AccountRequestForm({
       setError(failure.message || 'Your request could not be saved. Please try again.');
     } finally {
       submitting.current = false;
-      protection.current?.reset();
+      if (!staffIntake) protection.current?.reset();
       setBusy(false);
       onBusyChange?.(false);
     }
@@ -70,24 +85,29 @@ export default function AccountRequestForm({
         <span className="account-request-receipt-mark">
           <Check aria-hidden="true" size={28} />
         </span>
-        <h3 id="account-request-receipt-title">Your request is with the JIC team</h3>
+        <h3 id="account-request-receipt-title">
+          {staffIntake ? 'Person added to account requests' : 'Your request is with the JIC team'}
+        </h3>
         <p>
-          An admin will review your request and choose your access. If approved, the team will
-          create your account and contact you with a secure setup link.
+          {staffIntake
+            ? 'Open Pending requests to approve the account, assign access and prepare its private setup link.'
+            : 'An admin will review your request and choose your access. If approved, the team will create your account and contact you with a secure setup link.'}
         </p>
         <p className="workspace-meta">
           If this email already has a pending request, it remains in the same review queue. Please
           do not submit another.
         </p>
-        <Link className="workspace-button" to="/portal">
-          Back to sign in
-        </Link>
+        {staffIntake ? (
+          <button type="button" className="workspace-button" onClick={onComplete}>Review pending requests</button>
+        ) : (
+          <Link className="workspace-button" to="/portal">Back to sign in</Link>
+        )}
       </section>
     );
   return (
     <form
       className="workspace-form account-request-form"
-      aria-label="Request a JIC account"
+      aria-label={staffIntake ? 'Add a person' : 'Request a JIC account'}
       onSubmit={submit}
     >
       <ol className="account-request-steps" aria-label="How account requests work">
@@ -137,6 +157,43 @@ export default function AccountRequestForm({
           child. Using an existing account’s email will not create another account.
         </p>
         <details className="account-request-options">
+          <summary>Connection to JIC <span>Optional</span></summary>
+          <fieldset className="connected-associations">
+            <legend>Choose all that apply</legend>
+            {REQUEST_ASSOCIATIONS.map(([id, name]) => (
+              <label key={id} className="workspace-check">
+                <input type="checkbox" checked={form.associations.includes(id)}
+                  onChange={(event) => change('associations', event.target.checked
+                    ? [...form.associations, id]
+                    : form.associations.filter((value) => value !== id))} />
+                <span>{name}</span>
+              </label>
+            ))}
+          </fieldset>
+          <div className="account-request-fields">
+            <label className="workspace-field">
+              <span>Age group (optional)</span>
+              <select value={form.age_group} onChange={(event) => change('age_group', event.target.value)}>
+                <option value="">Not provided</option>
+                {REQUEST_AGE_GROUPS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+              </select>
+            </label>
+            <label className="workspace-field">
+              <span>Gender (optional)</span>
+              <select value={form.gender} onChange={(event) => change('gender', event.target.value)}>
+                <option value="">Not provided</option>
+                {REQUEST_GENDERS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+              </select>
+            </label>
+            <label className="workspace-field">
+              <span>Contact number (optional)</span>
+              <input type="tel" autoComplete="tel" maxLength={24} value={form.phone}
+                onChange={(event) => change('phone', event.target.value)} />
+            </label>
+          </div>
+          <p className="workspace-meta">For a child, use a parent or guardian’s contact number. These details help the JIC team review the request; they do not grant access.</p>
+        </details>
+        <details className="account-request-options">
           <summary>
             Add a note <span>Optional</span>
           </summary>
@@ -147,7 +204,7 @@ export default function AccountRequestForm({
             <textarea
               name="message"
               rows="3"
-              maxLength={2000}
+              maxLength={1500}
               value={form.message}
               onChange={(event) => change('message', event.target.value)}
             />
@@ -165,18 +222,20 @@ export default function AccountRequestForm({
             onChange={(event) => change('consent', event.target.checked)}
           />
           <span>
-            I agree that JIC can use these details to review and respond to my request.{' '}
+            {staffIntake
+              ? 'I confirm this person or their guardian has agreed to JIC using these details to review and arrange their account.'
+              : 'I agree that JIC can use these details to review and respond to my request.'}{' '}
             <Link to="/privacy">Privacy information</Link>.
           </span>
         </label>
-        <HumanCheck ref={protection} />
+        {!staffIntake && <HumanCheck ref={protection} />}
         {error && (
           <p className="account-request-error" role="alert">
             {error}
           </p>
         )}
         <button className="account-request-submit" type="submit" disabled={busy || disabled}>
-          {busy ? 'Sending request…' : 'Send account request'}
+          {busy ? 'Sending request…' : staffIntake ? 'Add to account requests' : 'Send account request'}
         </button>
       </fieldset>
       <p className="workspace-meta account-request-boundary">

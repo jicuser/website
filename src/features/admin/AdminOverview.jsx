@@ -206,7 +206,16 @@ export default function AdminOverview({ onChoose, icons, sections = ADMIN_SECTIO
           </div>
         )}
         {openedArea ? (
-          <div className="admin-tool-list">{openedArea.tasks.map(renderTool)}</div>
+          <>
+            {openedArea.name === 'Website & content' && (
+              <a className="admin-hub-link" href="/" target="_blank" rel="noopener noreferrer">
+                Preview published website <ChevronRight size={16} aria-hidden="true" />
+              </a>
+            )}
+            <div className={openedArea.name === 'Website & content' ? 'admin-tool-list admin-area-tiles' : 'admin-tool-list'}>
+              {openedArea.tasks.map(renderTool)}
+            </div>
+          </>
         ) : focused || searching ? (
           <div className="admin-tool-list">{filtered.map(renderTool)}</div>
         ) : (

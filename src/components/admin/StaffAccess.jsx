@@ -10,6 +10,7 @@ import DeleteAccount from '@/features/access/DeleteAccount';
 import AccountRoster from '@/features/access/AccountRoster';
 import AccountRequests from '@/features/access/AccountRequests';
 import AccountExperienceEditor from '@/features/access/AccountExperienceEditor';
+import AccountRequestForm from '@/components/account/AccountRequestForm';
 import '@/features/access/account-requests.css';
 import { collectPages } from '@/lib/formDownloads';
 import { canManageAccount } from '../../../supabase/functions/_shared/access.js';
@@ -31,6 +32,7 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
   const [approvedAccount, setApprovedAccount] = useState(null);
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState('');
+  const [intakeBusy, setIntakeBusy] = useState(false);
   const [tab, setTab] = useState(() =>
     initialView === 'requests' || (initialView === 'data' && isOwner) ? initialView : 'accounts',
   );
@@ -266,7 +268,7 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
       permissions: selectedRow.permissions || [],
       staff_kinds: selectedRow.staff_kinds || [],
     });
-  const working = Boolean(busy) || rosterState.busy || experienceState.busy;
+  const working = Boolean(busy) || intakeBusy || rosterState.busy || experienceState.busy;
   const dirty = rosterState.dirty || experienceState.dirty || Object.keys(pending).length > 0;
   const navigationBlocked = working || dirty;
   const approvedPerson = approvedAccount
@@ -329,6 +331,10 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
             >
               {pendingLabel}
             </button>
+            {tab !== 'create' && (
+              <button className="admin-button primary" type="button" disabled={navigationBlocked}
+                onClick={() => openWorkspace('create')}>+ Add person</button>
+            )}
             <details className="account-more-actions">
               <summary>More actions</summary>
               <div>
@@ -350,6 +356,15 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
           </div>
         )}
       </header>
+      {tab === 'create' && !selectedRow && (
+        <section className="admin-panel connected-account-intake" aria-labelledby="add-person-heading">
+          <h3 id="add-person-heading">Add a person</h3>
+          <AccountRequestForm staffIntake onBusyChange={setIntakeBusy} onComplete={() => {
+            openWorkspace('requests');
+            run('refresh-requests', () => loadRequests(0, 'pending'));
+          }} />
+        </section>
+      )}
       {notice && (
         <p
           className={notice.error ? 'admin-error' : 'admin-success'}

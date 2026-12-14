@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { roleHubs } from '../src/features/portal/roleHubs.js';
+import { previewAccountHubs, roleHubs } from '../src/features/portal/roleHubs.js';
 
 const account = ({
   staff_kinds = [],
@@ -29,7 +29,7 @@ test('the member home stays standard; inactive, anonymous and pending accounts l
 test('overlapping labels narrow and organise existing skills without granting admin destinations', () => {
   const input = account({ staff_kinds: ['volunteer', 'treasurer', 'teacher'], can_teach: true });
   const hubs = roleHubs(input, { learningEnabled: true, workspaceEnabled: true });
-  assert.deepEqual(ids(hubs), ['member', 'staff', 'volunteer', 'committee', 'madrasah']);
+  assert.deepEqual(ids(hubs), ['member', 'staff', 'volunteer', 'committee', 'madrasah', 'teacher']);
   assert.match(hubs.find(({ id }) => id === 'committee').description, /Treasurer/);
   assert.equal(
     hubs.some(({ tools }) => tools.some(({ href }) => href.startsWith('/admin'))),
@@ -111,4 +111,35 @@ test('Staff teaching follows verified class permission rather than personal lear
     ),
     ['member'],
   );
+});
+
+test('independent learning links and overlapping verified roles expose separate hubs', () => {
+  const input = account({ can_teach: true, student_links: [
+    { student_id: 'own', kind: 'student' },
+    { student_id: 'child', kind: 'guardian' },
+  ] });
+  const hubs = roleHubs(input, { learningEnabled: true });
+  for (const key of ['member', 'teacher', 'student', 'parent'])
+    assert.ok(ids(hubs).includes(key));
+  assert.equal(hubs.find(({ id }) => id === 'parent').tools[0].href, '/portal?tab=family');
+  assert.ok(!ids(roleHubs(input)).includes('teacher'));
+  assert.ok(!ids(roleHubs(account({ staff_kinds: ['teacher'] }), { learningEnabled: true })).includes('teacher'));
+  assert.ok(!ids(roleHubs(account({ student_links: [{ kind: 'student' }], features: { 'hubs.madrasah': false } }), { learningEnabled: true })).includes('student'));
+});
+
+test('website hub exposes only specifically authorised editors', () => {
+  const hubs = roleHubs(account({ permissions: ['tv'] }));
+  assert.deepEqual(hubs.find(({ id }) => id === 'website').tools.map(({ href }) => href), ['/admin?section=tv']);
+  assert.ok(!ids(roleHubs(account({ staff_kinds: ['office'] }))).includes('website'));
+  assert.ok(!ids(roleHubs(account({ permissions: ['tv'], features: { 'hubs.staff': false } }))).includes('website'));
+});
+
+test('owner account preview returns navigation labels only and honours unsaved visibility', () => {
+  const actor = { id: 'owner', is_active: true, is_owner: true };
+  const target = { id: 'member', is_active: true, permissions: ['tv'], staff_kinds: [] };
+  const preview = previewAccountHubs(actor, target, { features: {} });
+  assert.ok(preview.some(({ id }) => id === 'website'));
+  assert.ok(!JSON.stringify(preview).includes('/admin'));
+  assert.deepEqual(previewAccountHubs(actor, target, { features: { hubs: false } }).map(({ id }) => id), ['member']);
+  assert.deepEqual(previewAccountHubs({ id: 'delegate', is_active: true, permissions: ['users','tv'] }, target, { features: {} }), []);
 });
