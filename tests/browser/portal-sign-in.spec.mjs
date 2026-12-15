@@ -352,3 +352,55 @@ test('account requests preserve details after failure and never create an Auth u
   }
   expect(authWrites).toEqual([]);
 });
+
+test('first-time setup returns a signed-out Fajr visitor to attendance', async ({ page }) => {
+  const user = { id: '00000000-0000-4000-8000-000000000073', email: 'family@example.invalid' };
+  const code = 'synthetic-in-person-code';
+  const password = 'Local-family-passphrase-2030';
+  const exchanged = [];
+  const updates = [];
+  await page.addInitScript(() => sessionStorage.setItem('jic-salawat-shown', '1'));
+  await page.route('**/preview-api/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('/auth/v1/verify')) {
+      exchanged.push(request.postDataJSON());
+      return route.fulfill({
+        json: {
+          access_token: 'fixture-access',
+          refresh_token: 'fixture-refresh',
+          token_type: 'bearer',
+          expires_in: 3600,
+          user,
+        },
+      });
+    }
+    if (path.endsWith('/auth/v1/user')) {
+      if (request.method() === 'PUT') updates.push(request.postDataJSON());
+      return route.fulfill({ json: user });
+    }
+    if (path.endsWith('/get_my_profile'))
+      return route.fulfill({ json: { ...user, is_active: true, permissions: [] } });
+    if (path.endsWith('/get_my_account_access'))
+      return route.fulfill({ json: { features: {}, version: 0, links: [] } });
+    if (path.endsWith('/read_fajr_attendance'))
+      return route.fulfill({ json: { profiles: [], seasons: [], sessions: [], attendance: [] } });
+    return route.fulfill({ json: [] });
+  });
+  await page.goto('/fajr-club#fajr-attendance');
+  await page.locator('#fajr-attendance').getByRole('link', { name: 'Sign in' }).click();
+  await page.getByRole('link', { name: 'First-time setup code' }).click();
+  expect(new URL(page.url()).searchParams.get('next')).toBe('/fajr-club#fajr-attendance');
+  await page.getByLabel('Temporary setup code').fill(code);
+  await page.getByRole('button', { name: 'Continue setup', exact: true }).click();
+  await page.getByLabel('New password', { exact: true }).fill(password);
+  await page.getByLabel('Confirm password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Save password', exact: true }).click();
+  await page.getByRole('link', { name: 'Continue to Fajr attendance' }).click();
+  await expect(page).toHaveURL(/\/fajr-club#fajr-attendance$/);
+  const attendance = page.locator('#fajr-attendance');
+  await expect(attendance).toBeVisible();
+  await expect(attendance.getByText('Sign in to collect your badges.')).toHaveCount(0);
+  expect(exchanged).toEqual([expect.objectContaining({ token_hash: code, type: 'invite' })]);
+  expect(updates).toEqual([{ password }]);
+});

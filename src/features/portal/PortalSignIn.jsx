@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
+import { accountSetupCodeHref } from '@/lib/accountSetup';
 import { ACCOUNT_EMAIL_ENABLED } from '@/features/account/emailDelivery';
 import GoogleSignInButton from '@/components/account/GoogleSignInButton';
 import AccountRequestForm from '@/components/account/AccountRequestForm';
@@ -193,7 +194,9 @@ export default function PortalSignIn({ auth, returnTo = '', initialMode = 'passw
       )}
       <div className="portal-signin-help">
         {mode === 'password' && <Link to="/account/recovery">Forgot password?</Link>}
-        {mode === 'password' && <Link to="/admin/setup?mode=code">First-time setup code</Link>}
+        {mode === 'password' && (
+          <Link to={accountSetupCodeHref(returnTo)}>First-time setup code</Link>
+        )}
         <button
           type="button"
           disabled={busy || auth.loading}

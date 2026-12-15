@@ -5,6 +5,7 @@ import JamatiaLogo from '@/components/shell/JamatiaLogo';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { passwordError, readSetupInvitation } from '@/lib/accountSetup';
+import { portalDestination } from '@/lib/portalDestination';
 
 const invitationError =
   'This invitation could not be accepted. It may have expired or already been used. Ask a JIC administrator for a new setup link.';
@@ -15,7 +16,17 @@ export default function AccountSetupPage() {
   const invitation = useRef(null);
   if (invitation.current === null) invitation.current = readSetupInvitation(window.location.hash);
   const changing = !invitation.current.present && params.get('mode') === 'change';
-  const codeEntry = !invitation.current.present && params.get('mode') === 'code';
+  const codeMode = params.get('mode') === 'code';
+  const codeEntry = useRef(!invitation.current.present && codeMode).current;
+  const returnTo = codeMode ? portalDestination(params.get('next')) : '';
+  const continueTo = returnTo || (isAdmin ? '/admin' : '/portal');
+  const continueLabel = returnTo
+    ? returnTo.startsWith('/fajr-club')
+      ? 'Continue to Fajr attendance'
+      : 'Continue to the page you opened'
+    : isAdmin
+      ? 'Return to staff workspace'
+      : 'Continue to your portal';
   const [setupCode,setSetupCode]=useState('');
   const [enteringCode,setEnteringCode]=useState(codeEntry);
   const [awaitingInvitation, setAwaitingInvitation] = useState(Boolean(invitation.current.token));
@@ -214,8 +225,8 @@ export default function AccountSetupPage() {
         ) : saved ? (
           <div role="status">
             <p>Your password is saved.</p>
-            <Link className="admin-button" to={isAdmin ? '/admin' : '/portal'}>
-              {isAdmin ? 'Return to staff workspace' : 'Continue to your portal'}
+            <Link className="admin-button" to={continueTo}>
+              {continueLabel}
             </Link>
           </div>
         ) : (

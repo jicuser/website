@@ -74,3 +74,16 @@ test('provider redirect only accepts the configured first-party site and exact s
   assert.equal(isSetupProviderRedirect('https://preview.example.org/', authorisedPreview), true);
   assert.equal(isSetupProviderRedirect('https://jicmasjid.org/', authorisedPreview), false);
 });
+
+test('first-time code setup passes only allowlisted portal destinations', async () => {
+  const { accountSetupCodeHref } = await import('../src/lib/accountSetup.js');
+  assert.equal(typeof accountSetupCodeHref, 'function', 'the code route needs a shared destination builder');
+  const href = accountSetupCodeHref('/fajr-club#fajr-attendance');
+  const url = new URL(href, 'https://jic.invalid');
+  assert.equal(url.pathname, '/admin/setup');
+  assert.equal(url.searchParams.get('mode'), 'code');
+  assert.equal(url.searchParams.get('next'), '/fajr-club#fajr-attendance');
+  for (const destination of ['', '//outside.invalid/fajr-club', '/admin', '/admin/setup']) {
+    assert.equal(accountSetupCodeHref(destination), '/admin/setup?mode=code');
+  }
+});

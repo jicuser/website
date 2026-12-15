@@ -111,7 +111,8 @@ export default function FajrAttendance({ subject: suppliedSubject }) {
         await reload();
       }
     } catch (failure) {
-      if (currentIdentity.current === identity && operation.current === ticket) setError(attendanceError(failure));
+      if (currentIdentity.current === identity && operation.current === ticket)
+        setError(attendanceError(failure));
     } finally {
       if (operation.current === ticket) {
         busyRef.current = false;
@@ -185,6 +186,16 @@ export default function FajrAttendance({ subject: suppliedSubject }) {
           <button type="button" className="fajr-text-button" onClick={reload} disabled={busy}>
             <RefreshCw size={16} /> Refresh
           </button>
+          {!suppliedSubject && subject !== 'self' && (
+            <button
+              type="button"
+              className="fajr-text-button"
+              onClick={() => setChosenSubject('self')}
+              disabled={busy}
+            >
+              My attendance
+            </button>
+          )}
         </div>
       )}
       {data && (
