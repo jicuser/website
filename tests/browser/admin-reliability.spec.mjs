@@ -75,14 +75,12 @@ for (const width of [320, 390, 1280]) {
         .getByRole('button', { name: 'Ramadan bookings', exact: true }),
     ).toBeVisible();
     await page.getByRole('button', { name: 'All tools', exact: true }).click();
-    await areas.getByRole('button', { name: 'Prayer & screens', exact: true }).click();
-    await expect(
-      page.locator('.admin-tool-list').getByRole('button', { name: 'Prayer times', exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.locator('.admin-tool-list').getByRole('button', { name: 'TV screens', exact: true }),
-    ).toBeVisible();
-    await page.getByRole('button', { name: 'All tools', exact: true }).click();
+    await areas.getByRole('button', { name: 'Prayer times', exact: true }).click();
+    await expect(page).toHaveURL(/section=prayer/);
+    await page.goto('/admin?section=dashboard');
+    await areas.getByRole('button', { name: 'TV displays', exact: true }).click();
+    await expect(page).toHaveURL(/section=tv/);
+    await page.goto('/admin?section=dashboard');
     await areas.getByRole('button', { name: 'Learning & events', exact: true }).click();
     await expect(
       page.locator('.admin-tool-list').getByRole('button', { name: 'Rijāl ul-Fajr', exact: true }),
@@ -207,11 +205,11 @@ test('sign out shows pending and retry states, retains a failed login, and remov
   await expect(page.locator('.admin-toolbar')).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem('sb-127-auth-token'))).toBeTruthy();
   await page.getByRole('button', { name: 'Try sign out again', exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/login/);
+  await expect(page).toHaveURL(/\/portal\?adminNext=/);
   expect(requests).toBe(3);
   expect(await page.evaluate(() => sessionStorage.getItem('sb-127-auth-token'))).toBeNull();
   await page.reload();
-  await expect(page).toHaveURL(/\/admin\/login/);
+  await expect(page).toHaveURL(/\/portal\?adminNext=/);
   await expect(page.locator('input[type="email"]')).toBeVisible();
   expect(evidence.writes).toEqual([]);
   expect(evidence.errors).toEqual([]);
@@ -993,11 +991,11 @@ test('accounts start with names while an existing volunteer can receive exact se
   await expect(account.locator('.admin-access-preview')).toContainText('Portal only');
   await account
     .locator('.admin-permission-group > summary')
-    .filter({ hasText: 'Prayer & screens' })
+    .filter({ hasText: 'TV displays' })
     .click();
   await account.getByRole('checkbox', { name: 'TV scenes and device inputs', exact: true }).check();
   await expect(account.locator('.admin-access-preview')).toHaveText(
-    'Staff areas: Prayer & display guide, TV screens.',
+    'Staff areas: TV screens.',
   );
   await page.screenshot({
     path: testInfo.outputPath('existing-volunteer-access.png'),
@@ -1077,14 +1075,14 @@ for (const [role, actor, tool] of [
       page.locator('.admin-tool-list').getByRole('button', { name: tool, exact: true }),
     ).toBeVisible();
     await expect(page.locator('.admin-tool-list button')).toHaveCount(
-      role === 'TV volunteer' ? 2 : 1,
+      1,
     );
     await expect(
       page.locator('.admin-tool-list').getByRole('button', {
         name: 'Prayer & display guide',
         exact: true,
       }),
-    ).toHaveCount(role === 'TV volunteer' ? 1 : 0);
+    ).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Accounts', exact: true })).toHaveCount(0);
     await page.screenshot({
       path: testInfo.outputPath(`staff-home-${role.replaceAll(' ', '-')}.png`),

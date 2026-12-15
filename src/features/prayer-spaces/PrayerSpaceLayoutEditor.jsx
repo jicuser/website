@@ -3,6 +3,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { Field } from '@/features/operations/shared';
 import { createPrayerLayout, validatePrayerLayoutOptions } from './layout';
 import HallViewer from './HallViewer';
+import ReferenceHall from './ReferenceHall';
 import LayoutEditCanvas from './LayoutEditCanvas';
 import { tenPillarPrayerLayoutProposal } from './layoutEditorModel';
 
@@ -129,6 +130,11 @@ export default function PrayerSpaceLayoutEditor({ value, onChange }) {
         Match the hall in metres. Select a pillar, door or window to edit it, or drag it in the
         plan. Save the page when the layout is ready.
       </p>
+      <details className="ps-reference-review">
+        <summary>Compare with the architectural hall outline</summary>
+        <ReferenceHall />
+        <p className="ops-help">Use this reference to review the angled boundary and Qibla orientation. The editable sponsorship grid below retains its saved coordinates until a measured replacement is approved.</p>
+      </details>
       <div className="ps-editor-preview">
         <div className="ps-editor-preview-heading">
           <div>

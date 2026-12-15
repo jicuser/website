@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, Briefcase, Heart, Shield, User } from 'lucide-react';
+import { ArrowRight, BookOpen, Briefcase, GraduationCap, Heart, Monitor, Shield, User, Users } from 'lucide-react';
 
 const icons = {
   member: User,
@@ -8,6 +8,12 @@ const icons = {
   volunteer: Heart,
   committee: Shield,
   madrasah: BookOpen,
+  teacher: BookOpen,
+  student: GraduationCap,
+  parent: Users,
+  website: Monitor,
+  'learning-management': GraduationCap,
+  'department-management': GraduationCap,
 };
 
 export default function RoleHubs({ hubs, current, unavailable }) {
@@ -16,16 +22,17 @@ export default function RoleHubs({ hubs, current, unavailable }) {
     <section className="portal-hubs" aria-labelledby="portal-hubs-heading">
       <h2 id="portal-hubs-heading">Your hubs</h2>
       <nav className="portal-hubs-nav" aria-label="Your hubs">
-        {hubs.map(({ id, title }) => {
-          const Icon = icons[id];
+        {hubs.map(({ id, title, description }) => {
+          const Icon = icons[id] || User;
           return (
             <Link
               key={id}
               to={id === 'member' ? '/portal' : `/portal?hub=${id}`}
               aria-current={current?.id === id ? 'page' : undefined}
             >
-              <Icon size={19} aria-hidden="true" />
-              {title}
+              <Icon size={25} aria-hidden="true" />
+              <strong>{title}</strong>
+              <small aria-hidden="true">{description}</small>
             </Link>
           );
         })}

@@ -5,6 +5,7 @@ import { useRegisterAdminSave } from '@/context/AdminSaveContext';
 import { canManageAccount } from '../../../supabase/functions/_shared/access.js';
 import { ACCOUNT_SECTIONS, accountFeatureEnabled } from './accountSections';
 import { accountUpdatePending, readAccountExperience } from './accountExperience';
+import { previewAccountHubs } from '../portal/roleHubs';
 import './account-experience.css';
 
 const empty = { features: {}, version: 0, links: [], student_links: [] };
@@ -57,6 +58,7 @@ export default function AccountExperienceEditor({
     setRecord((current) => ({
       ...next,
       id,
+      connected_supported: next.connected_supported === true || (current.id === id && current.connected_supported === true),
       hub_visibility_supported:
         next.hub_visibility_supported === true ||
         (current.id === id && current.hub_visibility_supported === true),
@@ -249,12 +251,30 @@ export default function AccountExperienceEditor({
       {message && <p role="status">{message}</p>}
       {ready && (
         <>
+          {actor?.is_owner === true && (
+            <details className="connected-hub-preview">
+              <summary>Preview their hubs</summary>
+              <p>Read-only preview of the selected visibility settings. Private records and account credentials are not shown.</p>
+              <div className="connected-hub-preview-grid">
+                {previewAccountHubs(actor, account, { ...record, features }, {
+                  workspaceEnabled: import.meta.env.VITE_ENABLE_WORKSPACE === 'true',
+                }).map((hub) => (
+                  <article key={hub.id}>
+                    <h4>{hub.title}</h4>
+                    <p>{hub.description}</p>
+                    {hub.tools.length > 0 && <ul>{hub.tools.map((title) => <li key={title}>{title}</li>)}</ul>}
+                  </article>
+                ))}
+              </div>
+            </details>
+          )}
           <fieldset disabled={blocked} className="account-section-options">
             <legend className="sr-only">Visible account sections</legend>
             {availableSections
               .filter(
-                (section) => section.id !== 'hubs' || record.hub_visibility_supported === true,
+                (section) => (section.id !== 'hubs' || record.hub_visibility_supported === true) && (!section.staged || record.connected_supported === true),
               )
+              .map(section => ({...section,features:section.features.filter(feature=>!feature.staged||record.connected_supported===true)}))
               .map((section) => {
                 const enabled = accountFeatureEnabled(features, section.id);
                 const count = section.features.filter(({ key }) =>

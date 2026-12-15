@@ -2,7 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.30.0';
 import { readJson } from '../_shared/read-json.mjs';
 import { accountSetupUrl } from './site-url.mjs';
 import { AccountDeletionError, deleteStaffAccount } from './delete-account.mjs';
-import { accountRequestPage } from '../_shared/account-request.mjs';
+import { accountRequestPage, genericAccountRequestPayload } from '../_shared/account-request.mjs';
 import {
   approveAccountRequest,
   regenerateAccountSetup,
@@ -44,6 +44,26 @@ Deno.serve(async (req) => {
         { status: 403, headers },
       );
     const body = await readJson(req, 8000);
+    if (body.action === 'create_access_request') {
+      // Staff intake uses the same rate-limited, duplicate-safe request path.
+      // It cannot create an auth user, overwrite an existing request, or grant permissions.
+      const request = genericAccountRequestPayload(body.request);
+      const bytes = await crypto.subtle.digest(
+        'SHA-256',
+        new TextEncoder().encode('jic-staff-intake:' + user.id),
+      );
+      const sourceKey = Array.from(new Uint8Array(bytes), (byte) =>
+        byte.toString(16).padStart(2, '0'),
+      ).join('');
+      const { error } = await db.rpc('submit_account_request', {
+        p_body: request,
+        p_source_key: sourceKey,
+      });
+      if (error?.message === 'request_rate_limit')
+        return Response.json({ error: 'Too many requests. Please try again in an hour.' }, { status: 429, headers });
+      if (error) throw new Error('The account request could not be saved.');
+      return Response.json({ ok: true }, { headers });
+    }
     if (body.action === 'list_access_requests') {
       const { offset, limit } = accountRequestPage(body);
       const result = await listAccountRequestReviews(db, actor, body.scope, offset, limit);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { portalDestination, portalLoginHref } from '../src/lib/portalDestination.js';
+import { adminReturnDestination, portalDestination, portalLoginHref } from '../src/lib/portalDestination.js';
 import { magicLinkOptions } from '../src/features/portal/model.js';
 
 test('certificate sign-in restores only an allowlisted local destination', () => {
@@ -61,4 +61,16 @@ test('Fajr QR sign-in retains only the validated session, short-lived code and a
   assert.equal(portalDestination('https://evil.test/fajr-club'), '');
   assert.equal(portalDestination('//evil.test/fajr-club'), '');
   assert.equal(portalDestination('/fajr-club/../admin'), '');
+});
+
+test('staff return routes preserve supported local destinations and reject external or unknown paths', () => {
+  assert.equal(adminReturnDestination('/admin?section=users&view=requests'), '/admin?section=users&view=requests');
+  assert.equal(adminReturnDestination('/admin/share/screen-1'), '/admin/share/screen-1');
+  assert.equal(adminReturnDestination('/admin/home-tiles'), '/admin/home-tiles');
+  assert.equal(adminReturnDestination('/admin?section=tv&redirect=https://evil.test'), '/admin?section=tv');
+  assert.equal(adminReturnDestination('/admin?section=tv&section=users'), '/admin');
+  for (const value of ['//evil.test/admin', 'https://evil.test/admin', '/admin/login', '/admin/../portal', '/admin/other', '/admin/%2e%2e/admin']) {
+    assert.equal(adminReturnDestination(value), '');
+  }
+  assert.equal(portalDestination('/admin'), '');
 });

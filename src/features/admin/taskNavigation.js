@@ -47,7 +47,8 @@ const ACTION_INTENTS = [
     pattern:
       /\b(founder|founders|committee|trustee|trustees|biography|team profile|staff profile)\b/,
   },
-  { id: 'tv', pattern: /\b(tv|screen|screens|display|scene|broadcast)\b/ },
+  { id: 'livestream', direct: true, pattern: /\b(livestream|live stream|website stream|website broadcast)\b/ },
+  { id: 'tv', direct: true, pattern: /\b(tv|screen|screens|display|scene|broadcast)\b/ },
   {
     id: 'prayer_space',
     tab: 'layout',
@@ -77,7 +78,7 @@ const ACTION_INTENTS = [
   { id: 'prayer', view: 'month', pattern: /\b(timetable|monthly times|month times)\b/ },
   {
     id: 'prayer',
-    pattern: /\b(asr|fajr|dhuhr|zuhr|maghrib|isha|jamaat|jamaah|iqamah|adhan|azan|salah)\b/,
+    pattern: /\b(prayer times|asr|fajr|dhuhr|zuhr|maghrib|isha|jamaat|jamaah|iqamah|adhan|azan|salah)\b/,
   },
   {
     id: 'ramadan',

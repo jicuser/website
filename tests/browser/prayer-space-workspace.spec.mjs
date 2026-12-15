@@ -387,3 +387,21 @@ test('a small phone has labelled hall controls and a large Continue after choosi
   await expect(panel.locator('.jic-space-detail-id')).toHaveText('B-006');
   expect(state.writes).toEqual([]);
 });
+
+test('architectural reference has independent 2D and 3D views without altering saved spaces', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  const state = await fixture(page);
+  await page.goto('/fund-a-prayer-space');
+  await page.getByRole('button', { name: 'Hall outline', exact: true }).click();
+  const reference = page.getByRole('figure', { name: 'Architectural hall reference' });
+  await expect(reference.getByRole('img', { name: /Traced prayer hall outline/ })).toBeVisible();
+  await reference.getByRole('button', { name: '3D', exact: true }).click();
+  await expect(reference.getByRole('img', { name: /Three dimensional wireframe/ })).toBeVisible();
+  await expect(reference.getByLabel('Rotate hall')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Show dimensions' })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  await page.getByRole('button', { name: 'Floor plan', exact: true }).click();
+  await expect(page.getByRole('group', { name: 'Prayer-space floor plan' })).toBeVisible();
+  expect(state.writes).toEqual([]);
+  expect(state.errors).toEqual([]);
+});

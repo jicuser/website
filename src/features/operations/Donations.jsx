@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import PageMetadata from '@/components/shell/PageMetadata';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Copy, Check, Share2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
@@ -13,6 +13,7 @@ import { PageAtmosphere } from '@/components/HeroAtmosphere';
 import { donationEnquiryPath, campaignDonationEnquiry } from '@/lib/donationEnquiries';
 import { useContent } from '@/context/ContentContext';
 import { isPageVisible } from '@/lib/pageVisibility';
+import { FAJR_CLUB_CONFIG_KEY, readFajrClubConfig } from '@/features/fajr-club/model';
 import '@/styles/donation-purpose.css';
 
 const campaignTopics = {
@@ -31,8 +32,8 @@ const givingOptions = [
   },
   {
     title: 'Children’s Fajr breakfast',
-    description: 'Offer a small donation, food or help.',
-    to: '/forms/fajr-breakfast-support',
+    description: 'Donate towards the children’s breakfast.',
+    to: '/donate?purpose=fajr-breakfast#give',
     page: '/fajr-club',
     topic: 'fajr',
   },
@@ -159,6 +160,55 @@ export default function DonationsPage() {
   const [amount, setAmount] = useState('20');
   const [frequency, setFrequency] = useState('once');
   const { getContent } = useContent();
+  const [params] = useSearchParams();
+  const breakfast = params.get('purpose') === 'fajr-breakfast';
+  const breakfastReference = readFajrClubConfig(
+    getContent(FAJR_CLUB_CONFIG_KEY, ''),
+  ).breakfastReference;
+  if (breakfast)
+    return (
+      <div className="ops-page ops-giving">
+        <Helmet>
+          <title>Fajr breakfast donations | Jamatia Islamic Centre</title>
+        </Helmet>
+        <header className="ops-giving-hero">
+          <h1>Donate towards breakfast</h1>
+          <JicTopicIcon topic="fajr" size={88} variant="arch" />
+        </header>
+        <section className="ops-section ops-give-layout" id="give">
+          <div className="ops-donation-planner">
+            <h2>Children’s breakfast</h2>
+            <p>Voluntary donations support breakfast for children attending Rijāl ul-Fajr.</p>
+            {breakfastReference && isPageVisible(getContent, '/fajr-club') ? (
+              <>
+                <div className="ops-amounts">
+                  {['5', '10', '20', '50'].map((value) => (
+                    <button type="button" key={value} aria-pressed={amount === value} onClick={() => setAmount(value)}>
+                      £{value}
+                    </button>
+                  ))}
+                </div>
+                <Field label="Your amount (£)">
+                  <input inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} aria-label="Donation amount in pounds" />
+                </Field>
+                <p className="ops-notice">Transfer your chosen amount using your banking app. Nothing is charged here.</p>
+              </>
+            ) : (
+              <p role="status">Breakfast donation details have not been published yet.</p>
+            )}
+          </div>
+          {breakfastReference && isPageVisible(getContent, '/fajr-club') && (
+            <BankDetails reference={breakfastReference} />
+          )}
+        </section>
+        <nav className="ops-giving-links" aria-label="Related giving pages">
+          <Link to="/donate">Other ways to donate <ArrowRight size={16} /></Link>
+          {isPageVisible(getContent, '/fajr-club') && (
+            <Link to="/fajr-club#fajr-attendance">Join &amp; collect badges <ArrowRight size={16} /></Link>
+          )}
+        </nav>
+      </div>
+    );
   return (
     <div className="ops-page ops-giving">
       <Helmet>

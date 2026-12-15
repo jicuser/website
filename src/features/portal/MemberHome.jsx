@@ -603,6 +603,7 @@ export default function MemberHome({ auth, onSignOut, learningAvailable = false 
               access is managed separately by the centre.
             </p>
             <div className="member-actions">
+              {auth.accountAccess?.identity_supported === true && <Link to="/portal?tab=profile">Edit username & private bio</Link>}
               <Link to="/admin/setup?mode=change">Change my password</Link>
               <Link to="/privacy">Privacy information</Link>
               <Link to="/account/request">Account help</Link>

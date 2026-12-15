@@ -1,3 +1,4 @@
+import { requestUsernameSession } from './usernameLogin.js';
 import { withRequestTimeout } from './requestTimeout.js';
 
 export const INITIAL_AUTH_STATE = {
@@ -143,10 +144,17 @@ export function createAuthRecovery(client, onState, { timeoutMs = 10000 } = {}) 
       const request = revision;
       patch({ loading: true, profileError: '' });
       try {
-        const { data, error } = await deadline(
-          () => client.auth.signInWithPassword({ email, password }),
-          { message: 'Sign in timed out. Check your connection and try again.' },
-        );
+        const timeout = { message: 'Sign in timed out. Check your connection and try again.' };
+        let result;
+        if (email.includes('@')) {
+          result = await deadline(() => client.auth.signInWithPassword({ email, password }), timeout);
+        } else {
+          const tokens = await deadline(() => requestUsernameSession(client, email, password), timeout);
+          if (disposed || request !== revision)
+            throw new DOMException('Sign in was interrupted. Please retry.', 'AbortError');
+          result = await deadline(() => client.auth.setSession(tokens), timeout);
+        }
+        const { data, error } = result;
         if (error) throw error;
         if (disposed || request !== revision)
           throw new DOMException('Sign in was interrupted. Please retry.', 'AbortError');

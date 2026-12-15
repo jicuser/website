@@ -105,6 +105,7 @@ function renderPage(
       };
     }),
     './PrayerSpaceDialog': defaultModule(() => null),
+    './ReferenceHall': defaultModule(() => null),
     './HallViewer': defaultModule(({ layout: hall, selectedId, statusById }) =>
       React.createElement('div', {
         'data-hall-width': hall.width,

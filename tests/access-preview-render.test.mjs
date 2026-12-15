@@ -45,11 +45,11 @@ function preview(permissions) {
   return html.match(/class="admin-access-preview"[^>]*>(.*?)<\/p>/)?.[1].replaceAll('&amp;', '&');
 }
 
-test('access preview includes shared guides while keeping the selected staff capabilities exact', () => {
-  assert.equal(preview(['tv']), 'Staff areas: Prayer & display guide, TV screens.');
+test('access preview keeps independent editors and the selected staff capabilities exact', () => {
+  assert.equal(preview(['tv']), 'Staff areas: TV screens.');
   assert.equal(
     preview(['fundraising']),
-    'Staff areas: Prayer-space appeal, Prayer & display guide, Ramadan bookings, Fundraising.',
+    'Staff areas: Prayer-space appeal, Ramadan bookings, Fundraising.',
   );
   assert.equal(preview([]), 'Portal only — no staff areas selected.');
 });

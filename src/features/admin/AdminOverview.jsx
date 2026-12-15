@@ -111,6 +111,11 @@ export default function AdminOverview({ onChoose, icons, sections = ADMIN_SECTIO
         <div>
           <h1>Staff home</h1>
           {auth.profile?.display_name && <p>{auth.profile.display_name}</p>}
+          {auth.profile?.is_active && (
+            <a className="admin-hub-link" href="/portal">
+              My JIC · Your hubs <ChevronRight size={16} aria-hidden="true" />
+            </a>
+          )}
         </div>
         {!focused && (
           <label className="admin-tool-search">
@@ -201,7 +206,16 @@ export default function AdminOverview({ onChoose, icons, sections = ADMIN_SECTIO
           </div>
         )}
         {openedArea ? (
-          <div className="admin-tool-list">{openedArea.tasks.map(renderTool)}</div>
+          <>
+            {openedArea.name === 'Website & content' && (
+              <a className="admin-hub-link" href="/" target="_blank" rel="noopener noreferrer">
+                Preview published website <ChevronRight size={16} aria-hidden="true" />
+              </a>
+            )}
+            <div className={openedArea.name === 'Website & content' ? 'admin-tool-list admin-area-tiles' : 'admin-tool-list'}>
+              {openedArea.tasks.map(renderTool)}
+            </div>
+          </>
         ) : focused || searching ? (
           <div className="admin-tool-list">{filtered.map(renderTool)}</div>
         ) : (
@@ -217,6 +231,11 @@ export default function AdminOverview({ onChoose, icons, sections = ADMIN_SECTIO
                   className="admin-tool-tile"
                   aria-label={item.name}
                   onClick={() => {
+                    // A single editor needs no intermediate group screen.
+                    if (item.tasks.length === 1 && ['Prayer times', 'TV displays'].includes(item.name)) {
+                      onChoose(item.tasks[0].id);
+                      return;
+                    }
                     previousArea.current = id;
                     setArea(item.name);
                   }}

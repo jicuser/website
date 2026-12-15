@@ -69,6 +69,7 @@ function deniedProfile(suppliedSubject) {
       useAuth: () => ({ user: { id: 'parent' }, profile: { is_active: true } }),
     },
     '@/features/access/accountExperience': experience,
+    '@/features/portal/useConnectedAccess': () => ({ ready: false }),
     '@/lib/supabaseClient': { supabase: {} },
     '@/components/icons/JicTopicIcon': () => null,
     './model': model,

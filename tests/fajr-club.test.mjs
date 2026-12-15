@@ -246,3 +246,13 @@ test('breakfast support has no invented payment destination and rejects unsafe o
     /support text/,
   );
 });
+
+test('breakfast donations require an explicitly configured valid payment reference', () => {
+  assert.equal(readFajrClubConfig(null).breakfastReference, '');
+  assert.equal(readFajrClubConfig({ supportUrl: '/contact' }).breakfastReference, '');
+  assert.equal(readFajrClubConfig({ breakfastReference: 'FAJR-TEST' }).breakfastReference, 'FAJR-TEST');
+  for (const breakfastReference of ['invalid/reference', 'x'.repeat(19), '<script>']) {
+    assert.equal(readFajrClubConfig({ breakfastReference }).breakfastReference, '');
+    assert.throws(() => validateFajrClubConfig({ ...DEFAULT_FAJR_CLUB, breakfastReference }), /approved breakfast reference/);
+  }
+});

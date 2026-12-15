@@ -24,6 +24,7 @@ import {
 } from './giving';
 import PrayerSpaceDialog from './PrayerSpaceDialog';
 import HallViewer from './HallViewer';
+import ReferenceHall from './ReferenceHall';
 import SpaceDetail from './SpaceDetail';
 import './prayer-spaces.css';
 
@@ -32,6 +33,7 @@ const VIEWS = [
   ['3d', '3D hall', Box],
   ['plan', 'Floor plan', Layers3],
   ['list', 'Space list', List],
+  ['outline', 'Hall outline', Ruler],
 ];
 const FACILITIES = [
   ['hall', 'Prayer hall', 'Explore the prayer hall and choose a space.'],
@@ -477,6 +479,7 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
                 {embedded ? 'Explore and support the prayer hall' : '1 · Choose a space'}
               </h2>
               <p>Tap a space in the hall, or choose from the list.</p>
+              {!layout.measured && <p className="ps-reference-note">The numbered grid is provisional. Open Hall outline for the shape traced from the architectural drawing.</p>}
             </div>
             <div className="ps-viewer-toolbar">
               <div className="ps-segmented" aria-label="Space view">
@@ -492,7 +495,7 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
                   </button>
                 ))}
               </div>
-              <button
+              {view !== 'outline' && <button
                 type="button"
                 className="ps-tool-button"
                 aria-label="Show dimensions"
@@ -501,9 +504,9 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
               >
                 <Ruler size={18} aria-hidden="true" />
                 <span>Dimensions</span>
-              </button>
+              </button>}
             </div>
-            <div className="ps-filterbar">
+            {view !== 'outline' && <div className="ps-filterbar">
               <label>
                 <span>Show</span>
                 <select value={row} onChange={(event) => setRow(event.target.value)}>
@@ -524,8 +527,8 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
                   onChange={(event) => setQuery(event.target.value)}
                 />
               </label>
-            </div>
-            {hasFunding && (
+            </div>}
+            {view !== 'outline' && hasFunding && (
               <div className="ps-funding-filters" aria-label="Filter spaces by funding">
                 {[
                   ['all', 'All spaces', layout.slots.length],
@@ -554,7 +557,9 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
                 </button>
               </p>
             )}
-            {view === 'list' ? (
+            {view === 'outline' ? (
+              <ReferenceHall />
+            ) : view === 'list' ? (
               <div className="ps-space-list" aria-label="Prayer spaces">
                 {filtered.map((space) => (
                   <button
@@ -584,7 +589,7 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
                 statusById={statusById}
               />
             )}
-            {!filtered.length && (
+            {view !== 'outline' && !filtered.length && (
               <p className="ps-no-results">
                 No spaces match.{' '}
                 <button
@@ -599,7 +604,7 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
                 </button>
               </p>
             )}
-            <div className="ps-legend" aria-label="Map key">
+            {view !== 'outline' && <div className="ps-legend" aria-label="Map key">
               {hasFunding ? (
                 ['available', 'partial', 'funded'].map((status) => (
                   <span key={status}>
@@ -617,8 +622,8 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
                 <i className="ps-status-mark ps-selected" />
                 Selected space
               </span>
-            </div>
-            <div className="ps-layout-summary">
+            </div>}
+            {view !== 'outline' && <div className="ps-layout-summary">
               <span>
                 <strong>{layout.slots.length}</strong>{' '}
                 {layout.measured ? 'prayer spaces' : 'spaces shown'}
@@ -627,7 +632,7 @@ export default function PrayerSpacePage({ embedded = false, active = true }) {
                 <strong>{layout.pillars.length}</strong> pillars
               </span>
               {layout.measured && <span className="ps-layout-confirmed">Measured layout</span>}
-            </div>
+            </div>}
           </div>
 
           <aside

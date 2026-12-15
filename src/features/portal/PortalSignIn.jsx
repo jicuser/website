@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
+import { accountSetupCodeHref } from '@/lib/accountSetup';
 import { ACCOUNT_EMAIL_ENABLED } from '@/features/account/emailDelivery';
 import GoogleSignInButton from '@/components/account/GoogleSignInButton';
 import AccountRequestForm from '@/components/account/AccountRequestForm';
@@ -15,6 +16,7 @@ import {
 export default function PortalSignIn({ auth, returnTo = '', initialMode = 'password' }) {
   const [mode, setMode] = useState(initialMode === 'create' ? 'create' : 'password');
   const [email, setEmail] = useState('');
+  const [useUsername, setUseUsername] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -124,10 +126,12 @@ export default function PortalSignIn({ auth, returnTo = '', initialMode = 'passw
         <form className="workspace-form" onSubmit={submit} aria-label="Portal sign in">
           <fieldset disabled={busy || auth.loading}>
             <label className="workspace-field">
-              <span>Email address</span>
+              <span>{mode === 'password' && useUsername ? 'Username' : 'Email address'}</span>
               <input
                 name="email"
-                type="email"
+                type={mode === 'password' && useUsername ? 'text' : 'email'}
+                autoCapitalize="none"
+                spellCheck={false}
                 autoComplete="username"
                 maxLength={254}
                 required
@@ -139,6 +143,11 @@ export default function PortalSignIn({ auth, returnTo = '', initialMode = 'passw
                 }}
               />
             </label>
+            {mode === 'password' && (
+              <button className="portal-identifier-toggle" type="button" onClick={() => { setUseUsername(value => !value); setEmail(''); setError(''); }}>
+                {useUsername ? 'Use email instead' : 'Use username instead'}
+              </button>
+            )}
             {mode === 'password' && (
               <div className="workspace-field">
                 <label htmlFor="portal-password">Password</label>
@@ -185,6 +194,9 @@ export default function PortalSignIn({ auth, returnTo = '', initialMode = 'passw
       )}
       <div className="portal-signin-help">
         {mode === 'password' && <Link to="/account/recovery">Forgot password?</Link>}
+        {mode === 'password' && (
+          <Link to={accountSetupCodeHref(returnTo)}>First-time setup code</Link>
+        )}
         <button
           type="button"
           disabled={busy || auth.loading}

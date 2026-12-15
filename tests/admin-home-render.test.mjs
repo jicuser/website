@@ -59,13 +59,14 @@ function render(profile, learningAvailable = false) {
   );
 }
 
-test('owner home opens with six grouped choices and one closed review queue', () => {
+test('owner home opens with seven separate grouped choices and one closed review queue', () => {
   const html = render({ is_owner: true, display_name: 'Owner' });
-  assert.equal((html.match(/class="admin-tool-tile"/g) || []).length, 6);
+  assert.equal((html.match(/class="admin-tool-tile"/g) || []).length, 7);
   for (const name of [
     'People &amp; accounts',
     'Bookings &amp; requests',
-    'Prayer &amp; screens',
+    'Prayer times',
+    'TV displays',
     'Learning &amp; events',
     'Website &amp; content',
     'Finance &amp; fundraising',
@@ -73,6 +74,7 @@ test('owner home opens with six grouped choices and one closed review queue', ()
     assert.match(html, new RegExp(`aria-label="${name}"`));
   assert.match(html, /<details class="admin-review-queue">/);
   assert.match(html, /Find an admin task/);
+  assert.match(html, /My JIC · Your hubs/);
   assert.doesNotMatch(
     html,
     /admin-management-shortcuts|admin-common-tasks|admin-work-summary|Accounts and bookings|Staff.*Volunteers.*Committee/,
@@ -97,4 +99,13 @@ test('home keeps a permission-specific empty state for an inactive account', () 
   const html = render({ is_owner: true, is_active: false });
   assert.match(html, /No staff tools are assigned to this account/);
   assert.doesNotMatch(html, /class="admin-tool-tile"|class="admin-review-queue"/);
+});
+
+test('prayer and TV staff see independent tools instead of the retired mixed guide', () => {
+  for (const [permission, own, other] of [['prayer_times','Prayer times','TV screens'],['tv','TV screens','Prayer times']]) {
+    const html = render({ permissions: [permission] });
+    assert.match(html, new RegExp('aria-label="' + own + '"'));
+    assert.doesNotMatch(html, new RegExp('aria-label="' + other + '"|Prayer &amp; display guide'));
+    assert.equal((html.match(/class="admin-tool-tile"/g) || []).length, 1);
+  }
 });

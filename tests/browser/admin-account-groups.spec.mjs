@@ -310,7 +310,7 @@ test('save all keeps a name edit when the same account access change advances it
   await person.locator('.account-staff-tools > summary').click();
   await person
     .locator('.admin-permission-group > summary')
-    .filter({ hasText: 'Prayer & screens' })
+    .filter({ hasText: 'Prayer times' })
     .click();
   await person.getByLabel('Prayer timetable', { exact: true }).check();
   await expect(

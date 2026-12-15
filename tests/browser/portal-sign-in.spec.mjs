@@ -322,6 +322,11 @@ test('account requests preserve details after failure and never create an Auth u
   await expect(form).toBeVisible();
   await form.getByLabel('Your name', { exact: true }).fill('New member');
   await form.getByLabel('Email address', { exact: true }).fill('new@example.test');
+  await form.getByText('Connection to JIC', { exact: false }).first().click();
+  await form.getByRole('checkbox', { name: 'Teacher', exact: true }).check();
+  await form.getByRole('checkbox', { name: 'Student', exact: true }).check();
+  await form.getByLabel('Age group (optional)', { exact: true }).selectOption('adult');
+  await form.getByLabel('Contact number (optional)', { exact: true }).fill('07700 900123');
   await form.getByRole('checkbox', { name: /I agree that JIC/ }).check();
   await form.getByRole('button', { name: 'Send account request', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('request could not be saved');
@@ -337,10 +342,65 @@ test('account requests preserve details after failure and never create an Auth u
   for (const attempt of attempts) {
     expect(attempt.display_name).toBe('New member');
     expect(attempt.requested_role).toBe('member');
+    expect(attempt.message).toContain('Connection to JIC: Teacher, Student');
+    expect(attempt.message).toContain('Age group: 18 or over');
+    expect(attempt.message).toContain('Contact number: 07700 900123');
     expect(attempt.email).toBe('new@example.test');
     expect(attempt.consent).toBe(true);
     expect(attempt.permissions).toBeUndefined();
     expect(attempt.is_owner).toBeUndefined();
   }
   expect(authWrites).toEqual([]);
+});
+
+test('first-time setup returns a signed-out Fajr visitor to attendance', async ({ page }) => {
+  const user = { id: '00000000-0000-4000-8000-000000000073', email: 'family@example.invalid' };
+  const code = 'synthetic-in-person-code';
+  const password = 'Local-family-passphrase-2030';
+  const exchanged = [];
+  const updates = [];
+  await page.addInitScript(() => sessionStorage.setItem('jic-salawat-shown', '1'));
+  await page.route('**/preview-api/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('/auth/v1/verify')) {
+      exchanged.push(request.postDataJSON());
+      return route.fulfill({
+        json: {
+          access_token: 'fixture-access',
+          refresh_token: 'fixture-refresh',
+          token_type: 'bearer',
+          expires_in: 3600,
+          user,
+        },
+      });
+    }
+    if (path.endsWith('/auth/v1/user')) {
+      if (request.method() === 'PUT') updates.push(request.postDataJSON());
+      return route.fulfill({ json: user });
+    }
+    if (path.endsWith('/get_my_profile'))
+      return route.fulfill({ json: { ...user, is_active: true, permissions: [] } });
+    if (path.endsWith('/get_my_account_access'))
+      return route.fulfill({ json: { features: {}, version: 0, links: [] } });
+    if (path.endsWith('/read_fajr_attendance'))
+      return route.fulfill({ json: { profiles: [], seasons: [], sessions: [], attendance: [] } });
+    return route.fulfill({ json: [] });
+  });
+  await page.goto('/fajr-club#fajr-attendance');
+  await page.locator('#fajr-attendance').getByRole('link', { name: 'Sign in' }).click();
+  await page.getByRole('link', { name: 'First-time setup code' }).click();
+  expect(new URL(page.url()).searchParams.get('next')).toBe('/fajr-club#fajr-attendance');
+  await page.getByLabel('Temporary setup code').fill(code);
+  await page.getByRole('button', { name: 'Continue setup', exact: true }).click();
+  await page.getByLabel('New password', { exact: true }).fill(password);
+  await page.getByLabel('Confirm password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Save password', exact: true }).click();
+  await page.getByRole('link', { name: 'Continue to Fajr attendance' }).click();
+  await expect(page).toHaveURL(/\/fajr-club#fajr-attendance$/);
+  const attendance = page.locator('#fajr-attendance');
+  await expect(attendance).toBeVisible();
+  await expect(attendance.getByText('Sign in to collect your badges.')).toHaveCount(0);
+  expect(exchanged).toEqual([expect.objectContaining({ token_hash: code, type: 'invite' })]);
+  expect(updates).toEqual([{ password }]);
 });

@@ -293,10 +293,11 @@ for (const width of [320, 1280]) {
     await expect(review.getByLabel('Office team', { exact: true })).not.toBeChecked();
     await review
       .locator('.admin-permission-group')
-      .filter({ hasText: 'Prayer & screens' })
+      .filter({ hasText: 'Prayer times' })
       .locator(':scope > summary')
       .click();
     await review.getByLabel('Prayer timetable', { exact: true }).check();
+    await review.locator('.admin-permission-group > summary').filter({ hasText: 'TV displays' }).click();
     await expect(
       review.getByLabel('TV scenes and device inputs', { exact: true }),
     ).not.toBeChecked();
@@ -360,7 +361,7 @@ test('a denied approval keeps the pending request visible and managers cannot ch
   await review.locator('.account-request-access > summary').click();
   await review
     .locator('.admin-permission-group')
-    .filter({ hasText: 'Prayer & screens' })
+    .filter({ hasText: 'Prayer times' })
     .locator(':scope > summary')
     .click();
   await expect(review.getByLabel('Prayer timetable', { exact: true })).toBeDisabled();
@@ -497,7 +498,7 @@ test('an interrupted approval reloads its locked setup state before offering a s
   await review.locator('.account-request-access > summary').click();
   await review
     .locator('.admin-permission-group')
-    .filter({ hasText: 'Prayer & screens' })
+    .filter({ hasText: 'Prayer times' })
     .locator(':scope > summary')
     .click();
   await review.getByLabel('Prayer timetable', { exact: true }).check();
@@ -643,6 +644,17 @@ for (const width of [320, 1280]) {
     ).toBeVisible();
     await result.getByRole('button', { name: 'Copy one-time setup link', exact: true }).click();
     expect(await page.evaluate(() => window.setupCopies)).toEqual([setupLink(), setupLink(2)]);
+    await result.getByRole('button', { name: 'Copy temporary setup code', exact: true }).click();
+    await expect(result.getByRole('status')).toHaveText(
+      'Setup code copied. Give it privately to this person.',
+    );
+    expect(await page.evaluate(() => window.setupCopies)).toEqual([
+      setupLink(),
+      setupLink(2),
+      'private-fixture-token-2',
+    ]);
+    await expect(result.getByRole('button', { name: 'Copy one-time setup link', exact: true })).toBeVisible();
+    await assertSetupCredentialNotStored(page);
     expect(evidence.writes).toEqual([
       {
         action: 'approve_access_request',

@@ -415,8 +415,8 @@ export default function AccountRequests({
               )}
               {selected.message && (
                 <div className="account-request-message">
-                  <h5>Their message</h5>
-                  <p>{selected.message}</p>
+                  <h5>Request details</h5>
+                  <p className="account-request-detail-text">{selected.message}</p>
                 </div>
               )}
               <div className="account-request-grant-summary">
