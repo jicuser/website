@@ -167,4 +167,54 @@ test('programme RPC protects permissions, concurrent edits and confirmation afte
     /permission denied/,
   );
   await db.exec('reset role');
+  await db.exec(
+    await readFile(
+      new URL('../supabase/migrations/20261215190000_ramadan_iftar_meals.sql', import.meta.url),
+      'utf8',
+    ),
+  );
+  const day = { menu: 'Dates and rice', people: 120, cost_pence: 24000 };
+  const dates = { '2027-02-09': { ...day, private_note: 'never public' } };
+  await assert.rejects(save('content', 3, { ...base, iftar_days: dates }), /access required/);
+  await assert.rejects(
+    save('finance', 3, { ...base, iftar_days: { '2027-02-08': day } }),
+    /within this Ramadan/,
+  );
+  await assert.rejects(
+    save('finance', 3, { ...base, iftar_days: { '2027-02-09': { ...day, people: -1 } } }),
+    /people served/,
+  );
+  const saved = await save('fundraising', 3, { ...base, iftar_days: dates });
+  assert.deepEqual(saved.programme.iftar_days, { '2027-02-09': day });
+  const { iftar_days: _, ...legacy } = base;
+  const resaved = await save('finance', 4, legacy);
+  assert.deepEqual(resaved.programme.iftar_days, saved.programme.iftar_days);
+  await db.exec('set role anon');
+  const published = (await db.query('select public.ramadan_calendar_public() result')).rows[0]
+    .result;
+  assert.deepEqual(published.season.programme.iftar_days, saved.programme.iftar_days);
+  await db.exec('reset role');
+  await db.exec("update public.ramadan_seasons set start_date='2027-02-10',published=false");
+  const outOfRange = (await db.query('select programme from public.ramadan_seasons')).rows[0]
+    .programme;
+  assert.deepEqual(outOfRange.iftar_days, {});
+  assert.equal(
+    (await db.query('select public.ramadan_calendar_public() result')).rows[0].result,
+    null,
+  );
+});
+
+test('public programme preserves only bounded Iftar details keyed to valid dates', () => {
+  const date = '2027-02-09';
+  const day = { menu: '  Dates and rice  ', people: 120, cost_pence: 24000 };
+  const programme = readRamadanProgramme({
+    iftar_days: { [date]: { ...day, staff_note: 'not public' }, '2027-02-30': day },
+  });
+  assert.deepEqual(programme.iftar_days, {
+    [date]: { ...day, menu: 'Dates and rice' },
+  });
+  assert.throws(() =>
+    validateRamadanProgramme({ ...programme, iftar_days: { [date]: { ...day, people: -1 } } }),
+  );
+  assert.deepEqual(readRamadanProgramme({}).iftar_days, {});
 });
