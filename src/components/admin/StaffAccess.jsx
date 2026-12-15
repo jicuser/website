@@ -11,18 +11,21 @@ import AccountRoster from '@/features/access/AccountRoster';
 import AccountRequests from '@/features/access/AccountRequests';
 import AccountExperienceEditor from '@/features/access/AccountExperienceEditor';
 import AccountRequestForm from '@/components/account/AccountRequestForm';
+import AccountIdentityEditor from '@/features/access/AccountIdentityEditor';
 import '@/features/access/account-requests.css';
 import { collectPages } from '@/lib/formDownloads';
 import { canManageAccount } from '../../../supabase/functions/_shared/access.js';
 import {
   ACCOUNT_GROUPS,
   accountGroup,
-  accountGroupCounts,
-  accountInGroup,
+  directoryAccountInGroup,
+  IDENTITY_DIRECTORY_GROUPS,
 } from '@/features/access/accountGroups';
 
 export default function StaffAccess({ initialView = 'accounts', initialGroup = 'all' }) {
-  const { user, profile, can, isOwner } = useAuth();
+  const { user, profile, can, isOwner, accountAccess } = useAuth();
+  const identityReady=accountAccess?.identity_supported===true;
+  const directoryGroups=identityReady?[...ACCOUNT_GROUPS,...IDENTITY_DIRECTORY_GROUPS]:ACCOUNT_GROUPS;
   const allowed = can('users');
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -38,6 +41,7 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
   );
   const [selectedId, setSelectedId] = useState('');
   const [experienceState, setExperienceState] = useState({ dirty: false, busy: false });
+  const [identityState, setIdentityState] = useState({dirty:false,busy:false});
   const personHeading = useRef(null);
   const [group, setGroup] = useState(() => accountGroup(initialGroup).id);
   const [rosterState, setRosterState] = useState({ dirty: false, busy: false });
@@ -66,12 +70,20 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
         if (result.error) throw result.error;
         return result.data || [];
       });
-      setRows(data);
+      if(identityReady){
+        const metadata=new Map();
+        for(let i=0;i<data.length;i+=200){
+          const result=await supabase.rpc('list_account_identities',{p_accounts:data.slice(i,i+200).map(row=>row.id)});
+          if(result.error||!Array.isArray(result.data))throw Error('Account directory profiles could not be loaded.');
+          for(const item of result.data)metadata.set(item.account_id,item);
+        }
+        setRows(data.map(row=>({...row,...metadata.get(row.id)})));
+      }else setRows(data);
     } catch (error) {
       setAccountsError(true);
       throw error;
     }
-  }, []);
+  }, [identityReady]);
   const invoke = useCallback(async (body) => {
     const { data, error } = await supabase.functions.invoke('manage-user', { body });
     if (error) {
@@ -253,12 +265,12 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
   const shownRows = rows
     .filter(
       (row) =>
-        accountInGroup(row, group) &&
-        [row.display_name, row.id].join(' ').toLowerCase().includes(query.trim().toLowerCase()) &&
+        directoryAccountInGroup(row, group) &&
+        [row.display_name, row.username, row.id].join(' ').toLowerCase().includes(query.trim().toLowerCase()) &&
         (accountFilter === 'all' || row.is_active === (accountFilter === 'enabled')),
     )
     .sort((a, b) => (a.display_name || '').localeCompare(b.display_name || '', 'en-GB'));
-  const groupCounts = accountGroupCounts(rows);
+  const groupCounts = Object.fromEntries(directoryGroups.map(({id})=>[id,rows.filter(row=>directoryAccountInGroup(row,id)).length]));
   const selectedRow = rows.find((row) => row.id === selectedId);
   const own = selectedRow?.id === user?.id;
   const editable = Boolean(selectedRow && !own && canManageAccount(profile, selectedRow));
@@ -268,8 +280,8 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
       permissions: selectedRow.permissions || [],
       staff_kinds: selectedRow.staff_kinds || [],
     });
-  const working = Boolean(busy) || intakeBusy || rosterState.busy || experienceState.busy;
-  const dirty = rosterState.dirty || experienceState.dirty || Object.keys(pending).length > 0;
+  const working = Boolean(busy) || intakeBusy || rosterState.busy || experienceState.busy || identityState.busy;
+  const dirty = rosterState.dirty || experienceState.dirty || identityState.dirty || Object.keys(pending).length > 0;
   const navigationBlocked = working || dirty;
   const approvedPerson = approvedAccount
     ? rows.find(
@@ -406,7 +418,7 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
             <label>
               <span className="sr-only">Account type</span>
               <select value={group} onChange={(event) => setGroup(event.target.value)}>
-                {ACCOUNT_GROUPS.map(({ id, label }) => (
+                {directoryGroups.map(({ id, label }) => (
                   <option key={id} value={id}>
                     {label}
                     {!loading && !accountsError ? ` (${groupCounts[id]})` : ''}
@@ -531,6 +543,7 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
               onChanged={load}
             />
           )}
+          {identityReady && (editable || own) && <AccountIdentityEditor key={selectedRow.id} accountId={selectedRow.id} managed={!own} disabled={working && !identityState.busy} onStateChange={setIdentityState} onChanged={item=>setRows(current=>current.map(row=>row.id===item.account_id?{...row,username:item.username,affiliations:item.affiliations}:row))}/>}
           <AccountExperienceEditor
             account={selectedRow}
             actor={profile}

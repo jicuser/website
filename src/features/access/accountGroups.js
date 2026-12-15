@@ -64,3 +64,21 @@ export function withAccountRoles(accounts = [], accessRows = []) {
     };
   });
 }
+
+export const ACCOUNT_AFFILIATIONS = [['member','Member'],['staff','Staff'],['volunteer','Volunteer'],['committee','Committee / trustee'],['madrasah','Madrasah'],['teacher','Teacher'],['student','Student'],['parent','Parent / guardian'],['vip','VIP member'],['other','Other']];
+export const IDENTITY_DIRECTORY_GROUPS = [
+  {id:'teachers',label:'Teachers'}, {id:'students',label:'Students'}, {id:'parents',label:'Parents'}, {id:'vip',label:'VIP members'},
+];
+/** Directory annotations never flow into roleHubs or staff authorization. */
+export function directoryAccountInGroup(account,group){
+  if(!account)return false;
+  const affiliations=Array.isArray(account.affiliations)?account.affiliations:null;
+  const mapped={staff:'staff',volunteers:'volunteer',madrasah:'madrasah',committee:'committee',members:'member',teachers:'teacher',students:'student',parents:'parent',vip:'vip'};
+  const roles=account.staff_kinds||[];
+  if(group==='teachers')return roles.includes('teacher')||Boolean(affiliations?.includes('teacher'));
+  if(group==='students')return account.member_kind==='student'||Boolean(affiliations?.includes('student'));
+  if(group==='parents')return account.member_kind==='parent_guardian'||Boolean(affiliations?.includes('parent'));
+  if(group==='vip')return Boolean(affiliations?.includes('vip'));
+  if(group==='madrasah'&&affiliations!==null)return affiliations.includes('madrasah');
+  return accountInGroup(account,group)||Boolean(affiliations?.includes(mapped[group]));
+}

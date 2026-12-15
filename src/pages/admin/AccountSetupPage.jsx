@@ -15,6 +15,9 @@ export default function AccountSetupPage() {
   const invitation = useRef(null);
   if (invitation.current === null) invitation.current = readSetupInvitation(window.location.hash);
   const changing = !invitation.current.present && params.get('mode') === 'change';
+  const codeEntry = !invitation.current.present && params.get('mode') === 'code';
+  const [setupCode,setSetupCode]=useState('');
+  const [enteringCode,setEnteringCode]=useState(codeEntry);
   const [awaitingInvitation, setAwaitingInvitation] = useState(Boolean(invitation.current.token));
   const [invitationAccepted, setInvitationAccepted] = useState(false);
   const acceptedIdentity = useRef(null);
@@ -45,6 +48,7 @@ export default function AccountSetupPage() {
     async function checkLink() {
       // A shared invitation is not consumed by loading the page or by a link preview.
       // Even an invalid invitation must never fall back to an existing browser account.
+      if (codeEntry) { setAccount(null); setChecking(false); return; }
       if (invitation.current.present) {
         clearFragment();
         setAccount(null);
@@ -81,7 +85,7 @@ export default function AccountSetupPage() {
       passwordAttempt.current += 1;
       window.removeEventListener('popstate', cancelPendingPassword);
     };
-  }, [changing]);
+  }, [changing, codeEntry]);
 
   async function acceptInvitation() {
     if (accepting.current || (!invitation.current.token && !acceptedIdentity.current)) return;
@@ -197,7 +201,7 @@ export default function AccountSetupPage() {
           <div>
             <p>JAMATIA ISLAMIC CENTRE</p>
             <h1 id="account-setup-title">
-              {awaitingInvitation
+              {enteringCode ? 'First-time setup' : awaitingInvitation
                 ? 'Accept your invitation'
                 : changing
                   ? 'Change password'
@@ -221,7 +225,18 @@ export default function AccountSetupPage() {
                 {error}
               </div>
             )}
-            {awaitingInvitation ? (
+            {enteringCode ? (
+              <form className="admin-login-form" onSubmit={event=>{
+                event.preventDefault();
+                const token=setupCode.trim();
+                if(!/^[A-Za-z0-9_-]{16,2048}$/.test(token)){setError('Enter the current setup code from JIC.');return;}
+                invitation.current={present:true,token};setSetupCode('');setEnteringCode(false);setAwaitingInvitation(true);acceptInvitation();
+              }}>
+                <p>Enter the private, one-time code from the JIC team, then choose your own password.</p>
+                <label><span>Temporary setup code</span><input required type="password" autoComplete="one-time-code" maxLength={2048} value={setupCode} onChange={event=>setSetupCode(event.target.value)}/></label>
+                <button>Continue setup</button>
+              </form>
+            ) : awaitingInvitation ? (
               <div className="admin-login-form">
                 <p>
                   Continue only if this invitation was sent to you. You can then choose a password
@@ -276,7 +291,7 @@ export default function AccountSetupPage() {
             Contact JIC for a new setup link
           </Link>
         )}
-        {!checking && !saved && !account && !awaitingInvitation && (
+        {!checking && !saved && !account && !awaitingInvitation && !enteringCode && (
           <Link className="admin-login-back" to="/portal">
             Student and guardian sign in
           </Link>
