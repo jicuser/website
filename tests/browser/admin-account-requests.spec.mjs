@@ -644,6 +644,17 @@ for (const width of [320, 1280]) {
     ).toBeVisible();
     await result.getByRole('button', { name: 'Copy one-time setup link', exact: true }).click();
     expect(await page.evaluate(() => window.setupCopies)).toEqual([setupLink(), setupLink(2)]);
+    await result.getByRole('button', { name: 'Copy temporary setup code', exact: true }).click();
+    await expect(result.getByRole('status')).toHaveText(
+      'Setup code copied. Give it privately to this person.',
+    );
+    expect(await page.evaluate(() => window.setupCopies)).toEqual([
+      setupLink(),
+      setupLink(2),
+      'private-fixture-token-2',
+    ]);
+    await expect(result.getByRole('button', { name: 'Copy one-time setup link', exact: true })).toBeVisible();
+    await assertSetupCredentialNotStored(page);
     expect(evidence.writes).toEqual([
       {
         action: 'approve_access_request',
