@@ -167,7 +167,21 @@ test('an unsafe breakfast support link cannot override the donation route', asyn
   await expect(page).toHaveURL('/donate?purpose=fajr-breakfast#give');
   await expect(page.getByRole('status').filter({ hasText: 'Breakfast donation details have not been published yet.' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Tell the team about your donation' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'JIC bank transfer details' })).toHaveCount(0);
   expect(state.errors).toEqual([]);
+  expect(state.writes).toEqual([]);
+});
+
+test('a published breakfast reference shows bank instructions without taking payment', async ({
+  page,
+}) => {
+  const { club, state } = await openClub(page, { breakfastReference: 'FAJR-TEST' });
+  await club.locator('#fajr-support').getByRole('link', { name: 'Donate towards breakfast' }).click();
+  await expect(page.getByRole('region', { name: 'JIC bank transfer details' })).toContainText(
+    'FAJR-TEST',
+  );
+  await expect(page.getByText('Nothing is charged here.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: /pay now|checkout/i })).toHaveCount(0);
   expect(state.writes).toEqual([]);
 });
 
