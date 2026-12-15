@@ -757,7 +757,7 @@ for (const failure of ['network', 'malformed']) {
     await page.getByRole('button', { name: 'Try again', exact: true }).click();
     await expect(page.getByRole('main', { name: 'My JIC member home', exact: true })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
-    expect(evidence.reads.some(({ rpc }) => rpc === 'my_member_home')).toBe(true);
+    await expect.poll(() => evidence.reads.some(({ rpc }) => rpc === 'my_member_home')).toBe(true);
     expect(evidence.writes).toEqual([]);
     expect(evidence.errors).toEqual([]);
   });
