@@ -111,8 +111,8 @@ test('Fajr opens holiday dates and children’s breakfast details without an acc
   const guest = fajr();
   assert.match(text(guest[0]), /Rijāl ul-Fajr/);
   const main = guest.find((node) => node.props?.className === 'fajr-button fajr-button-gold');
-  assert.equal(text(main), 'Join us');
-  assert.equal(main.props.href, '/forms/fajr-club-registration');
+  assert.equal(text(main), 'Join & collect badges');
+  assert.equal(main.props.href, '/fajr-club#fajr-attendance');
   assert.match(
     text(guest.find((node) => node.props?.id === 'fajr-mornings')),
     /Dates to be confirmed/,
@@ -127,18 +127,18 @@ test('Fajr opens holiday dates and children’s breakfast details without an acc
   assert.match(text(support), /Donate towards breakfast/);
   assert.ok(
     support.props.children.some(
-      (node) => node?.type === 'a' && node.props.href === '/forms/fajr-breakfast-support',
+      (node) => node?.type === 'a' && node.props.href === '/donate?purpose=fajr-breakfast#give',
     ),
   );
   assert.ok(
-    guest.some((node) => node.type === link && node.props.to === '/forms/fajr-club-registration'),
+    guest.some((node) => node.type === link && node.props.to === '/donate?purpose=fajr-breakfast#give'),
   );
   assert.ok(guest.some((node) => node.props?.id === 'fajr-times'));
 
   const member = fajr({ user: { id: 'member' }, days: ['2027-02-08'] });
   assert.equal(
     text(member.find((node) => node.props?.className === 'fajr-button fajr-button-gold')),
-    'Join us',
+    'Join & collect badges',
   );
   for (const view of [guest, member]) {
     assert.equal(
