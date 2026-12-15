@@ -14,7 +14,7 @@ const learningTool = (teacher) =>
   );
 
 /** Hubs arrange existing views. Their labels and switches never grant data access. */
-export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = false, connected = {} } = {}) {
+export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = false, connected = {}, learningOperations = {} } = {}) {
   if (!auth?.user?.id || auth.profile?.is_active !== true || auth.accountAccess?.ready !== true ||
       auth.accountAccess.loading || auth.accountAccess.error)
     return [];
@@ -130,13 +130,14 @@ export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = fal
       id: 'teacher',
       title: 'Teacher Hub',
       description: 'Your assigned classes, registers and teaching resources.',
-      tools: [learningTool(true), connected.attendance && tool('My attendance','/portal?tab=attendance','Check in for teaching shifts.')].filter(Boolean),
+      tools: [learningTool(true), learningOperations.teacher_qr && tool('Class QR', '/portal?tab=class-checkin', 'Open attendance for your assigned classes.'), connected.attendance && tool('My attendance','/portal?tab=attendance','Check in for teaching shifts.')].filter(Boolean),
     },
     student && learning && available('madrasah') && available('student') && {
       id: 'student',
       title: 'Student Hub',
       description: 'Your own courses and learning records.',
       tools: [tool('My learning', '/portal?tab=learning', 'Classes, lessons, attendance and resources.'),
+        learningOperations.student_qr && tool('Class check-in', '/portal?tab=class-checkin', 'Confirm your own lesson attendance.'),
         canViewAccountFeature(auth, 'finance.invoices') && tool('Fees & receipts', '/account/invoices', 'Your own payment records.')].filter(Boolean),
     },
     guardian && learning && available('madrasah') && available('parent') && {
@@ -157,6 +158,12 @@ export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = fal
         admin(auth, 'livestream') && tool('Live broadcasts', '/admin?section=livestream', 'Manage the website stream.'),
       ].filter(Boolean),
     },
+    learningEnabled && auth.isOwner !== true && available('staff') && available('learning_management') && Array.isArray(learningOperations.departments) && learningOperations.departments.length > 0 && {
+      id: 'department-management',
+      title: learningOperations.departments.length === 1 && learningOperations.departments[0] === 'madrassah' ? 'Madrasah Management' : 'Department Management',
+      description: 'Your authorised departments, classes and teachers.',
+      tools: [tool('Manage classes & teachers', '/portal?tab=department-management', 'Edit courses and existing teacher assignments.'), learningTool(true), learningOperations.teacher_qr && tool('Class QR', '/portal?tab=class-checkin', 'Open classroom attendance.')].filter(Boolean),
+    },
     auth.isOwner === true && learningEnabled && available('staff') && available('learning_management') && {
       id: 'learning-management',
       title: 'Learning Management',
@@ -164,7 +171,8 @@ export function roleHubs(auth, { learningEnabled = false, workspaceEnabled = fal
       tools: [
         tool('Manage courses and classes', '/portal?tab=manage', 'Manage existing learning records.'),
         tool('Admissions', '/portal?tab=admissions', 'Review applications and enrolments.'),
-      ],
+        learningOperations.departments?.length > 0 && tool('Department overview', '/portal?tab=department-management', 'Review and manage departmental classes.'),
+      ].filter(Boolean),
     },
   ].filter(Boolean);
 }

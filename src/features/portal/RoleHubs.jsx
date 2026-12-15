@@ -13,6 +13,7 @@ const icons = {
   parent: Users,
   website: Monitor,
   'learning-management': GraduationCap,
+  'department-management': GraduationCap,
 };
 
 export default function RoleHubs({ hubs, current, unavailable }) {

@@ -33,3 +33,6 @@ A shared calendar reads published events, assigned classes, confirmed meetings a
 
 ## Separate timetable and TV management
 Prayer times and TV displays have their own top-level admin destinations, icons, permission categories and direct editor entry. The previous combined prayer/display guide is retired from navigation; its bookmarks redirect to an existing permitted editor. Website livestream belongs to Website & content. The TV renderer still consumes the published timetable; no timetable, display or broadcast data is duplicated or changed by this navigation release.
+
+## Learning operations follow-on
+The department head assignment remains the source of authority. A verified head can open a scoped department dashboard, create unpublished classes, edit basic class details and reuse existing active teaching accounts within that department. Admissions, fees, publication and new account grants remain separately controlled. Classroom QR tokens are short-lived and stored only as digests; students must use their own active enrolled account. QR marks update the existing learning register without overwriting a teacher's mark. Guardian links alone cannot check in a child. The backend and UI are staged on the learning-operations branch; apply the SQL only after isolated permission and browser validation.
