@@ -139,7 +139,7 @@ for (const [path, slug] of [
   });
 }
 
-test('Fajr registration and breakfast support are reachable while dates await confirmation', async ({
+test('Fajr badge joining and breakfast donations are reachable while dates await confirmation', async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date('2026-12-10T05:00:00Z'));
@@ -154,17 +154,17 @@ test('Fajr registration and breakfast support are reachable while dates await co
   await expect(
     mornings.getByRole('heading', { name: 'Dates to be confirmed', exact: true }),
   ).toBeVisible();
-  const registration = mornings.locator('a[href="/forms/fajr-club-registration"]');
-  await expect(registration).toHaveText(/Register interest/i);
-  await expect(page.locator('#fajr-support a[href="/forms/fajr-breakfast-support"]')).toBeVisible();
+  const registration = page.getByRole('link', { name: 'Join & collect badges', exact: true });
+  await expect(registration).toHaveAttribute('href', '/fajr-club#fajr-attendance');
+  await expect(page.locator('a[href="/forms/fajr-club-registration"], a[href="/forms/fajr-breakfast-support"]')).toHaveCount(0);
   await registration.click();
-  await expect(
-    page.getByRole('heading', {
-      level: 1,
-      name: forms.get('fajr-club-registration').title,
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expect(page).toHaveURL('/fajr-club#fajr-attendance');
+  const badges = page.locator('#fajr-attendance');
+  await expect(badges.getByRole('link', { name: 'Request an account', exact: true })).toBeVisible();
+  await expect(badges.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
+  await page.locator('#fajr-support a[href="/donate?purpose=fajr-breakfast#give"]').click();
+  await expect(page).toHaveURL('/donate?purpose=fajr-breakfast#give');
+  await expect(page.getByRole('heading', { level: 1, name: 'Donate towards breakfast' })).toBeVisible();
   expect(state.writes).toEqual([]);
   expect(state.errors).toEqual([]);
 });
