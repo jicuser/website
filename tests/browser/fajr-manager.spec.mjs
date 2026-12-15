@@ -13,6 +13,7 @@ const savedConfig = {
   breakfastText: 'Breakfast for children after the advertised holiday mornings.',
   supportText: 'Small donations help with the children’s breakfast.',
   supportUrl: '',
+  breakfastReference: '',
   defaultGoal: 14,
   showJourney: false,
   showLearning: true,
@@ -112,18 +113,12 @@ for (const width of [320, 1280]) {
     await manager
       .getByLabel('Holiday morning details', { exact: false })
       .fill('Join Fajr on the advertised mornings. Parents stay with their children.');
-    await expect(
-      manager.getByLabel('Session details link (optional)', { exact: false }),
-    ).toBeHidden();
+    await expect(manager.getByLabel('Session details link (optional)', { exact: false })).toHaveCount(0);
     await manager
       .getByRole('textbox', { name: 'Breakfast message', exact: true })
       .fill('A simple breakfast for children only after Fajr.');
-    await manager
-      .getByRole('textbox', { name: 'Donation message', exact: true })
-      .fill('A few small donations cover breakfast for the children.');
-    await manager
-      .getByLabel('Breakfast support link (optional)', { exact: false })
-      .fill('/contact?topic=children-breakfast');
+    await manager.getByLabel('Approved breakfast payment reference').fill('FAJR-TEST');
+    await expect(manager.getByRole('link', { name: 'View breakfast donations' })).toHaveAttribute('href', '/donate?purpose=fajr-breakfast#give');
     await manager.getByRole('button', { name: 'Save Rijāl ul-Fajr', exact: true }).click();
     await expect(manager.getByRole('status')).toHaveText(
       'Rijāl ul-Fajr saved. The website now uses these settings.',
@@ -133,8 +128,7 @@ for (const width of [320, 1280]) {
     expect(state.saved).toEqual({
       ...savedConfig,
       breakfastText: 'A simple breakfast for children only after Fajr.',
-      supportText: 'A few small donations cover breakfast for the children.',
-      supportUrl: '/contact?topic=children-breakfast',
+      breakfastReference: 'FAJR-TEST',
       event: {
         ...savedConfig.event,
         enabled: true,
@@ -156,25 +150,18 @@ for (const width of [320, 1280]) {
   });
 }
 
-test('breakfast support rejects an unsafe URL without writing and accepts a secure link on retry', async ({
-  page,
-}) => {
+test('breakfast reference validation rejects invalid input and preserves the saved draft', async ({ page }) => {
   const { state, manager } = await openManager(page);
-  await expect(
-    manager.getByRole('textbox', { name: 'Breakfast message', exact: true }),
-  ).toHaveValue(savedConfig.breakfastText);
-  const support = manager.getByLabel('Breakfast support link (optional)', { exact: false });
-  await support.fill('javascript:alert(1)');
+  const reference = manager.getByLabel('Approved breakfast payment reference');
+  await expect(reference).toHaveValue('');
+  await reference.fill('invalid/reference');
   await manager.getByRole('button', { name: 'Save Rijāl ul-Fajr', exact: true }).click();
-  await expect(manager.getByRole('alert')).toContainText(
-    'Use a secure https:// breakfast support link or a website path beginning with /.',
-  );
-  await expect(support).toHaveValue('javascript:alert(1)');
+  await expect(manager.getByRole('alert')).toContainText('Enter an approved breakfast reference');
   expect(state.writes).toEqual([]);
-  await support.fill('https://example.invalid/children-breakfast');
+  await reference.fill('FAJR-TEST');
   await manager.getByRole('button', { name: 'Save Rijāl ul-Fajr', exact: true }).click();
   await expect(manager.getByRole('status')).toContainText('Rijāl ul-Fajr saved.');
-  expect(state.saved.supportUrl).toBe('https://example.invalid/children-breakfast');
+  expect(state.saved.breakfastReference).toBe('FAJR-TEST');
   expect(state.writes).toHaveLength(1);
   expect(state.errors).toEqual([]);
 });
