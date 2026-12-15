@@ -139,6 +139,9 @@ export default function FajrAttendance({ subject: suppliedSubject }) {
         >
           Sign in <Ticket size={18} />
         </Link>
+        <Link className="fajr-text-button" to="/portal?mode=create&next=%2Ffajr-club%23fajr-attendance">
+          Request an account
+        </Link>
       </section>
     );
   if (!allowed) return null;

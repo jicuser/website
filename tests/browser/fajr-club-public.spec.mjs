@@ -92,6 +92,9 @@ for (const [layout, viewport] of [
     );
     await join.click();
     await expect(page).toHaveURL('/fajr-club#fajr-attendance');
+    await club.locator('#fajr-attendance').getByRole('link', { name: 'Request an account' }).click();
+    await expect(page.getByRole('heading', { name: 'Request a JIC account' })).toBeVisible();
+    expect(new URL(page.url()).searchParams.get('next')).toBe('/fajr-club#fajr-attendance');
     expect(state.errors).toEqual([]);
     expect(state.writes).toEqual([]);
   });
