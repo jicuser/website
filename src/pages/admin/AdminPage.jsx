@@ -1373,11 +1373,11 @@ export default function AdminPage() {
                 disabled={saving || signingOut}
                 onClick={() => {
                   if (!dirty || window.confirm('Discard unsaved changes?'))
-                    navigate('/admin/setup?mode=change');
+                    navigate('/account/recovery');
                 }}
               >
                 <KeyRound size={17} aria-hidden="true" />
-                Change password
+                Account help
               </button>
               <button
                 type="button"

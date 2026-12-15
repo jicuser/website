@@ -1014,26 +1014,13 @@ test('accounts start with names while an existing volunteer can receive exact se
   expect(evidence.errors).toEqual([]);
 });
 
-test('staff can reach password change from Account and save their own new password', async ({
-  page,
-}) => {
+test('the staff Account menu directs credential requests to account help', async ({ page }) => {
   const evidence = await openAdmin(page, { section: 'dashboard' });
-  const updates = [];
-  await page.route('**/preview-api/auth/v1/user', async (route) => {
-    if (route.request().method() === 'PUT') updates.push(route.request().postDataJSON());
-    await route.fulfill({
-      contentType: 'application/json',
-      body: JSON.stringify({ id: owner.id, email: 'staff@example.invalid' }),
-    });
-  });
   await page.locator('.admin-account-menu > summary').click();
-  await page.getByRole('button', { name: 'Change password', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Change password', exact: true })).toBeVisible();
-  await page.getByLabel('New password', { exact: true }).fill('Local-test-passphrase-2030');
-  await page.getByLabel('Confirm password', { exact: true }).fill('Local-test-passphrase-2030');
-  await page.getByRole('button', { name: 'Save password', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Your password is saved.');
-  expect(updates).toEqual([{ password: 'Local-test-passphrase-2030' }]);
+  await page.getByRole('button', { name: 'Account help', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Account help', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Contact the JIC office' })).toHaveAttribute('href', '/contact');
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
   expect(evidence.errors).toEqual([]);
 });
 

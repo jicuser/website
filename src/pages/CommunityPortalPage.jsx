@@ -91,7 +91,6 @@ export default function CommunityPortalPage() {
             {classQrAllowed && <Link to="/portal?tab=class-checkin">Class attendance</Link>}
             {departmentAllowed && <Link to="/portal?tab=department-management">Department management</Link>}
             {auth.isAdmin && <Link to="/admin">Website Admin</Link>}
-            <Link to="/admin/setup?mode=change">Change password</Link>
           </nav>
         )}
         {error && <p role="alert">{error}</p>}

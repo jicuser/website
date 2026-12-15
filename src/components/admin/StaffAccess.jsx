@@ -12,6 +12,9 @@ import AccountRequests from '@/features/access/AccountRequests';
 import AccountExperienceEditor from '@/features/access/AccountExperienceEditor';
 import AccountRequestForm from '@/components/account/AccountRequestForm';
 import AccountIdentityEditor from '@/features/access/AccountIdentityEditor';
+import AdminAccountCredentials, {
+  invokeAccountCredentials,
+} from '@/features/access/AdminAccountCredentials';
 import '@/features/access/account-requests.css';
 import { collectPages } from '@/lib/formDownloads';
 import { canManageAccount } from '../../../supabase/functions/_shared/access.js';
@@ -24,8 +27,11 @@ import {
 
 export default function StaffAccess({ initialView = 'accounts', initialGroup = 'all' }) {
   const { user, profile, can, isOwner, accountAccess } = useAuth();
-  const identityReady=accountAccess?.identity_supported===true;
-  const directoryGroups=identityReady?[...ACCOUNT_GROUPS,...IDENTITY_DIRECTORY_GROUPS]:ACCOUNT_GROUPS;
+  const identityReady = accountAccess?.identity_supported === true;
+  const credentialsReady = accountAccess?.admin_credentials_supported === true;
+  const directoryGroups = identityReady
+    ? [...ACCOUNT_GROUPS, ...IDENTITY_DIRECTORY_GROUPS]
+    : ACCOUNT_GROUPS;
   const allowed = can('users');
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -41,7 +47,9 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
   );
   const [selectedId, setSelectedId] = useState('');
   const [experienceState, setExperienceState] = useState({ dirty: false, busy: false });
-  const [identityState, setIdentityState] = useState({dirty:false,busy:false});
+  const [identityState, setIdentityState] = useState({ dirty: false, busy: false });
+  const [credentialsState, setCredentialsState] = useState({ dirty: false, busy: false });
+  const [identityReload, setIdentityReload] = useState(0);
   const personHeading = useRef(null);
   const [group, setGroup] = useState(() => accountGroup(initialGroup).id);
   const [rosterState, setRosterState] = useState({ dirty: false, busy: false });
@@ -70,15 +78,18 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
         if (result.error) throw result.error;
         return result.data || [];
       });
-      if(identityReady){
-        const metadata=new Map();
-        for(let i=0;i<data.length;i+=200){
-          const result=await supabase.rpc('list_account_identities',{p_accounts:data.slice(i,i+200).map(row=>row.id)});
-          if(result.error||!Array.isArray(result.data))throw Error('Account directory profiles could not be loaded.');
-          for(const item of result.data)metadata.set(item.account_id,item);
+      if (identityReady) {
+        const metadata = new Map();
+        for (let i = 0; i < data.length; i += 200) {
+          const result = await supabase.rpc('list_account_identities', {
+            p_accounts: data.slice(i, i + 200).map((row) => row.id),
+          });
+          if (result.error || !Array.isArray(result.data))
+            throw Error('Account directory profiles could not be loaded.');
+          for (const item of result.data) metadata.set(item.account_id, item);
         }
-        setRows(data.map(row=>({...row,...metadata.get(row.id)})));
-      }else setRows(data);
+        setRows(data.map((row) => ({ ...row, ...metadata.get(row.id) })));
+      } else setRows(data);
     } catch (error) {
       setAccountsError(true);
       throw error;
@@ -199,13 +210,15 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
           result.already_activated === true
             ? 'The account is already active. Approved access has been applied; no setup link is needed.'
             : result.created === true
-              ? result.delivery === 'manual_link'
-                ? result.needs_setup === true
-                  ? 'Account approved. A setup link could not be issued. Open Needs setup to retry for the same account.'
-                  : 'Account created. Use the private setup link below or open Needs setup.'
-                : result.invitation_sent === false
-                  ? 'Account created. The invitation email could not be confirmed. Open Needs setup to prepare a link.'
-                  : 'Account created. An invitation email was requested.'
+              ? credentialsReady
+                ? 'Account approved. Open the account to set its username and password.'
+                : result.delivery === 'manual_link'
+                  ? result.needs_setup === true
+                    ? 'Account approved. A setup link could not be issued. Open Needs setup to retry for the same account.'
+                    : 'Account created. Use the private setup link below or open Needs setup.'
+                  : result.invitation_sent === false
+                    ? 'Account created. The invitation email could not be confirmed. Open Needs setup to prepare a link.'
+                    : 'Account created. An invitation email was requested.'
               : result.created === false
                 ? 'Request approved. Selected permissions were added to the existing account.'
                 : 'Request approved. Refresh Accounts to check the setup status.',
@@ -262,15 +275,90 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
       );
     });
   };
+  const credentialSaved = async (result, request = null, created = false) => {
+    if (request) {
+      setRequests((current) => current.filter((item) => item.id !== request.id));
+      setRequestDrafts((current) => {
+        const next = { ...current };
+        delete next[request.id];
+        return next;
+      });
+    }
+    setRows((current) =>
+      current.map((row) =>
+        row.id === result.account_id ? { ...row, username: result.username } : row,
+      ),
+    );
+    setIdentityReload((version) => version + 1);
+    const checks = await Promise.allSettled([
+      load(),
+      ...(request
+        ? [
+            loadRequests(
+              requests.length === 1 ? Math.max(0, requestOffset - 25) : requestOffset,
+              requestScope,
+            ),
+          ]
+        : []),
+    ]);
+    setNotice({
+      text: `${created ? 'Account created.' : 'Sign-in details saved.'}${checks.some((check) => check.status === 'rejected') ? ' Refresh accounts to load the latest details.' : ''}`,
+    });
+    if (created || request) {
+      setApprovedAccount(null);
+      setTab('accounts');
+      setGroup('all');
+      setQuery('');
+      setAccountFilter('all');
+      setSelectedId(result.account_id);
+    }
+  };
+  const changeRequest = (action, request) =>
+    run(`${action}-${request.id}`, async () => {
+      const result = await invokeAccountCredentials({ action, request_id: request.id });
+      if (action === 'delete_request')
+        setRequests((current) => current.filter((item) => item.id !== request.id));
+      else
+        setRequests((current) =>
+          current.map((item) =>
+            item.id === request.id
+              ? { ...item, status: action === 'hold_request' ? 'held' : 'pending' }
+              : item,
+          ),
+        );
+      setNotice({
+        text:
+          action === 'delete_request'
+            ? 'Request deleted. Any existing account is kept.'
+            : action === 'hold_request'
+              ? 'Request put on hold.'
+              : 'Request ready for review.',
+      });
+      await loadRequests(
+        action === 'delete_request' && requests.length === 1
+          ? Math.max(0, requestOffset - 25)
+          : requestOffset,
+        requestScope,
+      );
+      return result;
+    });
   const shownRows = rows
     .filter(
       (row) =>
         directoryAccountInGroup(row, group) &&
-        [row.display_name, row.username, row.id].join(' ').toLowerCase().includes(query.trim().toLowerCase()) &&
+        [row.display_name, row.username, row.id]
+          .join(' ')
+          .toLowerCase()
+          .includes(query.trim().toLowerCase()) &&
         (accountFilter === 'all' || row.is_active === (accountFilter === 'enabled')),
     )
     .sort((a, b) => (a.display_name || '').localeCompare(b.display_name || '', 'en-GB'));
-  const groupCounts = Object.fromEntries(directoryGroups.map(({id})=>[id,rows.filter(row=>directoryAccountInGroup(row,id)).length]));
+  const groupCounts = Object.fromEntries(
+    directoryGroups.map(({ id }) => [
+      id,
+      rows.filter((row) => directoryAccountInGroup(row, id)).length,
+    ]),
+  );
   const selectedRow = rows.find((row) => row.id === selectedId);
   const own = selectedRow?.id === user?.id;
   const editable = Boolean(selectedRow && !own && canManageAccount(profile, selectedRow));
@@ -280,8 +368,19 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
       permissions: selectedRow.permissions || [],
       staff_kinds: selectedRow.staff_kinds || [],
     });
-  const working = Boolean(busy) || intakeBusy || rosterState.busy || experienceState.busy || identityState.busy;
-  const dirty = rosterState.dirty || experienceState.dirty || identityState.dirty || Object.keys(pending).length > 0;
+  const working =
+    Boolean(busy) ||
+    intakeBusy ||
+    rosterState.busy ||
+    experienceState.busy ||
+    identityState.busy ||
+    credentialsState.busy;
+  const dirty =
+    rosterState.dirty ||
+    experienceState.dirty ||
+    identityState.dirty ||
+    credentialsState.dirty ||
+    Object.keys(pending).length > 0;
   const navigationBlocked = working || dirty;
   const approvedPerson = approvedAccount
     ? rows.find(
@@ -344,8 +443,14 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
               {pendingLabel}
             </button>
             {tab !== 'create' && (
-              <button className="admin-button primary" type="button" disabled={navigationBlocked}
-                onClick={() => openWorkspace('create')}>+ Add person</button>
+              <button
+                className="admin-button primary"
+                type="button"
+                disabled={navigationBlocked}
+                onClick={() => openWorkspace('create')}
+              >
+                {credentialsReady ? '+ Create account' : '+ Add person'}
+              </button>
             )}
             <details className="account-more-actions">
               <summary>More actions</summary>
@@ -369,12 +474,27 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
         )}
       </header>
       {tab === 'create' && !selectedRow && (
-        <section className="admin-panel connected-account-intake" aria-labelledby="add-person-heading">
-          <h3 id="add-person-heading">Add a person</h3>
-          <AccountRequestForm staffIntake onBusyChange={setIntakeBusy} onComplete={() => {
-            openWorkspace('requests');
-            run('refresh-requests', () => loadRequests(0, 'pending'));
-          }} />
+        <section
+          className="admin-panel connected-account-intake"
+          aria-labelledby="add-person-heading"
+        >
+          <h3 id="add-person-heading">{credentialsReady ? 'New JIC account' : 'Add a person'}</h3>
+          {credentialsReady ? (
+            <AdminAccountCredentials
+              disabled={Boolean(busy)}
+              onStateChange={setCredentialsState}
+              onSaved={(result) => credentialSaved(result, null, true)}
+            />
+          ) : (
+            <AccountRequestForm
+              staffIntake
+              onBusyChange={setIntakeBusy}
+              onComplete={() => {
+                openWorkspace('requests');
+                run('refresh-requests', () => loadRequests(0, 'pending'));
+              }}
+            />
+          )}
         </section>
       )}
       {notice && (
@@ -388,7 +508,7 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
       {tab === 'requests' && approvedAccount && (
         <div className="account-approval-next">
           <p>
-            {approvedAccount.hasManualSetup
+            {!credentialsReady && approvedAccount.hasManualSetup
               ? 'Choose the account type and portal sections before sharing the setup link. Needs setup can provide a new link if necessary.'
               : 'Open the account to review its type, portal sections and family links.'}
           </p>
@@ -543,7 +663,41 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
               onChanged={load}
             />
           )}
-          {identityReady && (editable || own) && <AccountIdentityEditor key={selectedRow.id} accountId={selectedRow.id} managed={!own} disabled={working && !identityState.busy} onStateChange={setIdentityState} onChanged={item=>setRows(current=>current.map(row=>row.id===item.account_id?{...row,username:item.username,affiliations:item.affiliations}:row))}/>}
+          {identityReady && (editable || own) && (
+            <AccountIdentityEditor
+              key={`${selectedRow.id}:${identityReload}`}
+              accountId={selectedRow.id}
+              managed={!own}
+              hideUsername={credentialsReady}
+              disabled={(working && !identityState.busy) || credentialsState.dirty}
+              onStateChange={setIdentityState}
+              onChanged={(item) =>
+                setRows((current) =>
+                  current.map((row) =>
+                    row.id === item.account_id
+                      ? { ...row, username: item.username, affiliations: item.affiliations }
+                      : row,
+                  ),
+                )
+              }
+            />
+          )}
+          {credentialsReady && (editable || (own && isOwner)) && (
+            <AdminAccountCredentials
+              key={selectedRow.id}
+              accountId={selectedRow.id}
+              initialUsername={selectedRow.username || ''}
+              disabled={
+                (working && !credentialsState.busy) ||
+                rosterState.dirty ||
+                identityState.dirty ||
+                experienceState.dirty ||
+                Object.keys(pending).length > 0
+              }
+              onStateChange={setCredentialsState}
+              onSaved={credentialSaved}
+            />
+          )}
           <AccountExperienceEditor
             account={selectedRow}
             actor={profile}
@@ -629,19 +783,6 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
               >
                 {selectedRow.is_active ? 'Disable access' : 'Enable access'}
               </button>
-              <button
-                className="admin-button"
-                type="button"
-                disabled={working || !selectedRow.is_active || (!editable && !own)}
-                onClick={() =>
-                  run(`setup-${selectedRow.id}`, async () => {
-                    await invoke({ action: 'send_setup', user_id: selectedRow.id });
-                    setNotice({ text: 'A password reset email has been sent.' });
-                  })
-                }
-              >
-                Send password reset
-              </button>
             </div>
             <DeleteAccount
               actor={profile}
@@ -706,6 +847,14 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
           onApprove={approveRequest}
           onReject={rejectRequest}
           onGenerateSetupLink={generateSetupLink}
+          credentialsEnabled={credentialsReady}
+          onStateChange={setCredentialsState}
+          onCredentialSaved={(result, request) =>
+            credentialSaved(result, request, request?.status !== 'approved')
+          }
+          onHold={(request) => changeRequest('hold_request', request)}
+          onResume={(request) => changeRequest('resume_request', request)}
+          onDeleteRequest={(request) => changeRequest('delete_request', request)}
         />
       )}
     </div>

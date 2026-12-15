@@ -3,6 +3,7 @@ import { sitewideFixture, staffId } from './helpers/sitewideFixture.mjs';
 
 const sessionId = '20000000-0000-4000-8000-000000000001';
 const seasonId = '20000000-0000-4000-8000-000000000002';
+const linkedChildId = '20000000-0000-4000-8000-000000000004';
 const recordId = '20000000-0000-4000-8000-000000000003';
 const token = 'a'.repeat(32);
 const season = {
@@ -22,7 +23,10 @@ const session = {
   closes_at: '2026-12-19T08:30:00Z',
 };
 
-async function attendanceFixture(page, { signedIn = true, fail = false, staff = false } = {}) {
+async function attendanceFixture(
+  page,
+  { signedIn = true, fail = false, staff = false, denyLinkedChild = false } = {},
+) {
   await page.clock.setFixedTime(new Date('2026-12-19T07:30:00Z'));
   const state = await sitewideFixture(page, {
     signedIn,
@@ -45,16 +49,22 @@ async function attendanceFixture(page, { signedIn = true, fail = false, staff = 
     const request = route.request();
     const rpc = new URL(request.url()).pathname.split('/').at(-1);
     const body = request.postDataJSON();
-    if (rpc === 'read_fajr_attendance')
+    if (rpc === 'read_fajr_attendance') {
+      if (denyLinkedChild && body.p_subject === linkedChildId)
+        return route.fulfill({ status: 403, json: { message: 'Attendance is unavailable.' } });
       return route.fulfill({
         json: {
           display_name: 'Example child',
-          profiles: [{ id: 'self', display_name: 'My attendance' }],
+          profiles: [
+            { id: 'self', display_name: 'My attendance' },
+            ...(denyLinkedChild ? [{ id: linkedChildId, display_name: 'Linked child' }] : []),
+          ],
           seasons: [season],
           sessions: [session],
           attendance: state.records,
         },
       });
+    }
     if (rpc === 'record_fajr_attendance') {
       state.submits.push(body);
       if (fail)
@@ -210,4 +220,27 @@ test('staff opens a check-in screen without exposing the register inside it', as
   );
   await expect(dialog).not.toContainText('Example child');
   expect(state.errors).toEqual([]);
+});
+
+test('a denied linked profile lets the parent return to their own Fajr badges', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  const state = await attendanceFixture(page, { denyLinkedChild: true });
+  state.records.push({ id: recordId, session_id: sessionId, status: 'verified', source: 'qr' });
+  await page.goto('/fajr-club#fajr-attendance');
+  const attendance = page.locator('#fajr-attendance');
+  await expect(attendance.locator('.fajr-attendance-badge')).toHaveCount(1);
+  await attendance
+    .getByRole('combobox', { name: 'Profile', exact: true })
+    .selectOption(linkedChildId);
+  await expect(attendance.getByRole('alert')).toContainText('Attendance is unavailable');
+  await expect(attendance.locator('.fajr-attendance-badge')).toHaveCount(0);
+  await attendance.getByRole('button', { name: 'My attendance', exact: true }).click();
+  await expect(attendance.getByRole('combobox', { name: 'Profile', exact: true })).toHaveValue(
+    'self',
+  );
+  await expect(attendance.locator('.fajr-attendance-badge')).toHaveCount(1);
+  await expect(attendance.getByRole('alert')).toHaveCount(0);
+  expect(state.submits).toEqual([]);
 });

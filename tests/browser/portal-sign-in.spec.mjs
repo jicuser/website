@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 
-const accountEmail = process.env.VITE_ENABLE_ACCOUNT_EMAIL === 'true';
 test.use({ screenshot: 'off' });
 
 test('signing in from certificates returns to the selected certificate request', async ({
@@ -31,13 +30,13 @@ test('signing in from certificates returns to the selected certificate request',
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify(data) });
   });
   await page.goto('/portal?next=%2Faccount%2Fcertificates%3Frequest%3Dnikah');
-  await page.getByLabel('Email address', { exact: true }).fill('member@example.test');
+  await page.getByLabel('Username or email address', { exact: true }).fill('member@example.test');
   await page.getByLabel('Password', { exact: true }).fill('Example password');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/account\/certificates\?request=nikah$/);
 });
 
-test('portal password and email-link modes use one form and never create an account', async ({
+test('the shared username or email form never creates an account or sends an email link', async ({
   page,
 }) => {
   const otp = [];
@@ -72,29 +71,18 @@ test('portal password and email-link modes use one form and never create an acco
   const form = page.getByRole('form', { name: 'Portal sign in' });
   await expect(form).toHaveCount(1);
   await expect(page.locator('form form')).toHaveCount(0);
-  await page.getByLabel('Email address', { exact: true }).fill('parent@example.test');
-  if (accountEmail) {
-    await page.getByRole('button', { name: 'Email sign-in link', exact: true }).click();
-    await expect(page.locator('input[name="password"]')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
-    await expect(
-      page.getByRole('status').filter({ hasText: 'If this email has an eligible account' }),
-    ).toBeVisible();
-    expect(otp).toHaveLength(1);
-    expect(otp[0].create_user).toBe(false);
-    expect(otp[0].email).toBe('parent@example.test');
-    expect(password).toHaveLength(0);
-    await page.getByRole('button', { name: 'Password', exact: true }).click();
-  } else {
-    await expect(page.getByRole('button', { name: 'Email sign-in link', exact: true })).toHaveCount(
-      0,
-    );
-  }
+  await page.getByLabel('Username or email address', { exact: true }).fill('parent@example.test');
+  await expect(page.getByRole('button', { name: 'Email sign-in link', exact: true })).toHaveCount(
+    0,
+  );
+  await expect(page.getByRole('button', { name: 'Use username instead', exact: true })).toHaveCount(
+    0,
+  );
   await page.getByLabel('Password', { exact: true }).fill('wrong-password');
   await form.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Sign-in failed');
   expect(password).toHaveLength(1);
-  expect(otp).toHaveLength(accountEmail ? 1 : 0);
+  expect(otp).toHaveLength(0);
   expect(errors).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(
     false,
@@ -143,7 +131,7 @@ for (const theme of ['light', 'dark']) {
       await route.fulfill({ contentType: 'application/json', body: JSON.stringify(data) });
     });
     await page.goto('/portal');
-    await page.getByLabel('Email address', { exact: true }).fill('member@example.test');
+    await page.getByLabel('Username or email address', { exact: true }).fill('member@example.test');
     await page.getByLabel('Password', { exact: true }).fill('Example password');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(
@@ -181,7 +169,7 @@ for (const theme of ['light', 'dark']) {
       'href',
       '/account/certificates',
     );
-    await expect(page.getByRole('link', { name: 'Change password', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Change.*password/ })).toHaveCount(0);
     await expect(page.getByRole('alert')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
@@ -351,4 +339,67 @@ test('account requests preserve details after failure and never create an Auth u
     expect(attempt.is_owner).toBeUndefined();
   }
   expect(authWrites).toEqual([]);
+});
+
+test('username credentials create a native session without a public email lookup', async ({
+  page,
+}) => {
+  const id = '00000000-0000-4000-8000-000000000073';
+  const username = 'member.example';
+  const password = 'Local browser fixture password';
+  const account = { id, email: 'internal-login@example.invalid' };
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const token = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub: id, exp: Math.floor(Date.now() / 1000) + 3600 })}.fixture`;
+  const requests = [];
+  await page.addInitScript(() => sessionStorage.setItem('jic-salawat-shown', '1'));
+  await page.route('**/preview-api/**', async (route) => {
+    const request = route.request();
+    requests.push(request);
+    const path = new URL(request.url()).pathname;
+    const data = path.endsWith('/functions/v1/username-sign-in')
+      ? { access_token: token, refresh_token: 'fixture-refresh' }
+      : path.endsWith('/auth/v1/user')
+        ? account
+        : path.endsWith('/get_my_profile')
+          ? {
+              ...account,
+              display_name: 'Example member',
+              is_active: true,
+              is_owner: false,
+              permissions: [],
+              staff_kinds: [],
+            }
+          : path.endsWith('/get_my_account_access')
+            ? { features: {}, version: 0, links: [] }
+            : path.endsWith('/my_member_home')
+              ? {
+                  membership_kind: 'member',
+                  family: [],
+                  activities: [],
+                  courses: [],
+                  fundraisers: [],
+                  invoices: { count: 0 },
+                }
+              : path.endsWith('/read_member_journey')
+                ? { data: {}, version: 0, updated_at: null }
+                : [];
+    await route.fulfill({ json: data });
+  });
+  await page.goto('/portal');
+  await page.getByLabel('Username or email address', { exact: true }).fill(username);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('main', { name: 'My JIC member home' })).toBeVisible();
+  const attempts = requests.filter((request) =>
+    request.url().endsWith('/functions/v1/username-sign-in'),
+  );
+  expect(attempts).toHaveLength(1);
+  expect(attempts[0].postDataJSON()).toEqual({ username, password });
+  expect(requests.some((request) => request.url().includes('resolve_username_login'))).toBe(false);
+  expect(requests.some((request) => request.url().includes('/auth/v1/token'))).toBe(false);
+  const stored = await page.evaluate(() =>
+    [...Object.values(localStorage), ...Object.values(sessionStorage)].join(' '),
+  );
+  expect(stored).not.toContain(password);
+  expect(stored).toContain('fixture-refresh');
 });

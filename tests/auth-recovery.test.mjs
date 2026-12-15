@@ -252,3 +252,77 @@ test('the installed Supabase SDK restores an expired tab session without an auth
     await client.auth.stopAutoRefresh();
   }
 });
+
+test('username sign-in installs native tokens once before loading the profile', async () => {
+  const client = mockClient();
+  client.getSession = async () => ({ data: { session: null }, error: null });
+  const calls = [];
+  client.functions = {
+    invoke: async (name, args) => {
+      calls.push([name, args]);
+      return { data: { access_token: 'alias-access', refresh_token: 'alias-refresh' } };
+    },
+  };
+  client.auth.setSession = async (tokens) => {
+    calls.push(['setSession', tokens]);
+    client.emit('SIGNED_IN', session);
+    return { data: { session, user: session.user }, error: null };
+  };
+  const recovery = createAuthRecovery(client, () => {});
+  recovery.start();
+  try {
+    await until(() => !recovery.getSnapshot().loading);
+    const result = await recovery.signIn(' Member.Name ', 'private password');
+    assert.deepEqual(result.profile, profile);
+    assert.deepEqual(calls, [
+      ['username-sign-in', { body: { username: 'member.name', password: 'private password' } }],
+      ['setSession', { access_token: 'alias-access', refresh_token: 'alias-refresh' }],
+    ]);
+    assert.equal(client.profileCalls, 1);
+  } finally {
+    recovery.dispose();
+  }
+});
+
+for (const identifier of ['member.name', 'member@example.invalid']) {
+  test(`a timed-out native login cannot restore ${identifier} after logout`, async () => {
+    const client = mockClient();
+    client.getSession = async () => ({ data: { session: null }, error: null });
+    client.functions = {
+      invoke: async () => ({
+        data: { access_token: 'alias-access', refresh_token: 'alias-refresh' },
+      }),
+    };
+    const pending = deferred();
+    const write = async () => {
+      await pending.promise;
+      client.emit('SIGNED_IN', session);
+      return { data: { session, user: session.user }, error: null };
+    };
+    client.auth.setSession = write;
+    client.auth.signInWithPassword = write;
+    const snapshots = [];
+    const recovery = createAuthRecovery(client, (state) => snapshots.push(state), {
+      timeoutMs: 15,
+    });
+    recovery.start();
+    try {
+      await until(() => !recovery.getSnapshot().loading);
+      await assert.rejects(recovery.signIn(identifier, 'private password'), {
+        name: 'TimeoutError',
+      });
+      await assert.rejects(recovery.signIn(identifier, 'next password'), /still waiting/);
+      const logout = recovery.signOut();
+      pending.resolve();
+      await logout;
+      await pause(0);
+      assert.equal(recovery.getSnapshot().user, null);
+      assert.equal(recovery.getSnapshot().profile, null);
+      assert.equal(client.profileCalls, 0);
+      assert.ok(snapshots.every((state) => state.user === null));
+      assert.ok(client.signOuts > 0);
+    } finally {
+      recovery.dispose();
+    }
+  });
+}

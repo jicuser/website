@@ -100,7 +100,7 @@ async function fixture(page, { signedIn = false, funded = false } = {}) {
   });
   if (signedIn) {
     await page.goto('/admin/login');
-    await page.getByLabel('Email address').fill('editor@example.invalid');
+    await page.getByLabel('Username or email address').fill('editor@example.invalid');
     await page.getByLabel('Password', { exact: true }).fill('Local testing passphrase');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page.locator('.admin-toolbar')).toBeVisible();

@@ -16,6 +16,21 @@ async function loadComponent(path) {
     write: false,
     alias: { '@': new URL('../src', import.meta.url).pathname },
     define: { 'import.meta.env': '{}' },
+    plugins: [
+      {
+        name: 'render-only-credentials',
+        setup(builder) {
+          builder.onResolve({ filter: /AdminAccountCredentials$/ }, () => ({
+            path: 'credentials',
+            namespace: 'render-only',
+          }));
+          builder.onLoad({ filter: /.*/, namespace: 'render-only' }, () => ({
+            contents: 'export default function AdminAccountCredentials() { return null; }',
+            loader: 'js',
+          }));
+        },
+      },
+    ],
   });
   const context = { module: { exports: {} }, require: createRequire(import.meta.url) };
   runInNewContext(result.outputFiles[0].text, context);

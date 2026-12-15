@@ -2,7 +2,7 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import {
   ArrowLeft, BookOpen, Building2, ChevronDown, ChevronRight, Clock,
-  HeartHandshake, Heart, Home, Info, Layers, LogIn, Menu, Moon,
+  HeartHandshake, Heart, Home, Info, Layers, Menu, Moon,
   Phone, Search, Settings, Sun, User, Users, X,
 } from 'lucide-react';
 import { InstallAppButton } from '@/components/shell/AppInstall';
@@ -121,7 +121,6 @@ export function NavigationDrawer({ open, view, groups, shortcuts = [], pathname,
             </div>
             <nav className="jic-drawer-account" aria-label="Account and giving">
               <Link to="/portal" aria-label={accountLabel}><User size={19} aria-hidden="true" /><span>{accountLabel}</span></Link>
-              <Link to="/admin/login" aria-label="Staff login"><LogIn size={19} aria-hidden="true" /><span>Staff login</span></Link>
               {!groups.some((group) => group.path === '/donate') && <button type="button" onClick={onDonate}><Heart size={19} aria-hidden="true" /><span>Donate</span></button>}
             </nav>
           </>
