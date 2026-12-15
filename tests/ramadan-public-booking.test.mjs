@@ -10,6 +10,7 @@ import * as formJourney from '../src/lib/publicFormJourney.js';
 import * as model from '../src/features/ramadan/model.js';
 import * as amounts from '../src/features/operations/model.js';
 import * as booking from '../src/features/ramadan/publicBooking.js';
+import * as programme from '../src/features/ramadan/programme.js';
 
 const require = createRequire(import.meta.url);
 const defaultModule = (value) => ({ __esModule: true, default: value });
@@ -45,6 +46,7 @@ const base = {
   '@/features/operations/model': amounts,
   './model': model,
   './publicBooking': booking,
+  './programme': programme,
 };
 const key = component('SponsorshipKey', base);
 const keyModule = {
