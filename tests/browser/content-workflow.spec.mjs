@@ -199,7 +199,7 @@ async function fixture(page, { actor = owner, pagePublished = true, pageExists =
   });
   async function admin(section = 'forms') {
     await page.goto('/admin/login');
-    await page.getByLabel('Email address').fill('staff@example.invalid');
+    await page.getByLabel('Username or email address').fill('staff@example.invalid');
     await page.getByLabel('Password', { exact: true }).fill('Local test password');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page.locator('.admin-toolbar')).toBeVisible({ timeout: 15000 });

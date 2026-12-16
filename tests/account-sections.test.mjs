@@ -767,3 +767,38 @@ test('department management and classroom QR stay within real learning permissio
   await assert.rejects(call(11,'my_department_management'),/Department management/);
   await assert.rejects(as(id(9),()=>db.query('select * from private.class_qr_codes')),/permission denied/);
 });
+
+test('private profile identity, independent affiliations and service-only username lookup', async t=>{
+ const {db,as,rpc}=await database();
+ t.after(()=>db.close());
+ await db.exec(await readFile(new URL('../supabase/features/account_identity.sql',import.meta.url),'utf8'));
+ await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'member@example.test',now()),($2,'other@example.test',now())",[id(8),id(9)]);
+ const call=(n,name,args=[])=>as(id(n),()=>rpc(name,args));
+ const initial=await call(8,'get_account_identity',[id(8)]);
+ assert.equal(initial.version,0);
+ const saved=await call(8,'save_my_account_identity',[' Parent.Name ','Private bio',0]);
+ assert.equal(saved.username,'parent.name');
+ assert.equal(saved.bio,'Private bio');
+ await assert.rejects(call(9,'get_account_identity',[id(8)]),/Account access/);
+ await assert.rejects(call(9,'save_my_account_identity',['parent.name','',0]),/unavailable/);
+ await assert.rejects(call(8,'save_managed_account_identity',[id(9),'other',['teacher'],0]),/permission/);
+ const manager=await call(1,'get_account_identity',[id(8)]);
+ assert.equal(manager.bio,'');
+ const managed=await call(1,'save_managed_account_identity',[id(8),'parent.name',['student','teacher','member'],manager.version]);
+ assert.deepEqual(managed.affiliations,['member','student','teacher']);
+ assert.equal((await call(8,'get_account_identity',[id(8)])).bio,'Private bio');
+ const profile=(await db.query('select permissions,staff_kinds from profiles where id=$1',[id(8)])).rows[0];
+ assert.deepEqual(profile,{permissions:[],staff_kinds:[]});
+ await assert.rejects(call(1,'save_managed_account_identity',[id(8),'new.name',['member'],0]),/Profile changed/);
+ await assert.rejects(call(8,'resolve_username_login',['parent.name']),/permission denied/);
+ const resolved=await as(null,()=>rpc('resolve_username_login',['parent.name']),'service_role');
+ assert.equal(resolved.id,id(8));
+ assert.equal(resolved.email,'member@example.test');
+ await db.query('update profiles set is_active=false where id=$1',[id(8)]);
+ assert.equal(await as(null,()=>rpc('resolve_username_login',['parent.name']),'service_role'),null);
+ for(let i=0;i<10;i++)assert.equal(await as(null,()=>rpc('claim_username_login_attempt',['a'.repeat(64),'b'.repeat(64)]),'service_role'),true);
+ assert.equal(await as(null,()=>rpc('claim_username_login_attempt',['a'.repeat(64),'b'.repeat(64)]),'service_role'),false);
+ await assert.rejects(call(9,'claim_username_login_attempt',['c'.repeat(64),'d'.repeat(64)]),/permission denied/);
+ await assert.rejects(call(9,'list_account_identities',[[id(8)]]),/Account management/);
+ await assert.rejects(as(id(9),()=>db.query('select * from private.account_identity')),/permission denied/);
+});

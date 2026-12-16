@@ -73,7 +73,7 @@ async function fixture(page) {
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify(data) });
   });
   await page.goto('/admin/login');
-  await page.getByLabel('Email address').fill('owner@example.invalid');
+  await page.getByLabel('Username or email address').fill('owner@example.invalid');
   await page.getByLabel('Password', { exact: true }).fill('Local test password');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.locator('.admin-toolbar')).toBeVisible();

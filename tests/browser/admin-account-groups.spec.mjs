@@ -126,7 +126,7 @@ async function openAccounts(page, { actor = people[0], destination, failProfiles
     await route.fulfill({ json: data });
   });
   await page.goto('/admin/login');
-  await page.getByLabel('Email address').fill('staff@example.invalid');
+  await page.getByLabel('Username or email address').fill('staff@example.invalid');
   await page.getByLabel('Password', { exact: true }).fill('Local testing passphrase');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.locator('.admin-toolbar')).toBeVisible();

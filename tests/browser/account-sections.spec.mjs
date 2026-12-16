@@ -234,7 +234,7 @@ async function openFixture(
   });
   const admin = destination.startsWith('/admin');
   await page.goto(admin ? '/admin/login' : destination);
-  await page.getByLabel('Email address', { exact: true }).fill('person@example.invalid');
+  await page.getByLabel('Username or email address', { exact: true }).fill('person@example.invalid');
   await page.getByLabel('Password', { exact: true }).fill('Local testing passphrase');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   if (admin) {

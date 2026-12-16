@@ -86,11 +86,11 @@ for (const theme of ['light', 'dark']) {
     await menu.getByRole('button', { name: 'Expand About subpages' }).click();
     await expect(menu.getByRole('link', { name: 'Youth', exact: true })).toBeHidden();
     await expect(menu.getByRole('link', { name: 'Social Media', exact: true })).toBeVisible();
-    await menu.getByRole('link', { name: 'Staff login', exact: true }).focus();
+    await menu.getByRole('link', { name: 'My JIC', exact: true }).focus();
     await page.keyboard.press('Tab');
     await expect(menu.getByRole('button', { name: 'Close navigation menu' })).toBeFocused();
     await page.keyboard.press('Shift+Tab');
-    await expect(menu.getByRole('link', { name: 'Staff login', exact: true })).toBeFocused();
+    await expect(menu.getByRole('link', { name: 'My JIC', exact: true })).toBeFocused();
     await menu.getByRole('button', { name: 'Expand Community Hub subpages' }).click();
     await menu.locator('.jic-drawer-children a[href="/services/nikah"]').click();
     await expect(page).toHaveURL('/services/nikah');

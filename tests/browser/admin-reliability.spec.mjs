@@ -210,7 +210,7 @@ test('sign out shows pending and retry states, retains a failed login, and remov
   expect(await page.evaluate(() => sessionStorage.getItem('sb-127-auth-token'))).toBeNull();
   await page.reload();
   await expect(page).toHaveURL(/\/portal\?adminNext=/);
-  await expect(page.locator('input[type="email"]')).toBeVisible();
+  await expect(page.getByLabel('Username or email address', { exact: true })).toBeVisible();
   expect(evidence.writes).toEqual([]);
   expect(evidence.errors).toEqual([]);
 });
@@ -395,7 +395,7 @@ async function openAdmin(
     return route.fulfill({ contentType: 'application/json', body: JSON.stringify(data) });
   });
   await page.goto('/admin/login');
-  await page.locator('input[type="email"]').fill('staff@example.invalid');
+  await page.getByLabel('Username or email address', { exact: true }).fill('staff@example.invalid');
   await page.locator('input[type="password"]').fill('Local testing passphrase');
   await page.locator('form button[type="submit"], form > button').first().click();
   await expect(page.locator('.admin-toolbar')).toBeVisible();
@@ -994,9 +994,7 @@ test('accounts start with names while an existing volunteer can receive exact se
     .filter({ hasText: 'TV displays' })
     .click();
   await account.getByRole('checkbox', { name: 'TV scenes and device inputs', exact: true }).check();
-  await expect(account.locator('.admin-access-preview')).toHaveText(
-    'Staff areas: TV screens.',
-  );
+  await expect(account.locator('.admin-access-preview')).toHaveText('Staff areas: TV screens.');
   await page.screenshot({
     path: testInfo.outputPath('existing-volunteer-access.png'),
     fullPage: true,
@@ -1014,26 +1012,16 @@ test('accounts start with names while an existing volunteer can receive exact se
   expect(evidence.errors).toEqual([]);
 });
 
-test('staff can reach password change from Account and save their own new password', async ({
-  page,
-}) => {
+test('the staff Account menu directs credential requests to account help', async ({ page }) => {
   const evidence = await openAdmin(page, { section: 'dashboard' });
-  const updates = [];
-  await page.route('**/preview-api/auth/v1/user', async (route) => {
-    if (route.request().method() === 'PUT') updates.push(route.request().postDataJSON());
-    await route.fulfill({
-      contentType: 'application/json',
-      body: JSON.stringify({ id: owner.id, email: 'staff@example.invalid' }),
-    });
-  });
   await page.locator('.admin-account-menu > summary').click();
-  await page.getByRole('button', { name: 'Change password', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Change password', exact: true })).toBeVisible();
-  await page.getByLabel('New password', { exact: true }).fill('Local-test-passphrase-2030');
-  await page.getByLabel('Confirm password', { exact: true }).fill('Local-test-passphrase-2030');
-  await page.getByRole('button', { name: 'Save password', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Your password is saved.');
-  expect(updates).toEqual([{ password: 'Local-test-passphrase-2030' }]);
+  await page.getByRole('button', { name: 'Account help', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Account help', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Contact the JIC office' })).toHaveAttribute(
+    'href',
+    '/contact',
+  );
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
   expect(evidence.errors).toEqual([]);
 });
 
@@ -1074,9 +1062,7 @@ for (const [role, actor, tool] of [
     await expect(
       page.locator('.admin-tool-list').getByRole('button', { name: tool, exact: true }),
     ).toBeVisible();
-    await expect(page.locator('.admin-tool-list button')).toHaveCount(
-      1,
-    );
+    await expect(page.locator('.admin-tool-list button')).toHaveCount(1);
     await expect(
       page.locator('.admin-tool-list').getByRole('button', {
         name: 'Prayer & display guide',

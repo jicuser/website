@@ -1,3 +1,4 @@
+import { requestUsernameSession } from './usernameLogin.js';
 import { withRequestTimeout } from './requestTimeout.js';
 
 export const INITIAL_AUTH_STATE = {
@@ -18,6 +19,8 @@ export function createAuthRecovery(client, onState, { timeoutMs = 10000 } = {}) 
   let signingIn = false;
   let signingOut = false;
   let signOutRequestPending = false;
+  let pendingSessionWrite = null;
+  let sessionClearRequired = false;
   const timers = new Set();
   const patch = (changes) => {
     if (disposed) return;
@@ -31,6 +34,39 @@ export function createAuthRecovery(client, onState, { timeoutMs = 10000 } = {}) 
   };
   const deadline = (operation, options = {}) =>
     withRequestTimeout(operation, { timeoutMs, ...options });
+
+  // Native Auth writes cannot be cancelled by AbortSignal. Keep their lease
+  // until they settle, suppress their events, and clear a timed-out result.
+  async function writeSession(operation, timeout) {
+    const write = { abandoned: false, completion: null };
+    pendingSessionWrite = write;
+    write.completion = Promise.resolve()
+      .then(operation)
+      .then(async (result) => {
+        if (write.abandoned) {
+          const { error } = await client.auth.signOut({ scope: 'local' });
+          if (error) throw error;
+          sessionClearRequired = false;
+          return null;
+        }
+        return result;
+      })
+      .finally(() => {
+        if (pendingSessionWrite === write) pendingSessionWrite = null;
+      });
+    try {
+      return await deadline(() => write.completion, timeout);
+    } catch (error) {
+      if (pendingSessionWrite === write) {
+        write.abandoned = true;
+        sessionClearRequired = true;
+        ++eventRevision;
+        invalidate();
+        patch({ user: null, profile: null, loading: false });
+      }
+      throw error;
+    }
+  }
 
   async function acceptSession(session, force = false) {
     if (disposed) return null;
@@ -80,6 +116,8 @@ export function createAuthRecovery(client, onState, { timeoutMs = 10000 } = {}) 
   }
 
   async function restore() {
+    if (pendingSessionWrite || sessionClearRequired)
+      throw new Error('Sign in is still settling. Please try again in a moment.');
     const event = eventRevision;
     invalidate();
     const request = revision;
@@ -117,7 +155,7 @@ export function createAuthRecovery(client, onState, { timeoutMs = 10000 } = {}) 
           return;
         }
         if (!session?.user) return;
-        if (signingIn) return;
+        if (signingIn || signingOut || pendingSessionWrite || sessionClearRequired) return;
         if (
           ['TOKEN_REFRESHED', 'USER_UPDATED'].includes(event) &&
           state.user?.id === session.user.id
@@ -135,18 +173,47 @@ export function createAuthRecovery(client, onState, { timeoutMs = 10000 } = {}) 
       restore().catch(() => {});
     },
     async signIn(email, password) {
+      if (signingIn || pendingSessionWrite)
+        throw new Error('Sign in is still waiting for the connection. Please try again.');
       if (signingOut || signOutRequestPending)
         throw new Error('Sign out is still waiting for the connection. Please try again.');
+      // A failed cleanup stays blocked until a fresh, confirmed local logout.
+      if (sessionClearRequired) {
+        signOutRequestPending = true;
+        const { error } = await deadline(async () => {
+          try {
+            return await client.auth.signOut({ scope: 'local' });
+          } finally {
+            signOutRequestPending = false;
+          }
+        });
+        if (error) throw error;
+        sessionClearRequired = false;
+      }
       signingIn = true;
       ++eventRevision;
       invalidate();
       const request = revision;
       patch({ loading: true, profileError: '' });
       try {
-        const { data, error } = await deadline(
-          () => client.auth.signInWithPassword({ email, password }),
-          { message: 'Sign in timed out. Check your connection and try again.' },
-        );
+        const timeout = { message: 'Sign in timed out. Check your connection and try again.' };
+        let result;
+        if (email.includes('@')) {
+          result = await writeSession(
+            () => client.auth.signInWithPassword({ email, password }),
+            timeout,
+          );
+        } else {
+          const tokens = await deadline(
+            () => requestUsernameSession(client, email, password),
+            timeout,
+          );
+          if (disposed || request !== revision)
+            throw new DOMException('Sign in was interrupted. Please retry.', 'AbortError');
+          result = await writeSession(() => client.auth.setSession(tokens), timeout);
+        }
+        if (!result) throw new DOMException('Sign in was interrupted. Please retry.', 'AbortError');
+        const { data, error } = result;
         if (error) throw error;
         if (disposed || request !== revision)
           throw new DOMException('Sign in was interrupted. Please retry.', 'AbortError');
@@ -164,6 +231,15 @@ export function createAuthRecovery(client, onState, { timeoutMs = 10000 } = {}) 
         throw new Error('Sign out is still waiting for the connection. Please try again.');
       signingOut = true;
       try {
+        if (pendingSessionWrite) {
+          pendingSessionWrite.abandoned = true;
+          sessionClearRequired = true;
+          ++eventRevision;
+          await acceptSession(null);
+          await deadline(() => pendingSessionWrite?.completion, {
+            message: 'Sign out is waiting for the previous sign in to finish. Please try again.',
+          });
+        }
         for (let attempt = 0; attempt < 2; attempt++) {
           signOutRequestPending = true;
           const { error } = await deadline(
@@ -181,6 +257,7 @@ export function createAuthRecovery(client, onState, { timeoutMs = 10000 } = {}) 
           if (attempt || error.name !== 'AuthRetryableFetchError') throw error;
         }
         ++eventRevision;
+        sessionClearRequired = false;
         await acceptSession(null);
       } finally {
         signingOut = false;
@@ -189,6 +266,7 @@ export function createAuthRecovery(client, onState, { timeoutMs = 10000 } = {}) 
     retry: restore,
     dispose() {
       disposed = true;
+      if (pendingSessionWrite) pendingSessionWrite.abandoned = true;
       ++eventRevision;
       invalidate();
       timers.forEach(clearTimeout);

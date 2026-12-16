@@ -1,5 +1,4 @@
 import { useContent } from '@/context/ContentContext';
-import { useAuth } from '@/context/AuthContext';
 import { isPageVisible, visibleNavigation, pageSectionKey } from '@/lib/pageVisibility';
 import { canonicalPagePath } from '@/content/pageAliases';
 import { isPrayerSpaceLanding, PRAYER_SPACE_PATH } from '@/lib/prayerSpaceRoutes';
@@ -51,8 +50,7 @@ const DesktopNavigation = lazy(() => import('./DesktopNavigation'));
 export default function UnifiedHeader() {
   const installed = useInstalledApp();
   const { getContent } = useContent();
-  const { user } = useAuth();
-  const accountLabel = user ? 'My JIC' : 'Members & sign in';
+  const accountLabel = 'My JIC';
   const addedPages = usePublishedPages();
   const menuGroups = visibleNavigation(PUBLIC_MENU_GROUPS, getContent, addedPages);
   const directoryGroups = compactMenuNavigation(menuGroups);

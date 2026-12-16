@@ -17,6 +17,7 @@ import { FAJR_CLUB_NAME } from '@/features/fajr-club/model';
 import useConnectedAccess from '@/features/portal/useConnectedAccess';
 import useLearningOperationsAccess from '@/features/learning/useLearningOperationsAccess';
 const DepartmentManagement = lazy(() => import('@/features/learning/DepartmentManagement'));
+const AccountIdentityEditor = lazy(() => import('@/features/access/AccountIdentityEditor'));
 const ClassCheckin = lazy(() => import('@/features/learning/ClassCheckin'));
 const ConnectedMessages = lazy(() => import('@/features/portal/ConnectedMessages'));
 const ConnectedAttendance = lazy(() => import('@/features/portal/ConnectedAttendance'));
@@ -39,8 +40,8 @@ export default function CommunityPortalPage() {
   const departmentAllowed = learningOperations.departments.length > 0 && canViewAccountFeature(auth, 'hubs.learning_management') && canViewAccountFeature(auth, 'hubs.staff');
   const classQrAllowed = learningOperations.teacher_qr || learningOperations.student_qr;
   const serviceTab=params.get('tab');
-  const serviceRequested=['messages','attendance','attendance-admin','fajr-scanner','department-management','class-checkin'].includes(serviceTab);
-  const serviceAllowed=serviceTab==='department-management'?departmentAllowed:serviceTab==='class-checkin'?classQrAllowed:serviceTab==='messages'?connected.messages:serviceTab==='attendance'?connected.attendance:serviceTab==='attendance-admin'?connected.attendance_admin&&auth.isOwner:serviceTab==='fajr-scanner'&&connected.fajr_scanner;
+  const serviceRequested=['messages','attendance','attendance-admin','fajr-scanner','department-management','class-checkin','profile'].includes(serviceTab);
+  const serviceAllowed=serviceTab==='profile'?auth.accountAccess?.identity_supported===true:serviceTab==='department-management'?departmentAllowed:serviceTab==='class-checkin'?classQrAllowed:serviceTab==='messages'?connected.messages:serviceTab==='attendance'?connected.attendance:serviceTab==='attendance-admin'?connected.attendance_admin&&auth.isOwner:serviceTab==='fajr-scanner'&&connected.fajr_scanner;
   const learningRequested = learningTabs.has(params.get('tab'));
   const formsRequested = params.get('tab') === 'forms';
   const calendarRequested = params.get('tab') === 'calendar';
@@ -90,7 +91,6 @@ export default function CommunityPortalPage() {
             {classQrAllowed && <Link to="/portal?tab=class-checkin">Class attendance</Link>}
             {departmentAllowed && <Link to="/portal?tab=department-management">Department management</Link>}
             {auth.isAdmin && <Link to="/admin">Website Admin</Link>}
-            <Link to="/admin/setup?mode=change">Change password</Link>
           </nav>
         )}
         {error && <p role="alert">{error}</p>}
@@ -167,7 +167,7 @@ export default function CommunityPortalPage() {
           </section>
         ) : serviceRequested ? (
           serviceAllowed ? <Suspense fallback={<p role="status">Opening My JIC…</p>}>
-            {serviceTab==='department-management'?<DepartmentManagement key={auth.user.id}/>:serviceTab==='class-checkin'?<ClassCheckin key={auth.user.id} access={learningOperations}/>:serviceTab==='messages'?<ConnectedMessages key={auth.user.id} auth={auth}/>:<ConnectedAttendance key={auth.user.id+':'+serviceTab} mode={serviceTab==='attendance-admin'?'admin':serviceTab==='fajr-scanner'?'scanner':'personal'}/>}
+            {serviceTab==='profile'?<AccountIdentityEditor key={auth.user.id} accountId={auth.user.id}/>:serviceTab==='department-management'?<DepartmentManagement key={auth.user.id}/>:serviceTab==='class-checkin'?<ClassCheckin key={auth.user.id} access={learningOperations}/>:serviceTab==='messages'?<ConnectedMessages key={auth.user.id} auth={auth}/>:<ConnectedAttendance key={auth.user.id+':'+serviceTab} mode={serviceTab==='attendance-admin'?'admin':serviceTab==='fajr-scanner'?'scanner':'personal'}/>}
           </Suspense> : <section className="workspace-card"><p role="status">This service is not currently available to your account.</p><Link to="/portal">My JIC</Link></section>
         ) : calendarRequested ? (
           <Suspense fallback={<p role="status">Opening calendar…</p>}><ConnectedCalendar key={auth.user.id} auth={auth} learningEnabled={learning.enabled} tasksEnabled={WORKSPACE_ENABLED}/></Suspense>
