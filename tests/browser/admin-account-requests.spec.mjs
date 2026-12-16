@@ -625,7 +625,7 @@ for (const width of [320, 1280]) {
     );
     await result.getByRole('button', { name: 'Copy one-time setup link', exact: true }).click();
     await expect(result.getByRole('status')).toHaveText(
-      'Setup link copied. Share it privately with this person.',
+      'Setup credential copied. Share it privately with this person.',
     );
     expect(await page.evaluate(() => window.setupCopies)).toEqual([setupLink()]);
     await result.getByRole('button', { name: 'Show link', exact: true }).click();
