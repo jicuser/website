@@ -25,6 +25,8 @@ async function fixture(page, { published = true, otherPublished = false } = {}) 
       iftar_target_pence: 20000,
       suhoor_target_pence: 10000,
       daily_target_pence: 500,
+      programme: { iftar_days: {} },
+      programme_revision: 3,
     },
     settings: {
       website_enabled: true,
@@ -122,6 +124,14 @@ async function fixture(page, { published = true, otherPublished = false } = {}) 
       state.writes.push({ action: 'season', ...body });
       state.season = { ...state.season, ...body.p_body };
       data = state.season.id;
+    } else if (path.endsWith('/rpc/save_ramadan_programme')) {
+      state.writes.push({ action: 'programme', ...body });
+      state.season.programme = body.p_programme;
+      state.season.programme_revision += 1;
+      data = {
+        programme: state.season.programme,
+        programme_revision: state.season.programme_revision,
+      };
     } else if (path.endsWith('/rpc/save_ramadan_sponsorship')) {
       state.writes.push({ action: 'sponsor', ...body });
       if (state.failSave) {
@@ -405,3 +415,34 @@ for (const width of [320, 390]) {
     expect(state.errors).toEqual([]);
   });
 }
+
+test('staff save an Iftar menu, meal cost and people served for the chosen day', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const state = await fixture(page, { published: false });
+  const workspace = page.getByRole('region', { name: 'Ramadan management' });
+  await workspace.getByRole('button', { name: 'Page & programme' }).click();
+  const meals = workspace.getByRole('group', { name: 'Iftar meals by date' });
+  await meals.getByLabel('Meal date').selectOption('2027-02-10');
+  await meals.getByLabel('Dishes').fill('Dates and rice');
+  await meals.getByLabel('People served').fill('120');
+  await meals.getByLabel('Meal cost (£)', { exact: false }).fill('240.50');
+  await meals.getByLabel('Meal date').selectOption('2027-02-11');
+  await expect(meals.getByLabel('Dishes')).toBeEmpty();
+  await meals.getByLabel('Meal date').selectOption('2027-02-10');
+  await expect(meals.getByLabel('Dishes')).toHaveValue('Dates and rice');
+  await workspace.getByRole('button', { name: 'Save programme', exact: true }).click();
+  await expect(workspace.getByRole('status')).toContainText('saved to this Ramadan draft');
+  expect(state.writes).toEqual([
+    expect.objectContaining({
+      action: 'programme',
+      p_expected_revision: 3,
+      p_programme: expect.objectContaining({
+        iftar_days: { '2027-02-10': { menu: 'Dates and rice', people: 120, cost_pence: 24050 } },
+      }),
+    }),
+  ]);
+  expect(await page.locator('body').evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(320);
+  expect(state.errors).toEqual([]);
+});

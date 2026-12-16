@@ -13,6 +13,7 @@ import SponsorshipRange from './SponsorshipRange';
 import useRamadanCalendar from './useRamadanCalendar';
 import RamadanHub from './RamadanHub';
 import PublicSponsorshipRequest from './PublicSponsorshipRequest';
+import { readRamadanProgramme } from './programme';
 import { sponsorshipPledge } from './publicBooking';
 import {
   RAMADAN_KINDS,
@@ -42,6 +43,27 @@ export default function RamadanPage({ kind = null }) {
   const protection = useRef(null);
   const requestKey = useRef(crypto.randomUUID());
   const heading = useRef(null);
+  const iftarDays = useMemo(
+    () => readRamadanProgramme(season?.programme).iftar_days,
+    [season?.programme],
+  );
+  function selectedDate(date) {
+    const meal = kind === 'iftar' ? iftarDays[date] : null;
+    return (
+      <li key={date}>
+        <strong>{fullDate(date)}</strong>
+        {meal ? (
+          <div className="ramadan-selected-meal">
+            {meal.menu && <div>{meal.menu}</div>}
+            {meal.people && <div>Serves {meal.people.toLocaleString('en-GB')} people</div>}
+            {meal.cost_pence && <div>Meal cost: {money(meal.cost_pence)}</div>}
+          </div>
+        ) : (
+          kind === 'iftar' && <div className="ramadan-public-note">Meal details not published</div>
+        )}
+      </li>
+    );
+  }
   const target = season?.[`${kind}_target_pence`] || 0;
   useEffect(() => {
     setSelected([]);
@@ -331,12 +353,13 @@ export default function RamadanPage({ kind = null }) {
                   </h2>
                   {selected.length ? (
                     <>
-                      <ul>
-                        {selected.slice(0, 3).map((date) => (
-                          <li key={date}>{fullDate(date)}</li>
-                        ))}
-                      </ul>
-                      {selected.length > 3 && <p>+ {selected.length - 3} more selected</p>}
+                      <ul>{selected.slice(0, 3).map(selectedDate)}</ul>
+                      {selected.length > 3 && (
+                        <details>
+                          <summary>{selected.length - 3} more selected days</summary>
+                          <ul>{selected.slice(3).map(selectedDate)}</ul>
+                        </details>
+                      )}
                       {total !== null && (
                         <p className="ramadan-public-total">
                           <span>Total pledge</span>

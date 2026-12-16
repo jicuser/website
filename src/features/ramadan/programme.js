@@ -4,6 +4,7 @@ export const RAMADAN_PROGRAMME_DEFAULTS = Object.freeze({
   dates_confirmed: false,
   iftar_location: '',
   iftar_details: '',
+  iftar_days: Object.freeze({}),
   iftar_arrival_minutes: null,
   taraweeh_details: '',
   announcement: '',
@@ -16,6 +17,38 @@ const limits = {
   taraweeh_details: 600,
   announcement: 600,
 };
+const validWhole = (value, maximum) => Number.isInteger(value) && value > 0 && value <= maximum;
+function readIftarDays(value, strict = false) {
+  const result = {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    if (strict) throw new Error('Choose valid Iftar dates and meal details.');
+    return result;
+  }
+  const entries = Object.entries(value);
+  if (strict && entries.length > 30) throw new Error('Enter no more than 30 Iftar days.');
+  for (const [date, raw] of entries.slice(0, 30)) {
+    const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T12:00:00Z`) : null;
+    const menu = typeof raw?.menu === 'string' ? raw.menu.trim() : '';
+    const malformed =
+      !validDate ||
+      !Number.isFinite(validDate.getTime()) ||
+      validDate.toISOString().slice(0, 10) !== date ||
+      !raw ||
+      typeof raw !== 'object' ||
+      Array.isArray(raw) ||
+      (raw.menu != null && typeof raw.menu !== 'string') ||
+      menu.length > 180 ||
+      (raw.people != null && !validWhole(raw.people, 10000)) ||
+      (raw.cost_pence != null && !validWhole(raw.cost_pence, 10000000));
+    if (malformed) {
+      if (strict) throw new Error('Check the dishes, people served and meal cost for each Iftar.');
+      continue;
+    }
+    const { people = null, cost_pence = null } = raw;
+    if (menu || people || cost_pence) result[date] = { menu, people, cost_pence };
+  }
+  return result;
+}
 export function readRamadanProgramme(raw) {
   const value = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   return {
@@ -26,6 +59,7 @@ export function readRamadanProgramme(raw) {
         typeof value[key] === 'string' ? value[key].trim().slice(0, limit) : '',
       ]),
     ),
+    iftar_days: readIftarDays(value.iftar_days),
     dates_confirmed: value.dates_confirmed === true,
     iftar_arrival_minutes:
       Number.isInteger(value.iftar_arrival_minutes) &&
@@ -53,6 +87,7 @@ export function validateRamadanProgramme(raw) {
     throw new Error(
       'Enter an arrival time from 0 to 120 minutes before Maghrib, or leave it blank.',
     );
+  if (raw.iftar_days !== undefined) readIftarDays(raw.iftar_days, true);
   return readRamadanProgramme(raw);
 }
 export const ramadanLondonDate = (date) =>

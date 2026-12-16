@@ -91,3 +91,20 @@ Keep account role labels, functional permissions, family links, and paid members
 - For configurable hub visibility, [the additive migration](../supabase/migrations/20261213124000_account_hub_visibility.sql) must run before the new Admin switches appear. Until then, the existing editor works normally. Deploy the matching `manage-user` function separately if enabling the exact-account shortcut after approval; an older backend still falls back to opening Accounts. A website build alone does neither step.
 - The giving review carries the selected number as a preference while verified funding refreshes and clearly says when matching cannot be confirmed. It never reserves a space, takes payment, or changes bank instructions.
 - The website release checks its bootstrap script size independently of the build. Account, Admin and screens no longer bootstrap the public shell and home. The release-style validation build measured 223,179 gzip bytes against the existing 240,000-byte budget; this is not a page-load timing measurement.
+
+### Iftar: decide before leaving contact details
+
+In **Admin → Ramadan → Page & programme**, use **Iftar meals by date** to save the
+dishes, number of people served and meal cost for each date. Information saved
+against a draft stays private until the season is published. Only enter details
+that visitors are allowed to see. The public Iftar calendar shows the saved facts
+beside each selected date before Continue. A day without details says they have
+not been published. The meal cost is information, not the visitor's pledge or a
+payment. Existing date availability, requests and receipts are unchanged.
+
+Deployment: test the `20261215190000_ramadan_iftar_meals.sql` migration on a
+non-production database before authorising it for the live Supabase project.
+The new admin fields remain hidden until the connected database supports them.
+Use sample meal figures in tests only; don't publish sample figures or submit a
+real sponsorship to verify the release. The website release does not apply SQL
+migrations automatically.

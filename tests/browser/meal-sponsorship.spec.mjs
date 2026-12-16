@@ -11,7 +11,14 @@ async function fixture(page, { home = false, failRequest = false } = {}) {
   const writes = [],
     errors = [];
   const data = {
-    season,
+    season: {
+      ...season,
+      programme: {
+        iftar_days: {
+          '2027-02-10': { menu: 'Dates and rice', people: 120, cost_pence: 24000 },
+        },
+      },
+    },
     settings: {
       website_enabled: true,
       iftar_enabled: true,
@@ -209,4 +216,24 @@ test('a newly reserved date clears selection but keeps the request error and con
   );
   expect(writes).toHaveLength(1);
   expect(errors).toEqual([]);
+});
+
+test('a phone visitor sees the chosen Iftar meal before the form without mistaking cost for payment', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const { writes } = await fixture(page);
+  await page.goto('/ramadan/iftar');
+  const summary = page.getByRole('region', { name: 'Your sponsorship' });
+  await page.getByRole('button', { name: /^Day 2,/ }).click();
+  await expect(summary).toContainText('Dates and rice');
+  await expect(summary).toContainText('120 people');
+  await expect(summary).toContainText('Meal cost: £240');
+  await expect(page.getByLabel('Your name', { exact: true })).toHaveCount(0);
+  await expect(summary).not.toContainText('Total pledge');
+  await page.getByRole('button', { name: /^Day 3,/ }).click();
+  await expect(summary).toContainText('Meal details not published');
+  await expect(summary.getByText('Dates and rice', { exact: true })).toHaveCount(1);
+  expect(writes).toHaveLength(0);
+  expect(await page.locator('body').evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(320);
 });

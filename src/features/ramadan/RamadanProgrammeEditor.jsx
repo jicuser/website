@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
+import { fullDate, seasonDays } from '@/lib/bookingCalendar';
 import { useRegisterAdminSave } from '@/context/AdminSaveContext';
 import { readRamadanProgramme, validateRamadanProgramme } from './programme';
 import '@/styles/ramadan-hub.css';
@@ -14,6 +15,23 @@ export default function RamadanProgrammeEditor({ season, onSaved, onDirty }) {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const lock = useRef(false);
+  const days = seasonDays(season);
+  const [mealDate, setMealDate] = useState('');
+  const activeDate = days.some(({ date }) => date === mealDate) ? mealDate : days[0]?.date;
+  const hasMealFields = Object.hasOwn(season.programme ?? {}, 'iftar_days');
+  const meal = form.iftar_days[activeDate] ?? {};
+  const changeMeal = (patch) => {
+    setForm((current) => {
+      const next = {
+        ...current.iftar_days,
+        [activeDate]: { ...current.iftar_days[activeDate], ...patch },
+      };
+      const row = next[activeDate];
+      if (!row.menu && row.people == null && row.cost_pence == null) delete next[activeDate];
+      return { ...current, iftar_days: next };
+    });
+    setMessage('');
+  };
   const dirty = JSON.stringify(form) !== baseline;
   useEffect(() => {
     onDirty(dirty);
@@ -132,6 +150,70 @@ export default function RamadanProgrammeEditor({ season, onSaved, onDirty }) {
           />
         </label>
       </fieldset>
+      {hasMealFields && activeDate && (
+        <fieldset>
+          <legend>Iftar meals by date</legend>
+          <p>Only enter information ready to share with visitors. Blank fields are not shown.</p>
+          <label className="booking-field">
+            Meal date
+            <select
+              value={activeDate}
+              disabled={busy}
+              onChange={(event) => setMealDate(event.target.value)}
+            >
+              {days.map(({ date }) => (
+                <option key={date} value={date}>
+                  {fullDate(date)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="booking-field">
+            Dishes
+            <textarea
+              rows={2}
+              maxLength={180}
+              value={meal.menu ?? ''}
+              disabled={busy}
+              onChange={(event) => changeMeal({ menu: event.target.value })}
+            />
+          </label>
+          <label className="booking-field">
+            People served
+            <input
+              type="number"
+              min={1}
+              max={10000}
+              step={1}
+              value={meal.people ?? ''}
+              disabled={busy}
+              onChange={(event) =>
+                changeMeal({
+                  people: event.target.value === '' ? null : Number(event.target.value),
+                })
+              }
+            />
+          </label>
+          <label className="booking-field">
+            Meal cost (£)
+            <input
+              type="number"
+              min={0.01}
+              max={100000}
+              step={0.01}
+              value={meal.cost_pence == null ? '' : meal.cost_pence / 100}
+              disabled={busy}
+              onChange={(event) =>
+                changeMeal({
+                  cost_pence:
+                    event.target.value === '' ? null : Math.round(Number(event.target.value) * 100),
+                })
+              }
+            />
+            <small>This is the cost of the meal, not a charge or a pledge.</small>
+          </label>
+        </fieldset>
+      )}
       <fieldset>
         <legend>Prayer & updates</legend>
         <label className="booking-field">
