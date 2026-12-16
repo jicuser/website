@@ -727,7 +727,7 @@ function ManagedAccountRequests({
       <div className="account-requests-heading">
         <div>
           <h3 id="account-requests-title">Account requests</h3>
-          <p>Create an account, put a request on hold or delete it.</p>
+          <p>Create an account, put a request on hold or remove it from this queue.</p>
         </div>
         <button
           className="admin-button"
@@ -991,7 +991,10 @@ function ManagedAccountRequests({
                     role="group"
                     aria-label="Confirm request deletion"
                   >
-                    <p>Delete this request? Any existing account is kept.</p>
+                    <p>
+                      Delete this request from the queue? Its private admin record and any existing
+                      account are kept.
+                    </p>
                     <div className="admin-actions">
                       <button
                         className="admin-button"

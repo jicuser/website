@@ -329,7 +329,7 @@ export default function StaffAccess({ initialView = 'accounts', initialGroup = '
       setNotice({
         text:
           action === 'delete_request'
-            ? 'Request deleted. Any existing account is kept.'
+            ? 'Request removed from the queue.'
             : action === 'hold_request'
               ? 'Request put on hold.'
               : 'Request ready for review.',

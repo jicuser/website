@@ -252,7 +252,7 @@ test('admin credentials use native Auth with bound retries, independent profiles
     assert.equal(saved.username, 'renamed.member');
   });
 
-  await t.test('held requests stay visible, dedupe submissions, resume and delete without deleting users', async () => {
+  await t.test('held requests can resume or leave the queue while retaining their private record and accounts', async () => {
     await db.query("insert into account_access_requests(id,display_name,email,requested_role) values($1,'Held member','held@example.test','member')", [id(200)]);
     assert.equal((await post({ action: 'hold_request', request_id: id(200) })).response.status, 200);
     const held = (await db.query('select status,on_hold from account_access_requests where id=$1', [id(200)])).rows[0];
@@ -270,7 +270,48 @@ test('admin credentials use native Auth with bound retries, independent profiles
     assert.equal((await post({ action: 'resume_request', request_id: id(200) })).response.status, 200);
     assert.equal((await db.query('select on_hold from account_access_requests where id=$1', [id(200)])).rows[0].on_hold, false);
     const before = (await db.query('select count(*) n from auth.users')).rows[0].n;
+    assert.equal((await post({ action: 'hold_request', request_id: id(200) })).response.status, 200);
     assert.equal((await post({ action: 'delete_request', request_id: id(200) })).response.status, 200);
+    assert.equal((await db.query('select count(*) n from auth.users')).rows[0].n, before);
+    const archived = (await db.query('select status,on_hold,email,archived_at,archived_by from account_access_requests where id=$1', [id(200)])).rows[0];
+    assert.equal(archived.status, 'rejected');
+    assert.equal(archived.on_hold, false);
+    assert.equal(archived.email, 'held@example.test');
+    assert.ok(archived.archived_at);
+    assert.equal(archived.archived_by, id(1));
+    assert.equal((await db.query("select count(*) n from audit_log where table_name='account_access_requests' and record_id=$1 and action='ARCHIVE_REQUEST'", [id(200)])).rows[0].n, 1);
+    const emptyQueue = await service('list_account_request_reviews', [id(1), 'pending', 0, 1]);
+    assert.deepEqual(emptyQueue.requests, []);
+    assert.equal(emptyQueue.count, 0);
+    assert.equal(emptyQueue.has_more, false);
+    for (const action of ['hold_request', 'resume_request', 'delete_request']) {
+      const repeat = await post({ action, request_id: id(200) });
+      assert.equal(repeat.response.status, 400);
+      assert.match(repeat.result.error, /not found/);
+    }
+    for (const claim of ['claim_account_request_review', 'claim_account_request_activation']) {
+      const args = [id(1), id(200), [], [], randomUUID()];
+      if (claim === 'claim_account_request_activation') args.push('manual_link');
+      await assert.rejects(service(claim, args), /already been reviewed/);
+    }
+    const native = await post(create('archived.request', { request_id: id(200) }));
+    assert.equal(native.response.status, 400);
+    assert.match(native.result.error, /already been reviewed/);
+    assert.equal(native.state.calls.filter(c => c.type !== 'rpc').length, 0);
+    await assert.rejects(db.query("update account_access_requests set status='pending' where id=$1", [id(200)]), /account_requests_archive_status_check/);
+    assert.deepEqual((await db.query('select status,on_hold,email,archived_at,archived_by from account_access_requests where id=$1', [id(200)])).rows[0], archived);
+    await service('submit_account_request', [JSON.stringify({ display_name: 'Fresh request', email: 'held@example.test', requested_role: 'member', requested_features: [] }), 'a'.repeat(64)]);
+    const rows = (await db.query("select id,status,on_hold,archived_at from account_access_requests where email='held@example.test'")).rows;
+    assert.equal(rows.length, 2);
+    const fresh = rows.find(row => row.id !== id(200));
+    assert.ok(fresh);
+    assert.equal(fresh.status, 'pending');
+    assert.equal(fresh.on_hold, false);
+    assert.equal(fresh.archived_at, null);
+    const newQueue = await service('list_account_request_reviews', [id(1), 'pending', 0, 1]);
+    assert.deepEqual(newQueue.requests.map(row => row.id), [fresh.id]);
+    assert.equal(newQueue.count, 1);
+    assert.equal(newQueue.has_more, false);
     assert.equal((await db.query('select count(*) n from auth.users')).rows[0].n, before);
   });
 
@@ -366,7 +407,7 @@ test('admin credentials use native Auth with bound retries, independent profiles
     for (const role of ['anon', 'authenticated']) {
       await assert.rejects(as(id(1), () => rpc('manage_account_request_queue', [id(1), id(201), 'delete_request']), role), /permission denied/);
       await assert.rejects(as(id(1), () => db.query('select * from private.account_credential_operations'), role), /permission denied/);
-      await assert.rejects(as(id(1), () => db.query('update account_access_requests set on_hold=false,uses_admin_credentials=false where id=$1', [id(201)]), role), /permission denied/);
+      await assert.rejects(as(id(1), () => db.query('update account_access_requests set on_hold=false,uses_admin_credentials=false,archived_at=null,archived_by=null where id=$1', [id(201)]), role), /permission denied/);
       await assert.rejects(as(id(1), () => rpc('prepare_admin_credential_operation', [id(1), randomUUID(), randomUUID()]), role), /permission denied/);
     }
     const access = await as(id(5), () => rpc('get_my_account_access'));

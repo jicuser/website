@@ -10,7 +10,11 @@ set local statement_timeout = '30s';
 -- to use the established unique index. Review responses project its UI status.
 alter table public.account_access_requests
   add column on_hold boolean not null default false,
-  add column uses_admin_credentials boolean not null default false;
+  add column uses_admin_credentials boolean not null default false,
+  add column archived_at timestamptz,
+  add column archived_by uuid references public.profiles(id) on delete set null,
+  add constraint account_requests_archive_status_check
+    check (archived_at is null or status='rejected');
 
 create table private.account_credential_operations (
   operation_id uuid primary key,
@@ -328,7 +332,7 @@ declare r public.account_access_requests; a public.profiles;
 begin
   select * into r from public.account_access_requests where id=p_request for update;
   a:=private.lock_admin_credentials(p_actor,null);
-  if r.id is null then raise exception 'Account request not found.';end if;
+  if r.id is null or r.archived_at is not null then raise exception 'Account request not found.';end if;
   if p_action is null or p_action not in ('hold_request','resume_request','delete_request')
     then raise exception 'Choose a request action.';end if;
   if r.status='approving' or r.processing_until>now() or exists(select 1 from private.account_credential_operations
@@ -336,7 +340,9 @@ begin
   if p_action='delete_request' then
     if r.status not in ('pending','rejected') or r.auth_user_id is not null
       then raise exception 'An approved account request cannot be deleted here.';end if;
-    delete from public.account_access_requests where id=p_request;
+    -- Remove the request from the active queue while retaining its private record.
+    update public.account_access_requests set status='rejected',on_hold=false,
+      archived_at=now(),archived_by=p_actor where id=p_request;
   elsif p_action='hold_request' then
     if r.status<>'pending' then raise exception 'Only a pending request can be put on hold.';end if;
     update public.account_access_requests set on_hold=true where id=p_request;
@@ -345,7 +351,9 @@ begin
     update public.account_access_requests set on_hold=false where id=p_request;
   end if;
   insert into public.audit_log(actor_id,actor_name,table_name,record_id,action,new_data)
-    values(p_actor,a.display_name,'account_access_requests',p_request::text,upper(p_action),jsonb_build_object('previous_status',case when r.status='pending' and r.on_hold then 'held' else r.status end));
+    values(p_actor,a.display_name,'account_access_requests',p_request::text,
+      case when p_action='delete_request' then 'ARCHIVE_REQUEST' else upper(p_action) end,
+      jsonb_build_object('previous_status',case when r.status='pending' and r.on_hold then 'held' else r.status end));
   return jsonb_build_object('ok',true);
 end;$$;
 
@@ -372,7 +380,8 @@ begin
     from public.account_access_requests r left join auth.users u on lower(u.email)=lower(r.email)
       left join public.profiles p on p.id=u.id
       left join private.account_credential_operations o on o.request_id=r.id and o.status<>'completed' and o.actor_id=p_actor
-    where (p_scope='pending' and r.status in ('pending','approving')) or (p_scope='needs_setup' and r.status='approved')
+    where r.archived_at is null and
+      ((p_scope='pending' and r.status in ('pending','approving')) or (p_scope='needs_setup' and r.status='approved'))
   ), visible as (
     select * from eligible where p_scope='pending' or can_issue_setup_link
   ), page as (

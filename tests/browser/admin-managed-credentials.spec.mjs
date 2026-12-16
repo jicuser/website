@@ -110,10 +110,12 @@ async function fixture(page, { actor = owner, requests = [pending], enabled = tr
     else if (path.endsWith('/profiles')) data = people;
     else if (path.endsWith('/functions/v1/manage-user')) {
       if (body.action === 'list_access_requests') {
-        const queue = state.requests.filter((item) =>
-          body.scope === 'needs_setup'
-            ? item.status === 'approved'
-            : ['pending', 'held', 'approving'].includes(item.status),
+        const queue = state.requests.filter(
+          (item) =>
+            !item.archived_at &&
+            (body.scope === 'needs_setup'
+              ? item.status === 'approved'
+              : ['pending', 'held', 'approving'].includes(item.status)),
         );
         data = {
           ok: true,
@@ -174,7 +176,16 @@ async function fixture(page, { actor = owner, requests = [pending], enabled = tr
               retryable: false,
             },
           });
-        state.requests = state.requests.filter((item) => item.id !== body.request_id);
+        state.requests = state.requests.map((item) =>
+          item.id === body.request_id
+            ? {
+                ...item,
+                status: 'rejected',
+                archived_at: new Date().toISOString(),
+                archived_by: actor.id,
+              }
+            : item,
+        );
         data = { ok: true };
       } else {
         const accountId = body.action === 'create_account' ? id(20) : body.account_id;
@@ -308,7 +319,7 @@ test('request creation uses the selected access and retries the same operation a
   expect(state.errors).toEqual([]);
 });
 
-test('hold keeps the request and confirmed deletion removes only the request', async ({ page }) => {
+test('hold keeps the request and confirmed removal discloses the retained private record', async ({ page }) => {
   const state = await fixture(page);
   const review = await requestReview(page);
   await review.getByRole('button', { name: 'Hold', exact: true }).click();
@@ -318,12 +329,16 @@ test('hold keeps the request and confirmed deletion removes only the request', a
   await expect(review).toContainText('Awaiting review');
   await review.getByRole('button', { name: 'Delete', exact: true }).click();
   const confirmation = review.getByRole('group', { name: 'Confirm request deletion' });
-  await expect(confirmation).toContainText('Any existing account is kept.');
+  await expect(confirmation).toContainText('Its private admin record and any existing account are kept.');
   expect(state.writes.filter((item) => item.action === 'delete_request')).toHaveLength(0);
   await confirmation.getByRole('button', { name: 'Keep request' }).click();
   await review.getByRole('button', { name: 'Delete', exact: true }).click();
   await confirmation.getByRole('button', { name: 'Delete request', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'No requests waiting' })).toBeVisible();
+  await expect(page.getByText('Request removed from the queue.', { exact: true })).toBeVisible();
+  expect(state.requests).toHaveLength(1);
+  expect(state.requests[0].archived_at).toBeTruthy();
+  expect(state.requests[0].status).toBe('rejected');
   expect(state.people).toHaveLength(4);
   expect(state.writes.map((item) => item.action)).toEqual([
     'hold_request',
