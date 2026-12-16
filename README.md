@@ -27,7 +27,7 @@ Use Admin for day-to-day content. Use a GitHub branch for layout and behaviour c
 
 Everyone uses the same My JIC sign-in. A person can have more than one hub, but a visible hub or a directory label does not give them access to records. The server still checks permissions, class assignments and verified family links.
 
-- **Account requests:** the applicant requests an account; an authorised reviewer decides access. If approval pauses, check the existing request rather than opening another account. JIC does not rely on outgoing account email; use the private setup-link workflow with a verified recipient.
+- **Account requests:** the applicant requests an account; an authorised reviewer decides access. If approval pauses, check the existing request rather than opening another account. In **Website Admin → Accounts**, an authorised admin creates the username and password. Normal setup does not use email or a private link. See the [account journey](docs/jic-account-journey.md) for the request queue and existing accounts.
 - **Madrasah and service teams:** see the [access design](docs/jic-madrasah-access-design.md) for the proposed split between teaching, family access, service enquiries and centre-wide administration. The proposed service queues and grants are not available just because they are documented here.
 - **Prayer-space giving:** the hall illustration and numbered giving map have different jobs. Keep existing numbered references tied to their approved places when changing geometry; do not silently renumber an active campaign.
 
