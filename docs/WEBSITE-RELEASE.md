@@ -11,7 +11,7 @@ This guide prepares a release; no hosting account, domain, live database or emai
 1. Record the currently deployed website commit and retain its complete `dist` files for rollback. Check the live Supabase migration history and backup before applying changes.
 2. If enabling the workspace, apply the six missing shared workspace migrations in their reviewed order, then deploy the matching functions/configuration. Existing migrations, including the already-applied team-group migration, must not be rerun. Use [the backend release guide](BACKEND-RELEASE.md) for the exact pending list and the verified migration gap. An ordinary website release with the workspace disabled does not need those new migrations, push, email or AI workers.
 3. Check active owner, assigned teacher, student, guardian and unrelated-account access using representative test accounts. Verify private uploads, one form response, a reply, an assigned action and a fee record in the intended test environment.
-4. Confirm the production website origin and the approved one-time setup link return settings below.
+4. Confirm the production origin and the account checks below.
 5. Build this reviewed frontend with the correct public project settings. Enable the workspace only when steps 2–3 have passed.
 6. Publish the resulting static files on the existing Hostinger website. Record the successful Hostinger deployment for the build commit, refresh the direct URLs below, and follow the account checks using a test account on staging.
 
@@ -58,9 +58,9 @@ First open the current site's hPanel dashboard and check its deployment type. Th
 
 Git auto-deployment may already follow `main`; inspect it before merging the feature branch. Keep the current host and domain. [Hostinger's Git guide](https://www.hostinger.com/support/1583302-how-to-deploy-a-git-repository-in-hostinger/) distinguishes static Git deployment from Node.js deployments.
 
-## Invitations and forgotten passwords
+## My JIC accounts and legacy recovery
 
-Use the **actual live HTTPS website origin** consistently. For a release on `https://jicmasjid.org`:
+Use the **actual live HTTPS website origin** consistently. These values document existing returns and legacy recovery paths; they do not activate invitations or outgoing email:
 
 | Setting                                    | Value                                    |
 | ------------------------------------------ | ---------------------------------------- |
@@ -72,15 +72,19 @@ Use the **actual live HTTPS website origin** consistently. For a release on `htt
 
 The live website uses `jicmasjid.org` and its `www` alias. The `manage-user` fallback and browser account returns use the canonical apex origin above. Check any existing `JIC_SITE_URL` override before changing it. Preserve approved mobile deep links and add only intentional production redirect paths; avoid broad production wildcards. [Supabase redirect guidance](https://supabase.com/docs/guides/auth/redirect-urls).
 
-Outgoing account email is not configured for JIC. Keep email as the sign-in ID and use password sign-in. Under **Admin → Accounts → Requests**, approve the request and choose **One-time setup link**. Share that link privately with the verified recipient so they set their own password. **Forgot password?** directs existing users to the JIC office. A new-account setup link is not a password-reset link.
+The normal workflow is [admin-created credentials](jic-account-journey.md) and one **My JIC** sign-in. Keep outgoing account email off. The legacy `/admin/setup` route leads to account help; it is not a step in creating or recovering an account.
 
 JIC requires admin approval for new accounts. Verify the hosted signup setting separately; merging or deploying the website does not change it. Any future email rollout needs an approved sender and a successful staging delivery check before showing email options. See [account email configuration](auth-email-configuration.md).
 
 ## Verify the published site
 
-Direct-load and refresh `/`, `/prayer-times/monthly`, `/education/week`, `/forms/<published-slug>`, `/portal`, `/talks`, `/admin/login`, `/admin/setup`, `/account/recovery` and `/tv179`. An expired setup link should show its recovery message. Check phone width, prayer times, donation destination, radio playback and existing paired TV behaviour.
+Direct-load and refresh `/`, `/prayer-times/monthly`, `/education/week`, `/forms/<published-slug>`, `/portal`, `/talks`, `/admin/login`, `/admin/setup`, `/account/recovery` and `/tv179`. Legacy setup URLs should lead to account help without using an invitation. Check phone width, prayer times, donation destination, radio playback and existing paired TV behaviour.
 
-With the workspace disabled, `/portal`, public custom forms and `/talks` show availability messages without querying their new tables. Existing contact/Madrassah/I'tikaf forms still use their existing endpoint. With it enabled, verify owner and member sign-in, private file access, response/reply/task handling, course permissions and the office guidance on password recovery. Confirm the new-account setup link on staging; only test email delivery if it has been configured in that test project. Tests that mock Supabase do not demonstrate real SMTP delivery or live account setup.
+With the workspace disabled, `/portal`, public custom forms and `/talks` show availability messages without querying their new tables. Existing contact/Madrassah/I'tikaf forms still use their existing endpoint. With it enabled, verify owner and member sign-in, private file access, response/reply/task handling, course permissions and the office guidance on password recovery. Verify the admin-created credentials path on HTTPS staging with synthetic accounts, including a new request and an existing account. Mocked tests do not demonstrate live account setup.
+
+### Staff check-in
+
+Leave location off for the initial trial. Before enabling a location-required work shift, inspect the actual HTML response's `Permissions-Policy` on a direct visit and on refresh. The shipped `geolocation=()` policy denies browser location. Keep that policy and location-based shifts off unless a narrowly scoped alternative has passed a privacy review and HTTPS staging checks. Use synthetic staff and owner accounts to check ordinary work QR, denied or unavailable location, and the supervised fallback with a reason. The fallback currently requires an active site owner; do not grant ownership just to provide cover. Classroom QR and Fajr badges must not request location.
 
 If frontend checks fail, restore the previous static release. To withdraw only the new workspace, rebuild with `VITE_ENABLE_WORKSPACE=false` and publish that build. Retain the additive database changes and data; do not delete tables or reverse migrations as a frontend rollback.
 
