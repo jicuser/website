@@ -11,7 +11,8 @@ const PERMISSION_GROUPS = [
     'Website & media',
     ['content', 'media', 'events', 'announcements', 'team', 'livestream', 'delete_content'],
   ],
-  ['Prayer & screens', ['prayer_times', 'tv', 'broadcast']],
+  ['Prayer times', ['prayer_times']],
+  ['TV displays', ['tv', 'broadcast']],
   [
     'Forms & enquiries',
     [

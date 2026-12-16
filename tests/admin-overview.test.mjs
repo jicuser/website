@@ -43,7 +43,7 @@ test('compact working areas keep all tools reachable without expanding staff per
     getAdminWorkspaceTools(ADMIN_SECTIONS, (permission) => permission === 'tv', 'tv').map(
       (item) => item.id,
     ),
-    ['prayer_displays'],
+    [],
   );
 });
 
@@ -300,7 +300,7 @@ test('malformed response totals stay unavailable instead of becoming an empty in
 
 test('every authorised staff role gets a home without gaining extra tools', () => {
   for (const [profile, ids] of [
-    [{ permissions: ['tv'] }, ['prayer_displays', 'tv']],
+    [{ permissions: ['tv'] }, ['tv']],
     [{ permissions: [], has_assigned_forms: true }, ['forms']],
     [{ permissions: ['forms_contact'] }, ['forms']],
     [{ permissions: ['media'] }, []],

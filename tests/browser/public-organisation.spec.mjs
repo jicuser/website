@@ -126,7 +126,7 @@ test('portal access is in the menu, Read & Learn keeps reading links, and volunt
   await expect(prayer.getByLabel('Choose timetable date', { exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'Open navigation menu', exact: true }).click();
   await expect(
-    page.locator('#jic-site-menu').getByRole('link', { name: 'Members & sign in', exact: true }),
+    page.locator('#jic-site-menu').getByRole('link', { name: 'My JIC', exact: true }),
   ).toHaveAttribute('href', '/portal');
   await page.locator('#jic-site-menu .jic-menu-shortcuts a[href="/worship"]').click();
   await expect(page).toHaveURL('/worship');

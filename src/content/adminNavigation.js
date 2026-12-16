@@ -4,7 +4,8 @@ import { FAJR_CLUB_NAME } from '../features/fajr-club/model.js';
 export const ADMIN_GROUPS = [
   'Workspace',
   'People & accounts',
-  'Prayer & screens',
+  'Prayer times',
+  'TV displays',
   'Learning & events',
   'Bookings & requests',
   'Finance & fundraising',
@@ -13,7 +14,8 @@ export const ADMIN_GROUPS = [
 
 export const ADMIN_GROUP_HELP = {
   'People & accounts': 'Accounts, access and family connections.',
-  'Prayer & screens': 'Timetables, TV screens and livestreams.',
+  'Prayer times': 'Daily and monthly timetables, Jamaah and Jummah.',
+  'TV displays': 'Screen layouts, devices, schedules and previews.',
   'Learning & events': `Madrasah, classes, events and ${FAJR_CLUB_NAME}.`,
   'Bookings & requests': 'Hall bookings, Ramadan and forms.',
   'Finance & fundraising': 'Invoices, payments and appeals.',
@@ -164,19 +166,10 @@ export const ADMIN_SECTIONS = [
       ]
     : []),
   {
-    id: 'prayer_displays',
-    name: 'Prayer & display guide',
-    permission: 'prayer_times',
-    anyPermissions: ['prayer_times', 'tv', 'ramadan', 'content', 'finance', 'fundraising'],
-    group: 'Prayer & screens',
-    description: 'Times, downloads and display tools.',
-    keywords: ['guide', 'workflow', 'connected', 'prayer', 'display', 'help'],
-  },
-  {
     id: 'prayer',
     name: 'Prayer times',
     permission: 'prayer_times',
-    group: 'Prayer & screens',
+    group: 'Prayer times',
     description: 'Edit daily or monthly times, Jummah, timetable colours and downloads.',
     keywords: [
       'edit',
@@ -200,7 +193,7 @@ export const ADMIN_SECTIONS = [
     id: 'tv',
     name: 'TV screens',
     permission: 'tv',
-    group: 'Prayer & screens',
+    group: 'TV displays',
     description: 'Screen layouts, colours and schedules.',
     keywords: [
       'display',
@@ -218,7 +211,7 @@ export const ADMIN_SECTIONS = [
     id: 'livestream',
     name: 'Website livestream',
     permission: 'livestream',
-    group: 'Prayer & screens',
+    group: 'Website & content',
     description: 'Choose the live video shown on the website.',
     keywords: ['YouTube', 'Vimeo', 'Facebook', 'broadcast', 'link'],
   },
@@ -235,7 +228,7 @@ export const ADMIN_SECTIONS = [
     name: 'Ramadan bookings',
     permission: 'ramadan',
     group: 'Bookings & requests',
-    description: 'Manage Iftar and Suhoor meal bookings, Daily Giving and screen displays.',
+    description: 'Manage Iftar and Suhoor meal bookings, Daily Giving and the Ramadan programme.',
     keywords: ['iftar', 'suhoor', 'meal', 'sponsor', 'giving', 'donations', 'season', 'programme'],
   },
   {

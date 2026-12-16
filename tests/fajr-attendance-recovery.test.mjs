@@ -66,8 +66,13 @@ function deniedProfile(suppliedSubject) {
     'lucide-react': icons,
     'react-router-dom': { useLocation: () => ({ pathname: '/fajr-club', search: '' }) },
     '@/context/AuthContext': {
-      useAuth: () => ({ user: { id: 'parent' }, profile: { is_active: true } }),
+      useAuth: () => ({
+        user: { id: 'parent' },
+        profile: { is_active: true },
+        accountAccess: { ready: true, features: { 'personal.fajr': true } },
+      }),
     },
+    '@/features/portal/useConnectedAccess': () => ({ ready: false }),
     '@/features/access/accountExperience': experience,
     '@/lib/supabaseClient': { supabase: {} },
     '@/components/icons/JicTopicIcon': () => null,

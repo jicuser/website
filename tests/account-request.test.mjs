@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   accountRequestPayload,
   genericAccountRequestPayload,
+  connectedAccountRequestPayload,
   accountRequestPage,
 } from '../supabase/functions/_shared/account-request.mjs';
 
@@ -87,4 +88,27 @@ test('request pagination is bounded, deterministic and cannot accept SQL fragmen
     { limit: '25' },
   ])
     assert.throws(() => accountRequestPage(patch));
+});
+
+test('connected intake records overlapping affiliations without authorising any role', () => {
+  const payload = connectedAccountRequestPayload({
+    ...basic,
+    associations: ['teacher', 'student', 'parent', 'teacher'],
+    phone: '07700 900123',
+    age_group: 'adult',
+    gender: 'prefer_not_to_say',
+    permissions: ['users'],
+    is_owner: true,
+  });
+  assert.equal(payload.requested_role, 'member');
+  assert.deepEqual(payload.requested_features, []);
+  assert.match(payload.message, /Teacher, Student, Parent/);
+  assert.match(payload.message, /07700 900123/);
+  assert.match(payload.message, /18 or over/);
+  assert.equal(payload.permissions, undefined);
+  assert.equal(payload.is_owner, undefined);
+  assert.throws(() => connectedAccountRequestPayload({ ...basic, associations: ['owner'] }));
+  assert.throws(() => connectedAccountRequestPayload({ ...basic, phone: '<script>' }));
+  assert.throws(() => connectedAccountRequestPayload({ ...basic, age_group: 'invalid' }));
+  assert.throws(() => connectedAccountRequestPayload({ ...basic, consent: false }));
 });

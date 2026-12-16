@@ -126,7 +126,7 @@ async function openAccounts(page, { actor = people[0], destination, failProfiles
     await route.fulfill({ json: data });
   });
   await page.goto('/admin/login');
-  await page.getByLabel('Email address').fill('staff@example.invalid');
+  await page.getByLabel('Username or email address').fill('staff@example.invalid');
   await page.getByLabel('Password', { exact: true }).fill('Local testing passphrase');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.locator('.admin-toolbar')).toBeVisible();
@@ -310,7 +310,7 @@ test('save all keeps a name edit when the same account access change advances it
   await person.locator('.account-staff-tools > summary').click();
   await person
     .locator('.admin-permission-group > summary')
-    .filter({ hasText: 'Prayer & screens' })
+    .filter({ hasText: 'Prayer times' })
     .click();
   await person.getByLabel('Prayer timetable', { exact: true }).check();
   await expect(

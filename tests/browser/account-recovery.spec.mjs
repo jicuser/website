@@ -113,282 +113,62 @@ async function setup(
   return errors;
 }
 
-function invitationCalls(requests) {
-  return requests.filter((request) => new URL(request.url()).pathname.endsWith('/verify'));
-}
-
-async function expectInviteCredentialCleared(page, token, requests) {
-  await expect(page).toHaveURL(/\/admin\/setup$/);
-  expect(await page.content()).not.toContain(token);
-  expect(
-    await page.evaluate((credential) => {
-      const stored = [...Object.values(localStorage), ...Object.values(sessionStorage)].join('\n');
-      return stored.includes(credential);
-    }, token),
-  ).toBe(false);
-  expect(requests.some((request) => request.url().includes(token))).toBe(false);
-}
-
 for (const signedIn of [false, true]) {
-  test(`opening an invitation is read-only and does not use ${signedIn ? 'the administrator session' : 'an absent session'}`, async ({
-    page,
-  }) => {
-    const requests = [];
-    const errors = await setup(page, {
-      signedIn,
-      sessionUser: administrator,
-      onRequest: (request) => requests.push(request),
+  for (const route of [
+    '/admin/setup',
+    '/admin/setup?mode=change',
+    '/admin/setup?mode=code',
+    `/admin/setup#invite_token=${inviteToken}`,
+  ]) {
+    test(`retired setup route ${route.includes('#') ? 'invitation' : route} offers admin help without credential mutations (${signedIn ? 'signed in' : 'signed out'})`, async ({
+      page,
+    }) => {
+      const requests = [];
+      const errors = await setup(page, {
+        signedIn,
+        onRequest: (request) => requests.push(request),
+      });
+      await page.goto(route);
+      await expect(page).toHaveURL(/\/account\/recovery$/);
+      await expect(page.getByRole('heading', { name: 'Account help', exact: true })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'My JIC sign in', exact: true })).toHaveAttribute(
+        'href',
+        '/portal',
+      );
+      await expect(page.locator('input[type="password"]')).toHaveCount(0);
+      expect(
+        requests.filter(
+          (request) => request.url().includes('/auth/v1/') && request.method() !== 'GET',
+        ),
+      ).toEqual([]);
+      expect(await page.content()).not.toContain(inviteToken);
+      expect(errors).toEqual([]);
     });
-    await page.goto(`/admin/setup#invite_token=${inviteToken}`);
-    await expect(
-      page.getByRole('button', { name: 'Accept invitation', exact: true }),
-    ).toBeEnabled();
-    await expect(page.getByLabel('New password', { exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Save password', exact: true })).toHaveCount(0);
-    expect(invitationCalls(requests)).toEqual([]);
-    await expectInviteCredentialCleared(page, inviteToken, requests);
-    expect(errors).toEqual([]);
-  });
+  }
 }
 
-test('one explicit acceptance verifies the invited identity before allowing its password to be set', async ({
+test('account help has one sign-in destination and delegates credential changes to JIC', async ({
   page,
 }) => {
   const requests = [];
-  const errors = await setup(page, {
-    signedIn: true,
-    sessionUser: administrator,
-    onRequest: (request) => requests.push(request),
-  });
-  await page.goto(`/admin/setup#invite_token=${inviteToken}`);
-  await expect(page.getByRole('button', { name: 'Accept invitation', exact: true })).toBeEnabled();
-  expect(invitationCalls(requests)).toEqual([]);
-  await page.getByRole('button', { name: 'Accept invitation', exact: true }).click();
-  await expect(page.getByLabel('New password', { exact: true })).toBeVisible();
-  await expect(page.locator('.admin-login-form')).toContainText(user.email);
-  await expect(page.locator('.admin-login-form')).not.toContainText(administrator.email);
-  const calls = invitationCalls(requests);
-  expect(calls).toHaveLength(1);
-  expect(calls[0].method()).toBe('POST');
-  const body = calls[0].postDataJSON();
-  expect(body).toMatchObject({ token_hash: inviteToken, type: 'invite' });
-  expect(
-    Object.keys(body)
-      .filter((key) => key !== 'gotrue_meta_security')
-      .sort(),
-  ).toEqual(['token_hash', 'type']);
-  expect(
-    requests
-      .slice(requests.indexOf(calls[0]) + 1)
-      .some(
-        (request) =>
-          request.method() === 'GET' && new URL(request.url()).pathname.endsWith('/auth/v1/user'),
-      ),
-  ).toBe(true);
-  await expectInviteCredentialCleared(page, inviteToken, requests);
-  await page.getByLabel('New password', { exact: true }).fill('a long invited passphrase');
-  await page.getByLabel('Confirm password', { exact: true }).fill('a long invited passphrase');
-  await page.getByRole('button', { name: 'Save password', exact: true }).click();
-  await expect(page.getByRole('link', { name: 'Continue to your portal' })).toHaveAttribute(
-    'href',
-    '/portal',
-  );
-  expect(invitationCalls(requests)).toHaveLength(1);
-  expect(errors).toEqual([]);
-});
-
-test('a malformed invitation never falls back to an existing administrator session', async ({
-  page,
-}) => {
-  const requests = [];
-  const errors = await setup(page, {
-    signedIn: true,
-    sessionUser: administrator,
-    onRequest: (request) => requests.push(request),
-  });
-  await page.goto(`/admin/setup#invite_token=${inviteToken}&type=invite`);
-  await expect(page.getByRole('alert')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Accept invitation', exact: true })).toHaveCount(0);
-  await expect(page.getByLabel('New password', { exact: true })).toHaveCount(0);
-  expect(invitationCalls(requests)).toEqual([]);
-  await expectInviteCredentialCleared(page, inviteToken, requests);
-  expect(errors).toEqual([]);
-});
-
-test('an accepted invitation retries a transient identity check without consuming its link again', async ({
-  page,
-}) => {
-  const requests = [];
-  const errors = await setup(page, {
-    signedIn: true,
-    sessionUser: administrator,
-    failIdentityOnce: true,
-    onRequest: (request) => requests.push(request),
-  });
-  await page.goto(`/admin/setup#invite_token=${inviteToken}`);
-  await page.getByRole('button', { name: 'Accept invitation', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText(
-    'Your invitation was accepted, but your account could not be checked.',
-  );
-  await expect(page.getByLabel('New password', { exact: true })).toHaveCount(0);
-  expect(invitationCalls(requests)).toHaveLength(1);
-  const firstIdentityChecks = requests.filter(
-    (request) =>
-      request.method() === 'GET' && new URL(request.url()).pathname.endsWith('/auth/v1/user'),
-  ).length;
-  expect(firstIdentityChecks).toBeGreaterThan(0);
-  await page.getByRole('button', { name: 'Continue setup', exact: true }).click();
-  await expect(page.getByLabel('New password', { exact: true })).toBeVisible();
-  await expect(page.locator('.admin-login-form')).toContainText(user.email);
-  await expect(page.locator('.admin-login-form')).not.toContainText(administrator.email);
-  await expect(page.getByRole('alert')).toHaveCount(0);
-  expect(invitationCalls(requests)).toHaveLength(1);
-  expect(
-    requests.filter(
-      (request) =>
-        request.method() === 'GET' && new URL(request.url()).pathname.endsWith('/auth/v1/user'),
-    ),
-  ).toHaveLength(firstIdentityChecks + 1);
-  await expectInviteCredentialCleared(page, inviteToken, requests);
-  expect(errors).toEqual([]);
-});
-
-test('an expired invitation cannot unlock a password form through the current administrator session', async ({
-  page,
-}) => {
-  const requests = [];
-  const errors = await setup(page, {
-    signedIn: true,
-    sessionUser: administrator,
-    verificationError: true,
-    onRequest: (request) => requests.push(request),
-  });
-  await page.goto(`/admin/setup#invite_token=${inviteToken}`);
-  await page.getByRole('button', { name: 'Accept invitation', exact: true }).click();
-  await expect(page.getByRole('alert')).toBeVisible();
-  await expect(page.getByLabel('New password', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Save password', exact: true })).toHaveCount(0);
-  expect(invitationCalls(requests)).toHaveLength(1);
-  expect(requests.some((request) => request.method() === 'PUT')).toBe(false);
-  await expectInviteCredentialCleared(page, inviteToken, requests);
-  expect(errors).toEqual([]);
-});
-
-test('the freshly verified account must match the invitation response before a password can be entered', async ({
-  page,
-}) => {
-  const requests = [];
-  const errors = await setup(page, {
-    signedIn: true,
-    sessionUser: administrator,
-    invitationUser: user,
-    freshIdentity: administrator,
-    onRequest: (request) => requests.push(request),
-  });
-  await page.goto(`/admin/setup#invite_token=${inviteToken}`);
-  await page.getByRole('button', { name: 'Accept invitation', exact: true }).click();
-  await expect(page.getByRole('alert')).toBeVisible();
-  await expect(page.getByLabel('New password', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Continue setup', exact: true }).click();
-  await expect(page.getByRole('alert')).toBeVisible();
-  await expect(page.getByLabel('New password', { exact: true })).toHaveCount(0);
-  expect(invitationCalls(requests)).toHaveLength(1);
-  expect(requests.some((request) => request.method() === 'PUT')).toBe(false);
-  await expectInviteCredentialCleared(page, inviteToken, requests);
-  expect(errors).toEqual([]);
-});
-
-test('password recovery requests the setup return path and displays a generic confirmation', async ({
-  page,
-}) => {
-  const requests = [];
-  const errors = await setup(page, {
-    onRequest: (request) => {
-      if (new URL(request.url()).pathname.endsWith('/recover')) requests.push(request);
-    },
-  });
+  const errors = await setup(page, { onRequest: (request) => requests.push(request) });
   await page.goto('/account/recovery');
-  if (process.env.VITE_ENABLE_ACCOUNT_EMAIL !== 'true') {
-    await expect(page.getByRole('link', { name: 'Contact the JIC office' })).toHaveAttribute(
-      'href',
-      '/contact',
-    );
-    await expect(page.getByRole('button', { name: 'Send reset link' })).toHaveCount(0);
-    expect(requests).toHaveLength(0);
-    expect(errors).toEqual([]);
-    return;
-  }
-  await page.getByLabel('Email address').fill(user.email);
-  await page.getByRole('button', { name: 'Send reset link' }).click();
-  await expect(page.getByRole('status')).toContainText('If an account matches that email address');
-  expect(requests).toHaveLength(1);
-  expect(requests[0].postDataJSON().email).toBe(user.email);
-  expect(new URL(requests[0].url()).searchParams.get('redirect_to')).toBe(
-    'http://127.0.0.1:4319/admin/setup',
-  );
-  expect(errors).toEqual([]);
-});
-
-test('a student who sets a password is sent to the member portal', async ({ page }) => {
-  const errors = await setup(page, { signedIn: true });
-  await page.goto('/admin/setup');
-  await page.getByLabel('New password', { exact: true }).fill('a long student passphrase');
-  await page.getByLabel('Confirm password', { exact: true }).fill('a long student passphrase');
-  await page.getByRole('button', { name: 'Save password', exact: true }).click();
-  await expect(page.getByRole('link', { name: 'Continue to your portal' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'Contact the JIC office' })).toHaveAttribute(
     'href',
-    '/portal',
+    '/contact',
   );
+  await expect(page.getByRole('link', { name: /sign in/i })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /reset|password/i })).toHaveCount(0);
+  expect(requests.filter((request) => request.url().includes('/recover'))).toEqual([]);
   expect(errors).toEqual([]);
 });
 
-test('leaving setup while its identity check is pending prevents a later password update', async ({
-  page,
-}) => {
-  const requests = [];
-  let holdIdentity = false;
-  let identityHeld;
-  let releaseIdentity;
-  const held = new Promise((resolve) => {
-    identityHeld = resolve;
-  });
-  const gate = new Promise((resolve) => {
-    releaseIdentity = resolve;
-  });
-  const errors = await setup(page, {
-    signedIn: true,
-    beforeIdentityCheck: async () => {
-      if (holdIdentity) {
-        identityHeld();
-        await gate;
-      }
-    },
-    onRequest: (request) => requests.push(request),
-  });
-  await page.goto('/admin/setup');
-  await page.getByLabel('New password', { exact: true }).fill('a long pending passphrase');
-  await page.getByLabel('Confirm password', { exact: true }).fill('a long pending passphrase');
-  holdIdentity = true;
-  const identityResponse = page.waitForResponse(
-    (response) =>
-      response.request().method() === 'GET' &&
-      new URL(response.url()).pathname.endsWith('/auth/v1/user'),
-  );
-  await page.getByRole('button', { name: 'Save password', exact: true }).click();
-  await held;
-  await page.getByRole('link', { name: 'Website', exact: true }).click();
-  await expect(page).toHaveURL('http://127.0.0.1:4319/');
-  releaseIdentity();
-  await (await identityResponse).finished();
-  await page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-  );
-  expect(
-    requests.filter(
-      (request) =>
-        request.method() === 'PUT' && new URL(request.url()).pathname.endsWith('/auth/v1/user'),
-    ),
-  ).toEqual([]);
+test('old staff-login bookmarks reach the shared My JIC form', async ({ page }) => {
+  const errors = await setup(page);
+  await page.goto('/admin/login');
+  await expect(page).toHaveURL(/\/portal\?adminNext=%2Fadmin$/);
+  await expect(page.getByRole('form', { name: 'Portal sign in' })).toHaveCount(1);
+  await expect(page.getByLabel('Username or email address', { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -435,7 +215,9 @@ test('signed-in members do not request undeployed learning tables', async ({ pag
   expect(errors).toEqual([]);
 });
 
-test('Google is offered only when the live provider is enabled', async ({ page }) => {
+test('the shared login keeps one credential form even when another provider is enabled', async ({
+  page,
+}) => {
   await setup(page);
   await page.route('**/auth/v1/settings', (route) =>
     route.fulfill({
@@ -444,5 +226,5 @@ test('Google is offered only when the live provider is enabled', async ({ page }
     }),
   );
   await page.goto('/portal');
-  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toHaveCount(0);
 });

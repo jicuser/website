@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ADMIN_SECTIONS, canUseAdminSection } from '../src/content/adminNavigation.js';
-import { adminTaskParams, findAdminTasks } from '../src/features/admin/taskNavigation.js';
+import { adminTaskParams, findAdminTasks, getAdminWorkspaceTools } from '../src/features/admin/taskNavigation.js';
 import { availableManagementShortcuts } from '../src/lib/adminQuickActions.js';
 import { hasPermission } from '../supabase/functions/_shared/access.js';
 
@@ -137,4 +137,18 @@ test('unknown account views and groups cannot become editor destinations', () =>
     view: 'access',
     group: 'volunteers',
   });
+});
+
+test('prayer time editors, TV displays and website livestream stay in distinct workspaces', () => {
+  const sections = Object.fromEntries(ADMIN_SECTIONS.map(s=>[s.id,s]));
+  assert.equal(sections.prayer.group, 'Prayer times');
+  assert.equal(sections.tv.group, 'TV displays');
+  assert.equal(sections.livestream.group, 'Website & content');
+  assert.equal(sections.prayer_displays, undefined);
+  for (const [permission, section] of [['prayer_times','prayer'],['tv','tv'],['livestream','livestream']]) {
+    assert.deepEqual(findAdminTasks(ADMIN_SECTIONS,key=>key===permission).map(s=>s.id), [section]);
+    assert.ok(getAdminWorkspaceTools(ADMIN_SECTIONS,()=>true,section).every(s=>s.group===sections[section].group));
+  }
+  for (const [query,id] of [['Prayer times','prayer'],['TV displays','tv'],['Website livestream','livestream'],['Ramadan timetable','prayer']])
+    assert.deepEqual(findAdminTasks(ADMIN_SECTIONS,()=>true,query).map(s=>s.id), [id]);
 });

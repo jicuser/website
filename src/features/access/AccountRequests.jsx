@@ -14,6 +14,7 @@ import {
 import { ACCOUNT_EMAIL_ENABLED } from '@/features/account/emailDelivery';
 import AccessChecklist from './AccessChecklist';
 import AccountSetupLink from './AccountSetupLink';
+import AdminAccountCredentials from './AdminAccountCredentials';
 import { PERMISSIONS, STAFF_KINDS } from '../../../supabase/functions/_shared/access.js';
 import {
   accountRequestDate,
@@ -33,7 +34,15 @@ function approvalStatus(setup) {
   return setup.processingUntil ? 'Finishing approval' : 'Check approval status';
 }
 
-export default function AccountRequests({
+export default function AccountRequests(props) {
+  return props.credentialsEnabled ? (
+    <ManagedAccountRequests {...props} />
+  ) : (
+    <LegacyAccountRequests {...props} />
+  );
+}
+
+function LegacyAccountRequests({
   requests,
   drafts,
   setDrafts,
@@ -415,8 +424,8 @@ export default function AccountRequests({
               )}
               {selected.message && (
                 <div className="account-request-message">
-                  <h5>Their message</h5>
-                  <p>{selected.message}</p>
+                  <h5>Request details</h5>
+                  <p className="account-request-detail-text">{selected.message}</p>
                 </div>
               )}
               <div className="account-request-grant-summary">
@@ -639,6 +648,400 @@ export default function AccountRequests({
                   ? 'Recover a lost or expired setup link for an approved new account. This does not create another account.'
                   : 'See what they need and select their access in one place. Each request starts with no staff permissions selected.'}
               </p>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ManagedAccountRequests({
+  requests,
+  drafts,
+  setDrafts,
+  busy,
+  loading,
+  loadError,
+  total,
+  offset,
+  hasMore,
+  actor,
+  scope = 'pending',
+  onScope,
+  onPage,
+  onRefresh,
+  onApprove,
+  onHold,
+  onResume,
+  onDeleteRequest,
+  onCredentialSaved,
+  onStateChange,
+}) {
+  const [search, setSearch] = useState('');
+  const [selectedId, setSelectedId] = useState(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [formState, setFormState] = useState({ dirty: false, busy: false });
+  const [now, setNow] = useState(Date.now);
+  const heading = useRef(null);
+  const selected = requests.find((request) => request.id === selectedId);
+  const visible = requests.filter((request) => matchesAccountRequest(request, search));
+  const needsSetup = scope === 'needs_setup';
+  const setup = accountRequestSetup(selected, now);
+  const working = Boolean(busy) || formState.busy;
+  const navigationBlocked = working || formState.dirty;
+  const access = setup?.access || (selected ? drafts[selected.id] || EMPTY_ACCESS : EMPTY_ACCESS);
+
+  useEffect(() => {
+    onStateChange?.(formState);
+  }, [formState, onStateChange]);
+  useEffect(() => () => onStateChange?.({ dirty: false, busy: false }), [onStateChange]);
+  useEffect(() => {
+    const until = setup?.processingUntil;
+    if (!until || until <= now) return;
+    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, until - Date.now() + 50));
+    return () => clearTimeout(timer);
+  }, [setup?.processingUntil, now]);
+  useEffect(() => {
+    setConfirmDelete(false);
+    if (selectedId && !selected) setSelectedId(null);
+    else if (selectedId) heading.current?.focus({ preventScroll: true });
+  }, [selectedId, selected]);
+
+  const requestState = (request) =>
+    request.status === 'held'
+      ? 'On hold'
+      : request.status === 'approving'
+        ? 'Finishing approval'
+        : needsSetup
+          ? 'Needs username & password'
+          : 'Awaiting review';
+  const deletable = selected && ['pending', 'held', 'rejected'].includes(selected.status);
+
+  return (
+    <section
+      className="account-requests-workspace"
+      aria-labelledby="account-requests-title"
+      aria-busy={loading || working}
+    >
+      <div className="account-requests-heading">
+        <div>
+          <h3 id="account-requests-title">Account requests</h3>
+          <p>Create an account, put a request on hold or remove it from this queue.</p>
+        </div>
+        <button
+          className="admin-button"
+          type="button"
+          disabled={navigationBlocked || loading}
+          onClick={onRefresh}
+        >
+          <RefreshCw size={16} aria-hidden="true" />
+          Refresh
+        </button>
+      </div>
+      <div className="account-request-scopes" role="group" aria-label="Account request queues">
+        {[
+          ['pending', 'Awaiting review'],
+          ['needs_setup', 'Needs setup'],
+        ].map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            className="admin-button"
+            aria-pressed={scope === id}
+            disabled={navigationBlocked || loading}
+            onClick={() => {
+              setSelectedId(null);
+              onScope(id);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {loadError ? (
+        <p className="admin-error" role="alert">
+          Requests could not be loaded. Refresh to try again.
+        </p>
+      ) : loading ? (
+        <p role="status">Loading account requests…</p>
+      ) : !requests.length ? (
+        <div className="account-request-empty" role="status">
+          <CheckCircle2 size={28} aria-hidden="true" />
+          <h4>{needsSetup ? 'No accounts need setup' : 'No requests waiting'}</h4>
+          {offset > 0 && (
+            <button className="admin-button" type="button" onClick={() => onPage(0)}>
+              Back to first page
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className={`account-request-layout${selected ? ' has-review' : ''}`}>
+          <div className="account-request-queue">
+            <label className="account-roster-search">
+              <Search size={17} aria-hidden="true" />
+              <span className="sr-only">Find an account request</span>
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Find a name or email"
+              />
+            </label>
+            <p className="account-request-count" role="status">
+              {search.trim()
+                ? `${visible.length} matching requests`
+                : total == null
+                  ? `${requests.length} requests shown`
+                  : `${offset + 1}–${offset + requests.length} of ${total}`}
+            </p>
+            <ul className="account-request-list" aria-label="Account requests">
+              {visible.map((request) => (
+                <li key={request.id}>
+                  <button
+                    type="button"
+                    aria-pressed={selectedId === request.id}
+                    aria-label={`Review request from ${request.display_name}`}
+                    disabled={navigationBlocked}
+                    onClick={() => setSelectedId(request.id)}
+                  >
+                    <span className="account-request-list-body">
+                      <strong>{request.display_name}</strong>
+                      <span>{request.email}</span>
+                      <small>
+                        {requestState(request)} · {accountRequestDate(request.created_at)}
+                      </small>
+                    </span>
+                    <ChevronRight size={17} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {!visible.length && <p>No requests match this search.</p>}
+            {(offset > 0 || hasMore) && (
+              <div className="account-request-pagination">
+                <button
+                  className="admin-button"
+                  type="button"
+                  disabled={navigationBlocked || offset === 0}
+                  onClick={() => {
+                    setSelectedId(null);
+                    onPage(Math.max(0, offset - 25));
+                  }}
+                >
+                  Previous
+                </button>
+                <button
+                  className="admin-button"
+                  type="button"
+                  disabled={navigationBlocked || !hasMore}
+                  onClick={() => {
+                    setSelectedId(null);
+                    onPage(offset + 25);
+                  }}
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </div>
+          {selected ? (
+            <article
+              className="account-request-review"
+              aria-labelledby="account-request-review-title"
+            >
+              <header>
+                <button
+                  className="admin-button account-review-back"
+                  type="button"
+                  disabled={navigationBlocked}
+                  onClick={() => setSelectedId(null)}
+                >
+                  <ChevronLeft size={16} aria-hidden="true" />
+                  All requests
+                </button>
+                <span className="account-request-state">{requestState(selected)}</span>
+              </header>
+              <h4 id="account-request-review-title" ref={heading} tabIndex={-1}>
+                {selected.display_name}
+              </h4>
+              <p className="account-request-email">{selected.email}</p>
+              {selected.message && (
+                <div className="account-request-message">
+                  <h5>Request details</h5>
+                  <p>{selected.message}</p>
+                </div>
+              )}
+              {!needsSetup && !setup && (
+                <details className="account-request-access">
+                  <summary>
+                    Choose roles and staff permissions{' '}
+                    <span>{access.permissions.length || 'Optional'}</span>
+                  </summary>
+                  <AccessChecklist
+                    actor={actor}
+                    value={access}
+                    disabled={working || formState.locked}
+                    onChange={(next) =>
+                      setDrafts((current) => ({ ...current, [selected.id]: next }))
+                    }
+                  />
+                </details>
+              )}
+              {formState.dirty && (
+                <p className="account-edit-note">
+                  Save or clear these changes before choosing another request.
+                </p>
+              )}
+              {setup && selected.delivery === 'admin_password' ? (
+                typeof selected.credential_operation_id === 'string' &&
+                typeof selected.credential_username === 'string' ? (
+                  <AdminAccountCredentials
+                    key={selected.id}
+                    request={selected}
+                    operationId={selected.credential_operation_id}
+                    initialUsername={selected.credential_username}
+                    access={setup.access}
+                    disabled={Boolean(busy) || !setup.canResume}
+                    onStateChange={setFormState}
+                    onSaved={(result) => onCredentialSaved(result, selected)}
+                  />
+                ) : (
+                  <div className="account-request-delivery">
+                    <p>Account creation is in progress. Refresh to check its status.</p>
+                    <button
+                      className="admin-button"
+                      type="button"
+                      disabled={working}
+                      onClick={onRefresh}
+                    >
+                      Check setup status
+                    </button>
+                  </div>
+                )
+              ) : setup ? (
+                <div className="account-request-delivery">
+                  <p>
+                    Approval has started. Finish the existing approval before setting sign-in
+                    details.
+                  </p>
+                  <div className="admin-actions">
+                    <button
+                      className="admin-button primary"
+                      type="button"
+                      disabled={working || !setup.canResume}
+                      onClick={() => onApprove(selected)}
+                    >
+                      Resume account setup
+                    </button>
+                    <button
+                      className="admin-button"
+                      type="button"
+                      disabled={working}
+                      onClick={onRefresh}
+                    >
+                      Check setup status
+                    </button>
+                  </div>
+                </div>
+              ) : needsSetup ? (
+                typeof selected.auth_user_id === 'string' ? (
+                  <AdminAccountCredentials
+                    key={selected.id}
+                    accountId={selected.auth_user_id}
+                    initialUsername={selected.username || ''}
+                    requirePassword
+                    disabled={Boolean(busy)}
+                    onStateChange={setFormState}
+                    onSaved={(result) => onCredentialSaved(result, selected)}
+                  />
+                ) : (
+                  <p role="status">Refresh to confirm which account needs setup.</p>
+                )
+              ) : selected.account_exists === true ? (
+                <div className="account-request-delivery">
+                  <p>
+                    {selected.status === 'held'
+                      ? 'Resume this request before approving access.'
+                      : 'This person already has an account. Approve the selected access for that account.'}
+                  </p>
+                  <button
+                    className="admin-button primary"
+                    type="button"
+                    disabled={working || selected.status === 'held'}
+                    onClick={() => onApprove(selected)}
+                  >
+                    Approve access
+                  </button>
+                </div>
+              ) : (
+                <AdminAccountCredentials
+                  key={selected.id}
+                  request={selected}
+                  access={access}
+                  disabled={Boolean(busy) || confirmDelete}
+                  onStateChange={setFormState}
+                  onSaved={(result) => onCredentialSaved(result, selected)}
+                />
+              )}
+              {deletable &&
+                (confirmDelete ? (
+                  <div
+                    className="account-request-decline"
+                    role="group"
+                    aria-label="Confirm request deletion"
+                  >
+                    <p>
+                      Delete this request from the queue? Its private admin record and any existing
+                      account are kept.
+                    </p>
+                    <div className="admin-actions">
+                      <button
+                        className="admin-button"
+                        type="button"
+                        disabled={working}
+                        onClick={() => onDeleteRequest(selected)}
+                      >
+                        Delete request
+                      </button>
+                      <button
+                        className="admin-button"
+                        type="button"
+                        disabled={working}
+                        onClick={() => setConfirmDelete(false)}
+                      >
+                        Keep request
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="admin-actions account-request-decisions">
+                    <button
+                      className="admin-button"
+                      type="button"
+                      disabled={working || formState.dirty}
+                      onClick={() =>
+                        selected.status === 'held' ? onResume(selected) : onHold(selected)
+                      }
+                    >
+                      {selected.status === 'held' ? 'Resume request' : 'Hold'}
+                    </button>
+                    <button
+                      className="admin-button"
+                      type="button"
+                      disabled={working || formState.dirty}
+                      onClick={() => setConfirmDelete(true)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                ))}
+            </article>
+          ) : (
+            <div className="account-request-start">
+              <Inbox size={30} aria-hidden="true" />
+              <h4>Choose a request</h4>
+              <p>Open a name to review their details.</p>
             </div>
           )}
         </div>

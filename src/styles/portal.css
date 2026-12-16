@@ -499,3 +499,38 @@
   flex-shrink: 0;
   color: var(--jic-gold);
 }
+
+/* Swipeable role cards on narrow screens; the route remains keyboard accessible. */
+.portal-hubs-nav {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(10rem, 13rem);
+  justify-content: start;
+  overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
+  padding: 3px 3px 10px;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-inline: contain;
+}
+.portal-hubs-nav a {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  min-height: 116px;
+  border-radius: 15px;
+  scroll-snap-align: start;
+  white-space: normal;
+}
+.portal-hubs-nav small {
+  color: var(--jic-text-secondary);
+  font-size: .75rem;
+  line-height: 1.4;
+}
+.portal-hubs-nav a:focus-visible {
+  outline: 2px solid var(--jic-gold-strong, currentColor);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-hubs-nav { scroll-behavior: auto; }
+}

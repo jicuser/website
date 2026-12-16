@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Check, Clock, QrCode, RefreshCw, Send, Ticket } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import useConnectedAccess from '@/features/portal/useConnectedAccess';
 import { canViewAccountFeature } from '@/features/access/accountExperience';
 import { supabase } from '@/lib/supabaseClient';
 import JicTopicIcon from '@/components/icons/JicTopicIcon';
@@ -13,6 +14,7 @@ import './attendance.css';
 
 export default function FajrAttendance({ subject: suppliedSubject }) {
   const auth = useAuth();
+  const connected = useConnectedAccess(auth);
   const location = useLocation();
   const allowed = canViewAccountFeature(auth, 'personal.fajr');
   const [chosenSubject, setChosenSubject] = useState('self');
@@ -144,11 +146,25 @@ export default function FajrAttendance({ subject: suppliedSubject }) {
         </Link>
       </section>
     );
-  if (!allowed) return null;
+  if (!allowed)
+    return (
+      <section
+        className="fajr-attendance fajr-section"
+        id="fajr-attendance"
+        aria-label="Attendance badges"
+      >
+        <h2>Attendance badges</h2>
+        <p>
+          {auth.loading || auth.accountAccess?.loading
+            ? 'Checking your access…'
+            : 'Attendance is unavailable for this account. Ask the JIC team to review your access.'}
+        </p>
+      </section>
+    );
 
   const passValid = pass && Date.parse(pass.expires_at) > now;
   const passLink = passValid
-    ? `${window.location.origin}/admin?section=fajr_club&attendancePass=${encodeURIComponent(pass.token)}`
+    ? connected.ready ? `${window.location.origin}/portal?tab=fajr-scanner#pass=${encodeURIComponent(pass.token)}` : `${window.location.origin}/admin?section=fajr_club&attendancePass=${encodeURIComponent(pass.token)}`
     : '';
   return (
     <section

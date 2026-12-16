@@ -53,6 +53,10 @@ export const ACCOUNT_SECTIONS = [
     ],
   },
   {
+    id: 'connected', label: 'Connected services', description: 'Private messages and assigned work attendance.', staged: true,
+    features: [{ key: 'connected.messages', label: 'Approved-contact messages' },{ key: 'connected.attendance', label: 'Work attendance and scanner access' }],
+  },
+  {
     id: 'hubs',
     label: 'Role hubs',
     description:
@@ -61,7 +65,12 @@ export const ACCOUNT_SECTIONS = [
       { key: 'hubs.staff', label: 'Staff Hub' },
       { key: 'hubs.volunteer', label: 'Volunteer Hub' },
       { key: 'hubs.committee', label: 'Committee Hub' },
-      { key: 'hubs.madrasah', label: 'Madrasah Hub' },
+      { key: 'hubs.madrasah', label: 'Learning Hub' },
+      { key: 'hubs.teacher', label: 'Teacher Hub', staged: true },
+      { key: 'hubs.student', label: 'Student Hub', staged: true },
+      { key: 'hubs.parent', label: 'Parent Hub', staged: true },
+      { key: 'hubs.website', label: 'Website Hub', staged: true },
+      { key: 'hubs.learning_management', label: 'Learning Management', staged: true },
     ],
   },
 ];

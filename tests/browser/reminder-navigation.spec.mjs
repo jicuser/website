@@ -106,7 +106,7 @@ test('home shortcuts fit small phones and the prayer card opens the timetable', 
   await page.getByRole('button', { name: 'Open navigation menu', exact: true }).click();
   await expect(
     page.getByRole('dialog', { name: 'Navigation menu' }).getByRole('link', {
-      name: 'Members & sign in',
+      name: 'My JIC',
       exact: true,
     }),
   ).toHaveAttribute('href', '/portal');

@@ -201,6 +201,30 @@ Deno.test('account request and approval handlers preserve the request-only bound
         rateLimited = false;
       },
     );
+    await t.step('staff can add a person without bypassing approval or creating credentials', async () => {
+      reset();
+      const response = await post(manage, {
+        action: 'create_access_request',
+        request: {
+          display_name: 'Fixture person', email: 'fixture@example.test',
+          consent: true, message: 'Connection to JIC: Teacher, Student',
+          requested_role: 'teacher', permissions: ['users'], is_owner: true,
+        },
+      });
+      assert(response.status === 200, await response.clone().text());
+      const call = calls.find((item) => item.url.pathname.endsWith('/submit_account_request'))!;
+      const payload = call.body.p_body as Record<string, unknown>;
+      assert(payload.requested_role === 'member' && payload.message === 'Connection to JIC: Teacher, Student');
+      assert(!('permissions' in payload) && !('is_owner' in payload));
+      assert(!calls.some((item) => item.url.pathname.includes('/auth/v1/admin/')));
+      reset();
+      const refused = await post(manage, {
+        action: 'create_access_request',
+        request: { display_name: 'Fixture person', email: 'fixture@example.test', consent: false },
+      });
+      assert(refused.status === 400);
+      assert(!calls.some((item) => item.url.pathname.endsWith('/submit_account_request')));
+    });
     const approve = (extra: Record<string, unknown> = {}) =>
       post(manage, {
         action: 'approve_access_request',

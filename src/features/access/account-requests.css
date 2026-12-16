@@ -656,3 +656,38 @@
 .account-approval-next p {
   margin: 0;
 }
+
+.account-request-detail-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.admin-credentials-form {
+  display: grid;
+  gap: 14px;
+  max-width: 560px;
+}
+.admin-credentials-form label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.admin-credentials-form details > label {
+  margin-block: 12px;
+}
+.admin-credentials-form input {
+  width: 100%;
+  min-width: 0;
+}
+.admin-credentials-form .account-request-delivery {
+  margin: -7px 0 0;
+}
+.admin-credentials-form .admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.admin-credentials-form .admin-button {
+  min-height: 44px;
+  white-space: normal;
+}

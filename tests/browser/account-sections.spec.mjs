@@ -234,7 +234,7 @@ async function openFixture(
   });
   const admin = destination.startsWith('/admin');
   await page.goto(admin ? '/admin/login' : destination);
-  await page.getByLabel('Email address', { exact: true }).fill('person@example.invalid');
+  await page.getByLabel('Username or email address', { exact: true }).fill('person@example.invalid');
   await page.getByLabel('Password', { exact: true }).fill('Local testing passphrase');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   if (admin) {
@@ -723,7 +723,7 @@ test('missing admin section RPC shows the pending update without exposing mutabl
   await person.locator('.account-staff-tools > summary').click();
   await person
     .locator('.admin-permission-group > summary')
-    .filter({ hasText: 'Prayer & screens' })
+    .filter({ hasText: 'Prayer times' })
     .click();
   await expect(
     person.getByRole('checkbox', { name: 'Prayer timetable', exact: true }),
@@ -757,7 +757,7 @@ for (const failure of ['network', 'malformed']) {
     await page.getByRole('button', { name: 'Try again', exact: true }).click();
     await expect(page.getByRole('main', { name: 'My JIC member home', exact: true })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
-    expect(evidence.reads.some(({ rpc }) => rpc === 'my_member_home')).toBe(true);
+    await expect.poll(() => evidence.reads.some(({ rpc }) => rpc === 'my_member_home')).toBe(true);
     expect(evidence.writes).toEqual([]);
     expect(evidence.errors).toEqual([]);
   });
@@ -770,12 +770,13 @@ test('My JIC switches between overlapping role hubs without inventing access', a
   });
   const state = await openFixture(page, { actor, canTeach: true, destination: '/portal' });
   const hubs = page.getByRole('navigation', { name: 'Your hubs', exact: true });
-  await expect(hubs.getByRole('link')).toHaveText([
+  await expect(hubs.getByRole('link').locator('strong')).toHaveText([
     'Member Hub',
     'Staff Hub',
     'Volunteer Hub',
     'Committee Hub',
-    'Madrasah Hub',
+    'Learning Hub',
+    'Teacher Hub',
   ]);
   await hubs.getByRole('link', { name: 'Staff Hub' }).click();
   await expect(page.getByRole('link', { name: /My classes & teaching/ })).toBeVisible();
@@ -784,9 +785,12 @@ test('My JIC switches between overlapping role hubs without inventing access', a
   await hubs.getByRole('link', { name: 'Committee Hub' }).click();
   await expect(page.getByRole('heading', { name: 'Committee Hub', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: /Finance/, exact: false })).toHaveCount(0);
-  await expect(page.getByText('Treasurer', { exact: true })).toBeVisible();
-  await hubs.getByRole('link', { name: 'Madrasah Hub' }).click();
+  await expect(page.locator('.portal-hub-panel').getByText('Treasurer', { exact: true })).toBeVisible();
+  await hubs.getByRole('link', { name: 'Learning Hub', exact: true }).click();
   await expect(page.getByRole('link', { name: /Madrasah information/ })).toBeVisible();
+  await hubs.getByRole('link', { name: 'Teacher Hub', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Teacher Hub', exact: true })).toBeVisible();
+  await expect(page.locator('.portal-hub-panel').getByRole('link', { name: /My classes & teaching/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
     true,
   );
