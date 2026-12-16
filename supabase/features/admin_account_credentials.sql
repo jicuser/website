@@ -5,15 +5,12 @@ begin;
 set local lock_timeout = '3s';
 set local statement_timeout = '30s';
 
-alter table public.account_access_requests drop constraint account_access_requests_status_check;
-alter table public.account_access_requests add constraint account_access_requests_status_check
-  check (status in ('pending','held','approving','approved','rejected'));
-alter table public.account_access_requests drop constraint account_access_requests_delivery_check;
-alter table public.account_access_requests add constraint account_access_requests_delivery_check
-  check (delivery in ('email','manual_link','admin_password'));
-drop index public.account_access_requests_pending_email;
-create unique index account_access_requests_pending_email on public.account_access_requests(lower(email))
-  where status in ('pending','held','approving');
+-- Keep the existing request status, delivery checks and pending-email index.
+-- A held request remains pending in storage, so duplicate submissions continue
+-- to use the established unique index. Review responses project its UI status.
+alter table public.account_access_requests
+  add column on_hold boolean not null default false,
+  add column uses_admin_credentials boolean not null default false;
 
 create table private.account_credential_operations (
   operation_id uuid primary key,
@@ -163,9 +160,9 @@ begin
   if p_kind='create_account' then
     if p_account is not null or not p_password_requested then raise exception 'Choose valid account details.';end if;
     if p_request is not null then
-      if (o.operation_id is null and r.status not in('pending','held'))
-        or (o.operation_id is not null and o.status<>'completed' and (r.status<>'approving' or r.delivery<>'admin_password'))
-        or (o.status='completed' and (r.status<>'approved' or r.auth_user_id is distinct from o.target_id))
+      if (o.operation_id is null and r.status<>'pending')
+        or (o.operation_id is not null and o.status<>'completed' and (r.status<>'approving' or not r.uses_admin_credentials))
+        or (o.status='completed' and (r.status<>'approved' or not r.uses_admin_credentials or r.auth_user_id is distinct from o.target_id))
         then raise exception 'This request has already been reviewed.';end if;
       display:=r.display_name; v_email:=lower(r.email);
     else
@@ -227,7 +224,8 @@ begin
   update private.account_credential_operations set lease_token=p_token,lease_until=now()+interval '5 minutes',updated_at=now()
     where operation_id=p_operation;
   if p_request is not null then
-    update public.account_access_requests set status='approving',delivery='admin_password',requested_permissions=grants,
+    update public.account_access_requests set status='approving',on_hold=false,delivery='manual_link',
+      uses_admin_credentials=true,requested_permissions=grants,
       approved_staff_kinds=kinds,processing_token=p_token,processing_until=now()+interval '5 minutes',
       reviewed_by=coalesce(reviewed_by,p_actor),reviewed_at=coalesce(reviewed_at,now()) where id=p_request;
   end if;
@@ -290,7 +288,7 @@ begin
     perform public.manage_staff_access(p_actor,o.target_id,o.permissions,o.staff_kinds,true);
     if o.request_id is not null then
       if not exists(select 1 from public.account_access_requests where id=o.request_id and status='approving'
-        and processing_token=p_token and delivery='admin_password') then raise exception 'This account review has changed. Refresh before continuing.';end if;
+        and processing_token=p_token and uses_admin_credentials) then raise exception 'This account review has changed. Refresh before continuing.';end if;
       update public.account_access_requests set status='approved',auth_user_id=o.target_id,processing_token=null,
         processing_until=null,reviewed_by=p_actor,reviewed_at=now() where id=o.request_id;
     end if;
@@ -336,18 +334,18 @@ begin
   if r.status='approving' or r.processing_until>now() or exists(select 1 from private.account_credential_operations
     where request_id=p_request and status<>'completed') then raise exception 'This account request is already being processed.';end if;
   if p_action='delete_request' then
-    if r.status not in ('pending','held','rejected') or r.auth_user_id is not null
+    if r.status not in ('pending','rejected') or r.auth_user_id is not null
       then raise exception 'An approved account request cannot be deleted here.';end if;
     delete from public.account_access_requests where id=p_request;
   elsif p_action='hold_request' then
-    if r.status not in ('pending','held') then raise exception 'Only a pending request can be put on hold.';end if;
-    update public.account_access_requests set status='held' where id=p_request;
+    if r.status<>'pending' then raise exception 'Only a pending request can be put on hold.';end if;
+    update public.account_access_requests set on_hold=true where id=p_request;
   else
-    if r.status<>'held' then raise exception 'Only a held request can be resumed.';end if;
-    update public.account_access_requests set status='pending' where id=p_request;
+    if r.status<>'pending' or not r.on_hold then raise exception 'Only a held request can be resumed.';end if;
+    update public.account_access_requests set on_hold=false where id=p_request;
   end if;
   insert into public.audit_log(actor_id,actor_name,table_name,record_id,action,new_data)
-    values(p_actor,a.display_name,'account_access_requests',p_request::text,upper(p_action),jsonb_build_object('previous_status',r.status));
+    values(p_actor,a.display_name,'account_access_requests',p_request::text,upper(p_action),jsonb_build_object('previous_status',case when r.status='pending' and r.on_hold then 'held' else r.status end));
   return jsonb_build_object('ok',true);
 end;$$;
 
@@ -374,7 +372,7 @@ begin
     from public.account_access_requests r left join auth.users u on lower(u.email)=lower(r.email)
       left join public.profiles p on p.id=u.id
       left join private.account_credential_operations o on o.request_id=r.id and o.status<>'completed' and o.actor_id=p_actor
-    where (p_scope='pending' and r.status in ('pending','held','approving')) or (p_scope='needs_setup' and r.status='approved')
+    where (p_scope='pending' and r.status in ('pending','approving')) or (p_scope='needs_setup' and r.status='approved')
   ), visible as (
     select * from eligible where p_scope='pending' or can_issue_setup_link
   ), page as (
@@ -383,9 +381,12 @@ begin
   select jsonb_build_object('requests',coalesce((select jsonb_agg(jsonb_build_object(
     'id',id,'display_name',display_name,'email',email,'requested_role',requested_role,
     'requested_features',requested_features,'message',message,'requested_permissions',requested_permissions,
-    'approved_staff_kinds',approved_staff_kinds,'status',status,'created_at',created_at,
+    'approved_staff_kinds',approved_staff_kinds,
+    'status',case when status='pending' and on_hold then 'held' else status end,'created_at',created_at,
     'reviewed_at',reviewed_at,'reviewed_by',reviewed_by,'auth_user_id',auth_user_id,
-    'processing_until',processing_until,'delivery',delivery,'setup_link_generated_at',setup_link_generated_at,
+    'processing_until',processing_until,
+    'delivery',case when uses_admin_credentials then 'admin_password' else delivery end,
+    'setup_link_generated_at',setup_link_generated_at,
     'account_exists',account_exists,'can_issue_setup_link',can_issue_setup_link,
     'credential_operation_id',credential_operation_id,'credential_username',credential_username
     ) order by created_at,id) from page),'[]'::jsonb),
@@ -393,6 +394,46 @@ begin
     'has_more',p_offset+(select count(*) from page)<(select count(*) from visible),'scope',p_scope) into v_result;
   return v_result;
 end;$$;
+
+-- Keep held requests and native credential operations out of the older
+-- invitation workflow. Preserve its authorization, locks and permission merge.
+create or replace function public.claim_account_request_review(p_actor uuid,p_request uuid,p_permissions text[],p_kinds text[],p_token uuid)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare r public.account_access_requests; a public.profiles; t public.profiles; v_target uuid;
+  v_permissions text[]; v_kinds text[];
+begin
+  if p_token is null then raise exception 'Choose a valid account review.';end if;
+  select * into r from public.account_access_requests where id=p_request for update;
+  if not found or r.status not in ('pending','approving') then raise exception 'This request has already been reviewed.';end if;
+  select u.id into v_target from auth.users u where lower(u.email)=lower(r.email) limit 1;
+  perform 1 from public.profiles where id in(p_actor,v_target) order by id for update;
+  select * into a from public.profiles where id=p_actor;
+  select * into t from public.profiles where id=v_target;
+  if not coalesce(a.is_active and (a.is_owner or 'users'=any(a.permissions)),false)
+    then raise exception 'Staff management permission required.';end if;
+  if r.on_hold then raise exception 'Resume this request before approving access.';end if;
+  if r.uses_admin_credentials then raise exception 'This account request is already being processed.';end if;
+  if v_target=p_actor or coalesce(t.is_owner,false) then raise exception 'This account is protected.';end if;
+  v_permissions:=case when r.status='approving' then r.requested_permissions else p_permissions end;
+  v_kinds:=case when r.status='approving' then r.approved_staff_kinds else p_kinds end;
+  if v_permissions is null or v_kinds is null or array_position(v_permissions,null) is not null or array_position(v_kinds,null) is not null
+    or not(v_permissions <@ array['content','media','events','announcements','prayer_times','team','livestream','tv','broadcast','forms_contact','forms_madrassah','forms_itikaaf','forms_manage','forms_custom','certificates','finance','fundraising','safeguarding','users','audit','delete_content']::text[])
+    or not(v_kinds <@ array['imam','teacher','volunteer','office','media','tv_team','treasurer','secretary','trustee','safeguarding_lead']::text[])
+    then raise exception 'Choose valid account access.';end if;
+  if not a.is_owner and (not(v_permissions <@ a.permissions) or (t.id is not null and not(t.permissions <@ a.permissions)))
+    then raise exception 'You can only manage permissions you hold.';end if;
+  if r.status='approving' and r.processing_until>now()
+    then raise exception 'This account setup is already running. Refresh shortly.';end if;
+  update public.account_access_requests set status='approving',requested_permissions=v_permissions,approved_staff_kinds=v_kinds,
+    reviewed_by=coalesce(reviewed_by,p_actor),reviewed_at=coalesce(reviewed_at,now()),processing_token=p_token,processing_until=now()+interval '2 minutes'
+    where id=p_request;
+  insert into public.audit_log(actor_id,actor_name,table_name,record_id,action,new_data)
+    values(p_actor,a.display_name,'account_access_requests',p_request,case when r.status='pending' then 'APPROVE_FOR_CREATION' else 'RESUME_CREATION' end,
+      jsonb_build_object('permissions',v_permissions,'staff_kinds',v_kinds));
+  return jsonb_build_object('email',r.email,'display_name',r.display_name,'permissions',v_permissions,'staff_kinds',v_kinds);
+end;$$;
+revoke all on function public.claim_account_request_review(uuid,uuid,text[],text[],uuid) from public,anon,authenticated;
+grant execute on function public.claim_account_request_review(uuid,uuid,text[],text[],uuid) to service_role;
 
 -- Keep existing capability fields rather than replacing the previous snapshot.
 alter function public.get_my_account_access() rename to get_my_account_access_before_admin_credentials;

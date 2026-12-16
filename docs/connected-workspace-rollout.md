@@ -58,7 +58,9 @@ Credential UI controls are distinct from the native Auth provider policy. Any cl
 ## Deployment sequence for this release
 
 1. Retain the deployed connected-services, learning-operations and account-identity migrations.
-2. Apply the reviewed `supabase/features/admin_account_credentials.sql` and deploy `admin-account-credentials` with its relative handler/shared dependencies. Preserve native Auth and existing service authorization.
+2. Apply the reviewed `supabase/features/admin_account_credentials.sql` and deploy `admin-account-credentials` with its relative handler/shared dependencies. Preserve native Auth and existing service authorization. The request update is additive: `on_hold` and `uses_admin_credentials` retain the original status/delivery constraints and pending-email index; review responses project the displayed state. The legacy approval path rejects held requests and native credential operations.
+
+   On the existing production database, the private ledger and identity guards were applied in separate transactions (`admin_credentials_ledger` and `admin_credentials_identity_guards`) while the migration connector was unable to complete the original constraint replacement. Check migration history and deployed definitions before resuming; apply only the remaining reviewed statements. Do not rerun the complete fresh-install file over these staged objects.
 3. Run lint, type checks, Node/SQL tests and the full browser checks on the combined commit, including the new identity and administrator credential journeys.
 4. Merge the combined release after verification. Compare the public JavaScript/CSS assets and changed screens with the built release; a green GitHub job alone is not deployment evidence.
 5. Keep the prayer-space catalogue unchanged until the glazed-strip boundary, scale, columns and openings are confirmed from measured evidence. The May 2023 plan trace remains a reference, not a measured capacity claim.

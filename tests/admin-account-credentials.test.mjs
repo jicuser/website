@@ -32,6 +32,10 @@ async function fixture() {
   await db.exec(`create function private.account_settings_snapshot(p_account uuid,p_manager boolean) returns jsonb
     language sql stable security definer set search_path='' as $$select jsonb_build_object('features','{}'::jsonb,'existing_capability',true)$$;`);
   await db.exec(await feature('account_identity.sql'));
+  const requestRules = (await db.query(`select conname,pg_get_constraintdef(oid) as definition from pg_constraint
+    where conrelid='public.account_access_requests'::regclass and conname in
+      ('account_access_requests_status_check','account_access_requests_delivery_check') order by conname`)).rows;
+  const requestIndex = (await db.query("select pg_get_indexdef('public.account_access_requests_pending_email'::regclass) as definition")).rows[0].definition;
   await db.exec(await feature('admin_account_credentials.sql'));
   const service = (name, args) => as(null, () => rpc(name, args), 'service_role');
   const post = async (body, actor = id(1), options = {}) => {
@@ -101,7 +105,7 @@ async function fixture() {
     assert.ok(!JSON.stringify(result).includes(password), 'response contains no password');
     return { response, result, state };
   };
-  return { ...f, service, post };
+  return { ...f, service, post, requestRules, requestIndex };
 }
 
 test('credential payload accepts username/password alone, never accepts caller authority, and bounds secrets', () => {
@@ -125,6 +129,15 @@ test('admin credentials use native Auth with bound retries, independent profiles
   t.after(() => db.close());
   const create = (username, extra = {}) => ({ action: 'create_account', operation_id: randomUUID(), username, password, ...extra });
   const set = (account_id, username, extra = {}) => ({ action: 'set_credentials', operation_id: randomUUID(), account_id, username, password, ...extra });
+
+  await t.test('request status, delivery rules and duplicate prevention remain unchanged', async () => {
+    const rules = (await db.query(`select conname,pg_get_constraintdef(oid) as definition from pg_constraint
+      where conrelid='public.account_access_requests'::regclass and conname in
+        ('account_access_requests_status_check','account_access_requests_delivery_check') order by conname`)).rows;
+    assert.deepEqual(rules, f.requestRules);
+    const index = (await db.query("select pg_get_indexdef('public.account_access_requests_pending_email'::regclass) as definition")).rows[0].definition;
+    assert.equal(index, f.requestIndex);
+  });
 
   await t.test('plain member and inactive manager cannot reach a native credential write', async () => {
     for (const actor of [id(5), id(6)]) {
@@ -242,28 +255,73 @@ test('admin credentials use native Auth with bound retries, independent profiles
   await t.test('held requests stay visible, dedupe submissions, resume and delete without deleting users', async () => {
     await db.query("insert into account_access_requests(id,display_name,email,requested_role) values($1,'Held member','held@example.test','member')", [id(200)]);
     assert.equal((await post({ action: 'hold_request', request_id: id(200) })).response.status, 200);
+    const held = (await db.query('select status,on_hold from account_access_requests where id=$1', [id(200)])).rows[0];
+    assert.deepEqual(held, { status: 'pending', on_hold: true });
+    for (const claim of ['claim_account_request_review', 'claim_account_request_activation']) {
+      const args = [id(1), id(200), [], [], randomUUID()];
+      if (claim === 'claim_account_request_activation') args.push('manual_link');
+      await assert.rejects(service(claim, args), /Resume this request before approving access/);
+    }
     const listed = await service('list_account_request_reviews', [id(1), 'pending', 0, 20]);
     assert.equal(listed.requests.find(r => r.id === id(200)).status, 'held');
     assert.ok(!JSON.stringify(listed).includes('creation_nonce') && !JSON.stringify(listed).includes('processing_token'));
     await service('submit_account_request', [JSON.stringify({ display_name: 'Duplicate', email: 'held@example.test', requested_role: 'member', requested_features: [] }), 'a'.repeat(64)]);
     assert.equal((await db.query("select count(*) n from account_access_requests where email='held@example.test'")).rows[0].n, 1);
     assert.equal((await post({ action: 'resume_request', request_id: id(200) })).response.status, 200);
+    assert.equal((await db.query('select on_hold from account_access_requests where id=$1', [id(200)])).rows[0].on_hold, false);
     const before = (await db.query('select count(*) n from auth.users')).rows[0].n;
     assert.equal((await post({ action: 'delete_request', request_id: id(200) })).response.status, 200);
     assert.equal((await db.query('select count(*) n from auth.users')).rows[0].n, before);
   });
 
   await t.test('request creation uses canonical request data; approved requests cannot delete their accounts', async () => {
-    await db.query("insert into account_access_requests(id,display_name,email,requested_role,status) values($1,'Requested Person','request@example.test','member','held')", [id(201)]);
+    await db.query("insert into account_access_requests(id,display_name,email,requested_role,on_hold) values($1,'Requested Person','request@example.test','member',true)", [id(201)]);
     const created = await post(create('requested.person', { request_id: id(201), display_name: 'Spoofed', email: 'spoofed@example.test', permissions: ['content'] }));
     assert.equal(created.response.status, 200, JSON.stringify(created.result));
-    const request = (await db.query('select status,delivery,auth_user_id from account_access_requests where id=$1', [id(201)])).rows[0];
-    assert.deepEqual(request, { status: 'approved', delivery: 'admin_password', auth_user_id: created.result.account_id });
+    const request = (await db.query('select status,delivery,uses_admin_credentials,on_hold,auth_user_id from account_access_requests where id=$1', [id(201)])).rows[0];
+    assert.deepEqual(request, { status: 'approved', delivery: 'manual_link', uses_admin_credentials: true, on_hold: false, auth_user_id: created.result.account_id });
     const user = (await db.query('select email from auth.users where id=$1', [created.result.account_id])).rows[0];
     assert.equal(user.email, 'request@example.test');
     const rejected = await post({ action: 'delete_request', request_id: id(201) });
     assert.match(rejected.result.error, /cannot be deleted/);
     assert.equal((await db.query('select count(*) n from auth.users where id=$1', [created.result.account_id])).rows[0].n, 1);
+  });
+
+  await t.test('resuming a held existing-account request restores approval without changing Auth', async () => {
+    const existing = (await db.query('select * from auth.users where id=$1', [id(5)])).rows[0];
+    await db.query("insert into account_access_requests(id,display_name,email,requested_role) values($1,'Existing member',$2,'member')", [id(202), existing.email]);
+    assert.equal((await post({ action: 'hold_request', request_id: id(202) })).response.status, 200);
+    await assert.rejects(service('claim_account_request_activation', [id(1), id(202), [], [], randomUUID(), 'manual_link']), /Resume this request before approving access/);
+    assert.equal((await post({ action: 'resume_request', request_id: id(202) })).response.status, 200);
+    const token = randomUUID();
+    const context = await service('claim_account_request_activation', [id(1), id(202), [], [], token, 'manual_link']);
+    assert.equal(context.target_id, id(5));
+    await service('complete_account_request_activation', [id(1), id(202), id(5), token, false]);
+    const request = (await db.query('select status,on_hold,uses_admin_credentials,auth_user_id from account_access_requests where id=$1', [id(202)])).rows[0];
+    assert.deepEqual(request, { status: 'approved', on_hold: false, uses_admin_credentials: false, auth_user_id: id(5) });
+    assert.deepEqual((await db.query('select * from auth.users where id=$1', [id(5)])).rows[0], existing);
+  });
+
+  await t.test('an interrupted native request cannot be adopted by the older invitation workflow', async () => {
+    await db.query("insert into account_access_requests(id,display_name,email,requested_role) values($1,'Retry member','request-retry@example.test','member')", [id(203)]);
+    const input = create('request.retry', { request_id: id(203) });
+    const failed = await post(input, id(1), { state: { failProvider: true } });
+    assert.equal(failed.result.operation_status, 'pending');
+    const before = (await db.query('select status,on_hold,uses_admin_credentials,processing_token from account_access_requests where id=$1', [id(203)])).rows[0];
+    assert.equal(before.status, 'approving');
+    assert.equal(before.on_hold, false);
+    assert.equal(before.uses_admin_credentials, true);
+    for (const claim of ['claim_account_request_review', 'claim_account_request_activation']) {
+      const args = [id(1), id(203), [], [], randomUUID()];
+      if (claim === 'claim_account_request_activation') args.push('manual_link');
+      await assert.rejects(service(claim, args), /already being processed/);
+    }
+    assert.deepEqual((await db.query('select status,on_hold,uses_admin_credentials,processing_token from account_access_requests where id=$1', [id(203)])).rows[0], before);
+    const pending = (await service('list_account_request_reviews', [id(1), 'pending', 0, 20])).requests.find(r => r.id === id(203));
+    assert.equal(pending.status, 'approving');
+    assert.equal(pending.delivery, 'admin_password');
+    assert.equal(pending.credential_operation_id, input.operation_id);
+    assert.equal((await post(input)).response.status, 200);
   });
 
   await t.test('provider failure stays private and creates no active partially granted account', async () => {
@@ -308,6 +366,7 @@ test('admin credentials use native Auth with bound retries, independent profiles
     for (const role of ['anon', 'authenticated']) {
       await assert.rejects(as(id(1), () => rpc('manage_account_request_queue', [id(1), id(201), 'delete_request']), role), /permission denied/);
       await assert.rejects(as(id(1), () => db.query('select * from private.account_credential_operations'), role), /permission denied/);
+      await assert.rejects(as(id(1), () => db.query('update account_access_requests set on_hold=false,uses_admin_credentials=false where id=$1', [id(201)]), role), /permission denied/);
       await assert.rejects(as(id(1), () => rpc('prepare_admin_credential_operation', [id(1), randomUUID(), randomUUID()]), role), /permission denied/);
     }
     const access = await as(id(5), () => rpc('get_my_account_access'));
