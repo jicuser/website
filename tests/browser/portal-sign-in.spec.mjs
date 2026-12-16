@@ -242,19 +242,10 @@ for (const width of [320, 390]) {
       page.getByText('Family and learning records are not currently available here.'),
     ).toHaveCount(0);
     await expect(page.getByText(/Google sign-in is not connected/)).toHaveCount(0);
-    if (accountEmail) {
-      const password = await page
-        .getByRole('button', { name: 'Password', exact: true })
-        .boundingBox();
-      const emailLink = await page
-        .getByRole('button', { name: 'Email sign-in link', exact: true })
-        .boundingBox();
-      expect(Math.abs(password.y - emailLink.y)).toBeLessThan(1);
-    } else {
-      await expect(
-        page.getByRole('button', { name: 'Email sign-in link', exact: true }),
-      ).toHaveCount(0);
-    }
+    await expect(page.getByRole('button', { name: 'Email sign-in link', exact: true })).toHaveCount(
+      0,
+    );
+    await expect(page.getByRole('button', { name: 'Password', exact: true })).toHaveCount(0);
     for (const theme of ['light', 'dark']) {
       await page.evaluate((mode) => {
         document.documentElement.dataset.theme = mode;

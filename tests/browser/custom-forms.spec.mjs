@@ -120,7 +120,7 @@ test('public form hides stale conditional answers and reuses its retry key', asy
   await page.getByLabel('Telephone number').fill('0123456789');
   await page.getByLabel('Contact by').selectOption('Email');
   await expect(page.getByLabel('Telephone number')).toHaveCount(0);
-  await page.getByLabel('Username or email address').fill('volunteer@example.org');
+  await page.getByLabel('Email address').fill('volunteer@example.org');
   await page.getByRole('button', { name: 'Review answers', exact: true }).click();
   await page.getByRole('button', { name: 'Send response', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Please try again.');

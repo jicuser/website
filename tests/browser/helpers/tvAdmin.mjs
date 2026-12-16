@@ -95,7 +95,7 @@ export async function openTvAdmin(page, { theme = 'dark' } = {}) {
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify(data) });
   });
   await page.goto('/admin/login');
-  await page.locator('input[type="email"]').fill('staff@example.invalid');
+  await page.getByLabel('Username or email address', { exact: true }).fill('staff@example.invalid');
   await page.locator('input[type="password"]').fill('Local testing passphrase');
   await page.locator('form button[type="submit"], form > button').first().click();
   await expect(page.locator('.admin-toolbar')).toBeVisible();

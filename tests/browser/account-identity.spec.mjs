@@ -282,7 +282,7 @@ test('an older account save cannot update the next target or report success afte
   await page.evaluate(
     async ({ first, second }) => {
       const { default: React } = await import('/node_modules/.vite/deps/react.js');
-      const { createRoot } = await import('/node_modules/.vite/deps/react-dom_client.js');
+      const { default: ReactDOM } = await import('/node_modules/.vite/deps/react-dom_client.js');
       const { default: Editor } = await import('/src/features/access/AccountIdentityEditor.jsx');
       document.getElementById('root').style.display = 'none';
       const container = document.createElement('div');
@@ -309,7 +309,7 @@ test('an older account save cannot update the next target or report success afte
             }),
         );
       }
-      createRoot(container).render(React.createElement(Harness));
+      ReactDOM.createRoot(container).render(React.createElement(Harness));
     },
     { first: amina.id, second: bilal.id },
   );

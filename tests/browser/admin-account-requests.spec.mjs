@@ -255,7 +255,9 @@ async function openAccounts(
     return route.fulfill({ contentType: 'application/json', body: JSON.stringify(data) });
   });
   await page.goto('/admin/login');
-  await page.locator('input[type="email"]').fill('manager@example.invalid');
+  await page
+    .getByLabel('Username or email address', { exact: true })
+    .fill('manager@example.invalid');
   await page.locator('input[type="password"]').fill('Local testing passphrase');
   await page.locator('form button[type="submit"], form > button').first().click();
   await expect(page.locator('.admin-toolbar')).toBeVisible();
@@ -297,7 +299,10 @@ for (const width of [320, 1280]) {
       .locator(':scope > summary')
       .click();
     await review.getByLabel('Prayer timetable', { exact: true }).check();
-    await review.locator('.admin-permission-group > summary').filter({ hasText: 'TV displays' }).click();
+    await review
+      .locator('.admin-permission-group > summary')
+      .filter({ hasText: 'TV displays' })
+      .click();
     await expect(
       review.getByLabel('TV scenes and device inputs', { exact: true }),
     ).not.toBeChecked();
