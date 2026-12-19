@@ -330,6 +330,55 @@ test('account requests preserve details after failure and never create an Auth u
     expect(attempt.is_owner).toBeUndefined();
   }
   expect(authWrites).toEqual([]);
+  const back = page.getByRole('link', { name: 'Back to sign in', exact: true });
+  await expect(back).toHaveAttribute('href', '/portal');
+  await back.click();
+  await expect(page.getByRole('form', { name: 'Portal sign in' })).toBeVisible();
+});
+
+test('the Fajr request receipt keeps the return to badges through sign-in', async ({ page }) => {
+  const id = '00000000-0000-4000-8000-000000000074';
+  const email = 'family@example.test';
+  const destination = '/fajr-club#fajr-attendance';
+  const path = '/portal?' + new URLSearchParams({ next: destination });
+  await page.addInitScript(() => sessionStorage.setItem('jic-salawat-shown', '1'));
+  await page.route('**/preview-api/**', async (route) => {
+    const pathname = new URL(route.request().url()).pathname;
+    let json = [];
+    if (pathname.endsWith('/functions/v1/request-access')) json = { ok: true };
+    if (pathname.endsWith('/auth/v1/token')) {
+      json = {
+        access_token: 'test-token',
+        refresh_token: 'test-refresh',
+        token_type: 'bearer',
+        expires_in: 3600,
+        user: { id, email },
+      };
+    }
+    if (pathname.endsWith('/get_my_profile'))
+      json = { id, is_active: true, is_owner: false, display_name: 'Example family', permissions: [] };
+    if (pathname.endsWith('/get_my_account_access')) json = { features: {}, version: 0, links: [] };
+    await route.fulfill({ json });
+  });
+
+  await page.goto(path + '&mode=create');
+  const form = page.getByRole('form', { name: 'Request a JIC account', exact: true });
+  await form.getByLabel('Your name', { exact: true }).fill('Example family');
+  await form.getByLabel('Email address', { exact: true }).fill(email);
+  await form.getByRole('checkbox', { name: /I agree that JIC/ }).check();
+  await form.getByRole('button', { name: 'Send account request', exact: true }).click();
+  const receipt = page.getByRole('status').filter({ hasText: 'Your request is with the JIC team' });
+  await expect(receipt).toContainText('the JIC team will explain how to sign in');
+  const back = receipt.getByRole('link', { name: 'Back to sign in', exact: true });
+  await expect(back).toHaveAttribute('href', path);
+  await back.click();
+  await expect(page).toHaveURL((url) => url.searchParams.get('next') === destination
+    && !url.searchParams.has('mode'));
+  const signIn = page.getByRole('form', { name: 'Portal sign in' });
+  await signIn.getByLabel('Username or email address', { exact: true }).fill(email);
+  await signIn.getByLabel('Password', { exact: true }).fill('Example password');
+  await signIn.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL((url) => url.pathname + url.hash === destination);
 });
 
 test('username credentials create a native session without a public email lookup', async ({
