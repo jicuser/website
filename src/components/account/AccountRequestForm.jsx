@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Check, KeyRound, ShieldCheck, UserPlus } from 'lucide-react';
 import HumanCheck from '@/components/HumanCheck';
 import { supabase } from '@/lib/supabaseClient';
+import { portalLoginHref } from '@/lib/portalDestination';
 import {
   connectedAccountRequestPayload,
   REQUEST_ASSOCIATIONS,
@@ -17,6 +18,8 @@ export default function AccountRequestForm({
   disabled = false,
   onBusyChange,
   staffIntake = false,
+  returnTo = '',
+  onBackToSignIn,
   onComplete,
 }) {
   const protection = useRef(null);
@@ -90,8 +93,8 @@ export default function AccountRequestForm({
         </h3>
         <p>
           {staffIntake
-            ? 'Open Pending requests to approve the account, assign access and prepare its private setup link.'
-            : 'An admin will review your request and choose your access. If approved, the team will create your account and contact you with a secure setup link.'}
+            ? 'Open Pending requests to review the request, assign access and arrange sign-in.'
+            : 'An admin will review your request and choose your access. If approved, the JIC team will explain how to sign in.'}
         </p>
         <p className="workspace-meta">
           If this email already has a pending request, it remains in the same review queue. Please
@@ -100,7 +103,12 @@ export default function AccountRequestForm({
         {staffIntake ? (
           <button type="button" className="workspace-button" onClick={onComplete}>Review pending requests</button>
         ) : (
-          <Link className="workspace-button" to="/portal">Back to sign in</Link>
+          <Link className="workspace-button" to={portalLoginHref(returnTo)} onClick={(event) => {
+            if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
+              onBackToSignIn?.();
+          }}>
+            Back to sign in
+          </Link>
         )}
       </section>
     );

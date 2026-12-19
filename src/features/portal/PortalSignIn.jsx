@@ -10,6 +10,11 @@ export default function PortalSignIn({ auth, returnTo = '', initialMode = 'passw
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const pending = useRef(false);
+  function setRequestMode(value) {
+    setRequesting(value);
+    setShowPassword(false);
+    setError('');
+  }
   async function submit(event) {
     event.preventDefault();
     if (pending.current || requesting) return;
@@ -36,6 +41,8 @@ export default function PortalSignIn({ auth, returnTo = '', initialMode = 'passw
             initialEmail={identifier.includes('@') ? identifier : ''}
             disabled={auth.loading}
             onBusyChange={setBusy}
+            returnTo={returnTo}
+            onBackToSignIn={() => setRequestMode(false)}
           />
         </>
       ) : (
@@ -90,11 +97,7 @@ export default function PortalSignIn({ auth, returnTo = '', initialMode = 'passw
         <button
           type="button"
           disabled={busy || auth.loading}
-          onClick={() => {
-            setRequesting((value) => !value);
-            setShowPassword(false);
-            setError('');
-          }}
+          onClick={() => setRequestMode(!requesting)}
         >
           {requesting ? 'Back to sign in' : 'Request an account'}
         </button>
